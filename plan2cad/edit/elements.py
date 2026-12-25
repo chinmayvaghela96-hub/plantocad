@@ -50,7 +50,7 @@ class Element:
 
     def to_dict(self) -> dict:
         out = {"id": self.id, "kind": self.kind, "a": _round(self.a), "b": _round(self.b),
-               "thick": round(self.thick, 5), "sure": round(self.sure, 2), "state": self.state,
+               "thick": round(self.thick, 6), "sure": round(self.sure, 2), "state": self.state,
                "shape": _rings(self.shape)}
         for name in ("host", "why", "locked", "swing"):
             if getattr(self, name):

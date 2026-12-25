@@ -83,7 +83,7 @@ function paint() {
     ctx.stroke();
   }
   ctx.setLineDash([]);
-  if (marks) paintMarks();
+  if (Edit.on) Edit.paint(); else if (marks) paintMarks();
   if (focus) {
     const b = boundsOf(focus.map(toScreen));
     ctx.strokeStyle = "#a34700"; ctx.lineWidth = 2.5;
@@ -158,7 +158,7 @@ function schedule(trouble = "") {
 }
 for (const box of document.querySelectorAll("[data-part]")) box.onchange = () => { schedule(); draw(); };
 $("units").onchange = () => askMarks();
-$("area").onchange = () => { const b = plan.areas[$("area").value].box; zoomTo(b, 0.18); askMarks(); floorList(); };
+$("area").onchange = () => { Edit.leave(); const b = plan.areas[$("area").value].box; zoomTo(b, 0.18); askMarks(); floorList(); };
 
 function zoomTo(b, pad = 0.06) {
   const bar = 56, w = canvas.clientWidth, h = canvas.clientHeight - bar; // keep clear of the buttons
@@ -205,7 +205,7 @@ function panel() {
     };
     li.append(b); list.append(li);
   }
-  for (const id of ["dwg", "dxf", "model", "see", "solidview", "sheetpdf", "sheetdxf"]) $(id).disabled = !mm;
+  for (const id of ["edit", "dwg", "dxf", "model", "see", "solidview", "sheetpdf", "sheetdxf"]) $(id).disabled = !mm;
   layers();
 }
 function layers() {
@@ -232,9 +232,9 @@ function layers() {
 function assign(layer) {
   history.push([...selected].map((id) => [id, byId.get(id).layer]));
   for (const id of selected) byId.get(id).layer = layer;
-  selected.clear(); dirty = true; $("report").textContent = ""; $("check").hidden = true; layers(); askMarks(400);
+  selected.clear(); dirty = true; Edit.touched(); $("report").textContent = ""; $("check").hidden = true; layers(); askMarks(400);
 }
-$("undo").onclick = () => { for (const [id, layer] of history.pop() || []) byId.get(id).layer = layer; layers(); askMarks(400); };
+$("undo").onclick = () => { for (const [id, layer] of history.pop() || []) byId.get(id).layer = layer; Edit.touched(); layers(); askMarks(400); };
 
 // ---- server --------------------------------------------------------------
 async function call(url, form) {
@@ -249,7 +249,7 @@ async function call(url, form) {
 }
 function drawing(scale = mm) {
   const form = new FormData();
-  form.append("drawing", new Blob([JSON.stringify({ items: plan.items, mm_per_unit: scale, page_size: plan.page_size, box: plan.areas[$("area").value]?.box })], { type: "application/json" }), "drawing.json");
+  form.append("drawing", new Blob([JSON.stringify({ items: plan.items, mm_per_unit: scale, page_size: plan.page_size, box: plan.areas[$("area").value]?.box, ...Edit.payload(plan, +$("area").value || 0) })], { type: "application/json" }), "drawing.json");
   return form;
 }
 function load(result, keepView) {
@@ -281,10 +281,13 @@ async function read(from, page) {
 }
 async function open(next, page = 0) {  // 0: the first page with a floor plan
   if (!next) return;
+  if (/\.p2c$/i.test(next.name)) return Edit.openProject(next);
+  if (Edit.on) Edit.leave();
   hint(/\.(jpe?g|png|tiff?|bmp|webp)$/i.test(next.name) ? "Reading the picture. This can take up to a minute..." : "Reading the drawing..."); say("");
   try {
     const fresh = next !== file, result = (!fresh && readPages.get(page)) || await read(next, page);
     if (fresh) readPages = new Map();
+    if (fresh) Edit.fresh();
     file = next; plan = null; marks = null; stop(); flat(); $("filename").textContent = file.name;
     underlay(result.picture); load(result); say(result.warnings.join(" "));
     if (fresh && !typedHeight) $("height").value = 3;
@@ -400,7 +403,7 @@ async function building() {
     // Only what the 3D needs: small details stay here, but not arrowheads.
     const least = 150 / scale, bare = (i) => Object.fromEntries(Object.entries(i).filter(([, v]) => v || v === 0)), long = (i) => i.pts.some((q, n) => n && Math.hypot(q[0] - i.pts[n - 1][0], q[1] - i.pts[n - 1][1]) >= (i.pts.length <= 4 ? least / 3 : least));
     const items = p.items.filter((i) => ["A-WALL", "A-DOOR", "A-GLAZ"].includes(i.layer) || i.kind === "text" || (i.kind === "poly" && !i.outline && long(i))).map(bare);
-    parts.push({ name: f.name, times: f.times, items, mm_per_unit: scale, box: area?.box, shift: f.shift });
+    parts.push({ name: f.name, times: f.times, items, mm_per_unit: scale, box: area?.box, shift: f.shift, ...Edit.payload(p, p.areas.indexOf(area)) });
   }
   hint(list.length > 1 ? "Stacking the floors..." : "Building the model...");
   const form = new FormData();
@@ -507,6 +510,7 @@ function stop() { mode = "pan"; picks = []; snap = null; band = null; $("known")
 $("measure").onclick = () => { stop(); mode = "measure"; hint("Click one end of a line you know the length of"); };
 $("known").onsubmit = (e) => {
   e.preventDefault();
+  if (Edit.edited(plan)) return say("The size cannot change after the plan was edited. Take the edits back in History first.");
   const real = parseLength($("length").value);
   if (!real) return say("Type a length with its unit, such as 12'-6\", 3.8 m or 3800 mm.");
   const scale = real / Math.hypot(picks[0][0] - picks[1][0], picks[0][1] - picks[1][1]);
@@ -539,11 +543,13 @@ function corner(p) {
 let press = null;
 canvas.onpointerdown = (e) => {
   if (!plan) return;
+  if (Edit.on && Edit.down(e)) return;
   refit = false; canvas.setPointerCapture(e.pointerId); press = { p: at(e), x: view.x, y: view.y, moved: false };
   if (mode === "box" || (e.shiftKey && mode === "pan")) band = [press.p, press.p];
 };
 canvas.onpointermove = (e) => {
   if (!plan) return;
+  if (Edit.on && !press && Edit.move(e)) return;
   const p = at(e);
   if (mode === "measure" && picks.length < 2) { snap = corner(p); draw(); }
   if (!press) return;
@@ -562,6 +568,7 @@ canvas.onpointerup = (e) => {
     return layers();
   }
   if (moved) return;
+  if (Edit.on) return Edit.click(p);
   if (mode === "measure" && picks.length < 2) {
     const c = corner(p);
     if (!c) return hint("Click closer to the end of a line, so the size is exact");
@@ -576,7 +583,7 @@ canvas.onpointerup = (e) => {
   else if (hit) selected.has(hit.id) ? selected.delete(hit.id) : selected.add(hit.id);
   layers();
 };
-canvas.onpointercancel = () => { press = band = null; draw(); };
+canvas.onpointercancel = () => { Edit.cancel(); press = band = null; draw(); };
 canvas.addEventListener("wheel", (e) => {
   if (!plan) return;
   e.preventDefault(); refit = false;
@@ -585,8 +592,8 @@ canvas.addEventListener("wheel", (e) => {
   const after = toPlan(p); view.x += before[0] - after[0]; view.y += before[1] - after[1]; draw();
 }, { passive: false });
 addEventListener("keydown", (e) => {
+  if (Edit.on) return;
   if (e.key === "Escape" && plan) { stop(); selected.clear(); focus = null; layers(); }
   if (e.key === "z" && (e.ctrlKey || e.metaKey) && e.target.tagName !== "INPUT" && history.length) { e.preventDefault(); $("undo").click(); }
 });
 new ResizeObserver(draw).observe(canvas);
-Handoff.take().then((f) => f && open(f)).catch(() => {});

@@ -175,7 +175,16 @@ def _faces(page: _Page, before: Model, after: Model, zone, touched: set[str]
                               won.buffer(0.004), *across])
     wipe = wipe.difference(stays.buffer(0.0045, cap_style="flat"))
     shapely.prepare(wipe)
-    like, filled = None, None
+    corners = shapely.points(shapely.get_coordinates(new.boundary))
+    known = STRtree(corners)
+
+    def cornered(point) -> tuple:
+        """The corner that a cut end or a new face belongs to; both miss it by about 1 mm."""
+        hit = known.query_nearest(Point(point), max_distance=0.0025)
+        return corners[hit[0]].coords[0] if len(hit) else tuple(point)
+
+    like, filled, extra = None, None, {n: cad._polygons(won, 1e-5) for n in (WALL, PATTERN)}
+    fills: list[Polygon] = []
     for item in near:
         if item.layer not in (WALL, PATTERN) or item.kind == "text":
             continue
@@ -188,12 +197,17 @@ def _faces(page: _Page, before: Model, after: Model, zone, touched: set[str]
         area = shapely.make_valid(Polygon(p)) if solid else None
         # A fill that also covers rooms is a background or an outline, not a wall.
         if area is not None and area.intersection(old).area > 0.9 * area.area:
-            if not area.intersects(lost) and not area.intersects(won):
-                continue
             if item.layer == WALL:
                 filled = item
-            left = area.difference(shapely.union_all([lost.buffer(0.002), won.buffer(0.002)]))
-            if left.area < area.area - 1e-4:
+                fills.append(area)
+            if not area.intersects(lost) and not area.intersects(won):
+                continue
+            # What is new and touches this shape becomes part of it, so no line stays between them.
+            mine = [q for q in extra[item.layer] if q.distance(area) < 0.002]
+            extra[item.layer] = [q for q in extra[item.layer] if not any(q is x for x in mine)]
+            left = safe.union_all([area, *mine], 0.0005) if mine else area
+            left = safe.difference(left, lost.buffer(0.001, join_style="mitre"), 0.0005)
+            if left.symmetric_difference(area).area > 1e-4:
                 page.exchange(item, [replace(item, pts=[
                     before.to_drawing(q) for q in part.exterior.coords[:-1]])
                     for part in _simple(left)])
@@ -206,7 +220,14 @@ def _faces(page: _Page, before: Model, after: Model, zone, touched: set[str]
         left = line.difference(wipe)
         if left.length > line.length - 0.002:
             continue
-        parts = [q for q in shapely.get_parts(left) if q.length > 0.003]
+        parts = []
+        for part in shapely.get_parts(left):
+            if part.length > 0.003:
+                q = [tuple(v) for v in part.coords]
+                for k in (0, -1):
+                    if math.dist(q[k], p[k]) > 1e-6:  # cut here, not an end that was drawn
+                        q[k] = cornered(q[k])
+                parts.append(LineString(q))
         if item.kind != "poly":  # a cut arc becomes a chain of short lines
             page.exchange(item, [replace(item, kind="poly", c=None, closed=False, pts=[
                 before.to_drawing(q) for q in part.coords]) for part in parts])
@@ -215,11 +236,16 @@ def _faces(page: _Page, before: Model, after: Model, zone, touched: set[str]
                 before.to_drawing(q) for q in part.coords]) for part in parts])
     for part in _lines_of(fresh):
         points = list(part.simplify(0.0002).coords)
+        if not part.is_ring:  # up to the corner, not to where the old face was left alone
+            points = [cornered(points[0]), *points[1:-1], cornered(points[-1])]
         page.line(like, points[:-1] if part.is_ring else points, WALL, closed=part.is_ring)
     for line in again:
         page.line(like, line.coords, WALL)
-    if filled is not None:
-        for part in _simple(won):
+    # A new wall is filled only where the walls round it are, and not because a column is.
+    ground = lost if lost.area > 0.01 else old
+    if filled is not None and len(extra[WALL]) and shapely.union_all(fills).intersection(
+            ground).area > 0.5 * ground.area:
+        for part in _simple(shapely.union_all(extra[WALL])):
             page.add(replace(filled, pts=[after.to_drawing(q) for q in part.exterior.coords[:-1]]))
     return lost, won
 
@@ -239,17 +265,16 @@ def _symbols(page: _Page, m: Model, wanted: list[Element]) -> dict[str, list[Ite
     if not lines:
         return {o.id: [] for o in wanted}
     shapes = [line for _, line in lines]
-    far = np.array([[line.distance(o.shape) for line in shapes] for o in openings])
-    # The middle decides between two openings that the same line touches.
-    middle = np.array([[line.centroid.distance(o.shape) for line in shapes] for o in openings])
     owner = np.full(len(shapes), -1)
-    for n in range(len(shapes)):
-        near = np.flatnonzero(far[:, n] < 0.06)
-        kind = DOOR if lines[n][0].layer == DOOR else WINDOW
-        same = [i for i in near if (openings[i].kind == "door") == (kind == DOOR)]
-        near = same or list(near)
-        if near:
-            owner[n] = min(near, key=lambda i: (round(far[i, n], 3), middle[i, n]))
+    line_at, open_at = STRtree([o.shape for o in openings]).query(shapes, "dwithin", distance=0.06)
+    for n in np.unique(line_at):
+        near = open_at[line_at == n]
+        door = lines[n][0].layer == DOOR
+        near = [i for i in near if (openings[i].kind == "door") == door] or list(near)
+        # The middle decides between two openings that the same line touches.
+        middle = shapes[n].centroid
+        owner[n] = min(near, key=lambda i: (round(shapes[n].distance(openings[i].shape), 3),
+                                            middle.distance(openings[i].shape)))
     tree = STRtree(shapes)
     todo = [n for n in range(len(shapes)) if owner[n] >= 0]
     while todo:  # the end of a door leaf touches the leaf and not the wall
@@ -347,48 +372,57 @@ def _openings(page: _Page, before: Model, after: Model, touched: set[str]) -> No
 # Written sizes
 # --------------------------------------------------------------------------- #
 
-_FEET = re.compile(r"(\d+)(\s*(?:'|’|′|ft\.?|feet)\s*-?\s*)(\d+(?:\.\d+)?)?(\s*-?\s*\d+/\d+)?"
-                   r"(\s*(?:\"|”|″|''|in\b))?", re.I)
+_FEET = re.compile(r"(\d+)(\s*(?:'|’|′|ft\b\.?|feet\b)\s*[-–]?\s*)(\d+(?:\.\d+)?(?!\s*/))?"
+                   r"(\s*-?\s*\d+\s*/\s*\d+)?(\s*(?:\"|”|″|''|in\b))?", re.I)
 _PLAIN = re.compile(r"\d+(?:[.,]\d+)?")
+_DECIMAL_FEET = re.compile(r"\d+\.\d+\s*(?:'|’|′|ft\b|feet\b)", re.I)
+
+
+def _feet(text: str, found, mm: float) -> str:
+    parts = 8 if found[4] else 1
+    inch = found[3] or found[4]
+    if not inch and 13 < mm % 304.8 < 291.8:  # 12' becomes 12'-4"
+        inch = True
+    total = round(mm / 25.4 * parts)
+    feet, rest = divmod(total, 12 * parts)
+    whole, part = divmod(rest, parts)
+    out = f"{feet}{found[2] if inch else found[2].rstrip(' -–')}"
+    if inch:
+        out += str(whole).zfill(len(found[3]) if found[3] and found[3].isdigit() else 1)
+        if part:
+            g = math.gcd(part, parts)
+            out += f" {part // g}/{parts // g}"
+        out += found[5] or ('"' if re.search("['’′]", found[2]) else "")
+    return text[:found.start()] + out + text[found.end():]
 
 
 def like(text: str, mm: float, was: float | None = None) -> str | None:
     """This length written in the same way as ``text``, or None if that way is not known.
     ``was`` is what the old text stood for, in millimetres: bare numbers can be centimetres."""
-    if both := scale._BOTH.match(text.strip()):
-        one, two = like(both[1], mm, was), like(both[2], mm, was)
-        return text.replace(both[1], one, 1).replace(both[2], two, 1) if one and two else None
-    if found := _FEET.search(text):
-        parts = 8 if found[4] else 1
-        inch = found[3] or found[4]
-        if not inch and 13 < mm % 304.8 < 291.8:  # 12' becomes 12'-4"
-            parts, inch = 1, True
-        total = round(mm / 25.4 * parts)
-        feet, rest = divmod(total, 12 * parts)
-        whole, part = divmod(rest, parts)
-        gap = found[2] if inch else found[2].rstrip(" -")
-        out = f"{feet}{gap}"
-        if inch:
-            out += str(whole).zfill(len(found[3]) if found[3] and found[3].isdigit() else 1)
-            if part:
-                g = math.gcd(part, parts)
-                out += f" {part // g}/{parts // g}"
-            mark = found[5] or ('"' if "'" in found[2] or "′" in found[2] or "’" in found[2]
-                                else "")
-            out += mark
-        return text[:found.start()] + out + text[found.end():]
+    text = scale.plain_fractions(text)
+    if both := scale.both_ways(text):
+        one, two = (like(part, mm, was if "'" not in part else None) for part in both.groups())
+        if not one or not two:
+            return None
+        # From the back, as both parts may read the same.
+        return text[:both.start(1)] + one + text[both.end(1):both.start(2)] + two \
+            + text[both.end(2):] if text == text.strip() else like(text.strip(), mm, was)
+    if not _DECIMAL_FEET.search(text) and (found := _FEET.search(text)):
+        out = _feet(text, found, mm)
+        back = scale.parse_length(out)
+        return out if back and abs(back - mm) < 13 else None
     found = _PLAIN.search(text)
-    if not found or not (old := scale.parse_length(text)):
+    old = scale.parse_length(text) or scale.parse_length(text, 10.0)
+    value = float(found[0].replace(",", ".")) if found else 0
+    if not value or not old:
         return None
-    value = float(found[0].replace(",", "."))
-    if not value:
-        return None
-    unit = old / value
-    if was:
-        unit = min((1.0, 10.0, 25.4, 304.8, 1000.0), key=lambda u: abs(value * u - was))
+    units = (1.0, 10.0, 25.4, 304.8, 1000.0)
+    unit = min(units, key=lambda u: abs(value * u - (was or old)))
     digits = len(re.split(r"[.,]", found[0])[1]) if re.search(r"[.,]", found[0]) else 0
-    mark = "," if "," in found[0] else "."
-    out = f"{mm / unit:.{digits}f}".replace(".", mark)
+    # A size in whole metres gets as many places as it takes to stay true to 5 mm.
+    while digits < 3 and abs(round(mm / unit, digits) * unit - mm) > 5:
+        digits += 1
+    out = f"{mm / unit:.{digits}f}".replace(".", "," if "," in found[0] else ".")
     return text[:found.start()] + out + text[found.end():]
 
 
@@ -430,15 +464,52 @@ def _all_faces(before: Model, after: Model, touched: set[str]) -> list[_Face]:
     return out
 
 
-def _dimensions(page: _Page, before: Model, faces: list[_Face], zone, mm: float) -> None:
+def _small_sizes(m: Model, items: list[Item], found: list[dict], mm: float) -> list[dict]:
+    """Sizes beside a short line, such as the thickness of a wall. The matching above needs more
+    room; here the line itself must be as long as the number says."""
+    taken = {r["id"] for r in found}
+    texts = []
+    for i in items:
+        if i.kind == "text" and i.id not in taken:
+            for bare in (None, 10.0, 1.0):
+                value = scale.parse_length(i.text, bare)
+                if value and value < 700:
+                    texts.append((i, value, i.text_center()))
+    out = []
+    for i in items if texts else []:
+        if i.layer != DIMS or i.kind != "poly" or len(i.pts) != 2:
+            continue
+        run = math.dist(*i.pts)
+        if not 30 < run * mm < 700:
+            continue
+        c = ((i.pts[0][0] + i.pts[1][0]) / 2, (i.pts[0][1] + i.pts[1][1]) / 2)
+        fits = {t.id: (t, v) for t, v, at in texts
+                if abs(v - run * mm) <= max(3.0, 0.01 * v) and math.dist(at, c) < 3 * t.h + run
+                and t.id not in taken}
+        if len(fits) == 1:
+            text, value = next(iter(fits.values()))
+            taken.add(text.id)
+            out.append({"id": text.id, "text": text.text, "ok": True, "line": list(i.pts)})
+    return out
+
+
+def _dimensions(page: _Page, before: Model, after: Model, faces: list[_Face], zone,
+                mm: float) -> None:
     """Dimension lines that end on a face that moved."""
     moved = [f for f in faces if f.to is None or abs(f.to - f.at) > 0.0005]
     if not moved:
         return
+    # When a wall is cut in two, its far end still stands and belongs to the new half.
+    here = _solid(after, box(*zone.bounds).buffer(0.3))
+    edge = here.boundary.buffer(0.002) if not here.is_empty else here
+    for f in moved:
+        line = LineString([f.a, f.b])
+        if line.length > 0 and line.intersection(edge).length > 0.6 * line.length:
+            f.to = f.at
     reach = box(*zone.bounds).buffer(9)
     near = _near(page.now(), before, reach.bounds)
     texts = {i.id for i in near if i.kind == "text" and i.layer in (DIMS, TEXT)
-             and scale.parse_length(i.text)}
+             and (scale.parse_length(i.text) or scale.parse_length(i.text, 10.0))}
     if not texts:
         return
     # Faces are taken from the drawing as it was, so the old wall lines are matched too.
@@ -448,6 +519,7 @@ def _dimensions(page: _Page, before: Model, faces: list[_Face], zone, mm: float)
     for bare in (None, 10.0):
         got = scale.check_dimensions(scale.match_dimensions(old, bare), mm)[0]
         found = max(found, got, key=lambda rows: sum(r["ok"] for r in rows))
+    found += _small_sizes(before, old, found, mm)
     way = np.array([f.way for f in faces])
     at = np.array([f.at for f in faces])
     ends_a, ends_b = np.array([f.a for f in faces]), np.array([f.b for f in faces])
@@ -494,7 +566,7 @@ def _dimensions(page: _Page, before: Model, faces: list[_Face], zone, mm: float)
             continue
         fresh = (run + by[1] - by[0]) * 1000
         words = like(text.text, fresh, run * 1000) if fresh > 20 else None
-        check = scale.parse_length(words) if words else None
+        check = (scale.parse_length(words) or scale.parse_length(words, 10.0)) if words else None
         if not check or min(abs(check * f / fresh - 1) for f in (1, 10)) > 0.02 and abs(
                 check - fresh) > 13:
             page.notes.append(Problem("warn", f"The written size {text.text} no longer holds: it "
@@ -507,7 +579,7 @@ def _dimensions(page: _Page, before: Model, faces: list[_Face], zone, mm: float)
             if abs(d) > 0.0005:
                 key = (round(float(u @ end), 2), round(float(u[0] * end[1] - u[1] * end[0]), 2),
                        round(abs(float(u[0])), 2))
-                shifts[key] = (end, u, d, high)
+                shifts[key] = (end, u, d, high, run)
     if not shifts:
         return
     for item in _near(page.now(), before, reach.bounds):
@@ -519,15 +591,19 @@ def _dimensions(page: _Page, before: Model, faces: list[_Face], zone, mm: float)
         made = p.copy()
         done = np.zeros(len(p), bool)
         # The nearest end first: two sizes often meet at one wall.
-        for end, u, d, high in sorted(shifts.values(), key=lambda s: float(
+        for end, u, d, high, run in sorted(shifts.values(), key=lambda s: float(
                 np.hypot(*(p - s[0]).T).min())):
             n = np.array([-u[1], u[0]])
             along, across = (p - end) @ u, np.abs((p - end) @ n)
             tick = (np.abs(along) < 1.2 * high) & (across < 1.2 * high)
-            small = np.ptp(p @ u) < 3 * high
+            own = len(p) == 2 and np.ptp(p @ u) > 0.7 * run and np.ptp(p @ n) < 0.1 * high
+            small = np.ptp(p @ u) < 3 * high and not own  # not the dimension line itself
+            if own:
+                tick = np.abs(along) < min(1.2 * high, 0.4 * run)
             # Ticks and arrows move whole; of a dimension line only its end; extension lines are
             # square to it and lie exactly at the face.
-            hit = tick if small else np.abs(along) < max(0.004, 0.25 * high) * (across < 1.2 * high)
+            hit = tick if small else (np.abs(along) < max(0.004, 0.25 * high)) & (
+                across < 1.2 * high)
             if len(p) > 1 and np.ptp(p @ u) < 0.004 and np.abs(along).max() < 0.006 \
                     and across.min() < 3 * high:
                 hit = np.ones(len(p), bool)
@@ -606,13 +682,19 @@ def _rooms(page: _Page, before: Model, rooms_before: list, rooms_after: list, so
                 if max(abs(f - v) for f, v in zip(fresh, size)) < 14 and all(
                         abs(f - v) < 1 or abs(f - v) < 14 and "'" in i.text
                         for f, v in zip(fresh, size)):
+                    if abs(home[0].area / rooms_after[news[0]].area - 1) > 0.005:
+                        page.notes.append(Problem("warn", "The room changed, but its written size "
+                                                  f"{i.text.strip()} still fits one part of it. "
+                                                  "Check it.", spot))
                     continue
                 # A number that did not change stays exactly as it was written.
                 one, two = (part if abs(f - v) < 14 and "'" in part or abs(f - v) < 1
                             else like(part, f, v)
                             for part, f, v in zip((parts[0], parts[2]), fresh, size))
-                if one and two:
-                    page.exchange(i, [replace(i, text=one + parts[1] + two)])
+                label = one + parts[1] + two if one and two else ""
+                said = [r for bare in (None, 10.0) if (r := scale.parse_room_size(label, bare))]
+                if any(max(abs(a - b) for a, b in zip(r, fresh)) < 14 for r in said):
+                    page.exchange(i, [replace(i, text=label)])
                     continue
             page.notes.append(Problem("warn", f"The written room size {i.text.strip()} may no "
                                       "longer hold.", spot))
@@ -632,7 +714,8 @@ def redraw(items: list[Item], before: Model, after: Model, rooms_before: list,
     zone = shapely.union_all(shapes)
     _openings(page, before, after, touched)
     _, won = _faces(page, before, after, zone, touched)
-    _dimensions(page, before, _all_faces(before, after, touched), zone, 1000 / before.per)
+    _dimensions(page, before, after, _all_faces(before, after, touched), zone,
+                1000 / before.per)
     if rooms_before:
         window = shapely.union_all([*rooms_before, *rooms_after, zone]).envelope.buffer(1)
         _rooms(page, before, rooms_before, rooms_after,

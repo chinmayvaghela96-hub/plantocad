@@ -84,6 +84,7 @@ class Items(list):
 
     model = None
     cut: frozenset = frozenset()  # handles of the entities of the file that an edit changed
+    key: str = ""  # the same key means the same lines: walls once read are not read again
 
 
 def item_from_dict(data: dict) -> Item:
@@ -91,7 +92,16 @@ def item_from_dict(data: dict) -> Item:
     data["pts"] = [(float(p[0]), float(p[1])) for p in data.get("pts", [])]
     if data.get("c"):
         data["c"] = (float(data["c"][0]), float(data["c"][1]))
+    for name in ("r", "a0", "a1", "h", "w", "rot"):
+        if name in data:
+            data[name] = float(data[name] or 0)
+    for name in ("text", "layer", "src", "pen", "handle"):
+        if name in data:
+            data[name] = str(data[name])
     item = Item(**data)
+    if not all(math.isfinite(v) for p in item.pts for v in p) or not all(map(math.isfinite, (
+            item.r, item.a0, item.a1, item.h, item.w, item.rot, *(item.c or ())))):
+        raise DrawingError("The drawing data is not valid.")
     if item.kind not in ("poly", "arc", "circle", "text"):
         raise DrawingError("The drawing data is not valid.")
     if (item.kind in ("arc", "circle") and not item.c) or (

@@ -13,7 +13,7 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 import shapely
 from shapely import affinity
-from shapely.geometry import Point, Polygon, box
+from shapely.geometry import LineString, Point, Polygon, box
 from shapely.strtree import STRtree
 
 from .. import cad_export as cad
@@ -26,7 +26,8 @@ FINE = 1e-7  # below this, lengths are the same
 SHORTEST = 0.02
 SLANT = 0.17  # sine of the angle (10 degrees) from which two walls cross each other
 KINDS = ("move", "end", "thick", "slide", "width", "kind", "add_wall", "add_opening", "delete",
-         "cut", "shift", "lock", "confirm", "swing")
+         "cut", "shift", "lock", "confirm", "swing",
+         "room")
 
 
 class Refused(DrawingError):
@@ -412,6 +413,8 @@ def _do(m: Model, change: dict) -> None:
             _fill(m, m.elements[e.host], e)
     elif op == "cut":
         _cut(m, change)
+    elif op == "room":
+        _room(m, change)
     elif op == "shift":
         e = _get(m, change, "block")
         by = _place(change, "by")
@@ -437,6 +440,52 @@ def _hosted(m: Model, change: dict) -> tuple[Element, Element]:
         raise Refused(f"{o.id} does not stand in one straight wall. Delete it and put a new one "
                       "in the wall you mean.")
     return o, wall
+
+
+def clear(m: Model, at, way) -> tuple:
+    """What stands on both sides of a point: (free length back, element, free length ahead,
+    element). Both None where nothing stands within 60 m."""
+    at, way = np.asarray(at, float), np.asarray(way, float)
+    ray = LineString([at - way * 60, at + way * 60])
+    found: list = [None, None, None, None]
+    for e in m.elements.values():
+        if e.kind == "way" or not e.shape.intersects(ray):
+            continue
+        t = (shapely.get_coordinates(e.shape.intersection(ray)) - at) @ way
+        if t.min() <= 0 <= t.max():
+            raise Refused("This place is inside a wall. Choose a place in the room.")
+        side, far = (2, float(t.min())) if t.min() > 0 else (0, float(-t.max()))
+        if found[side] is None or far < found[side]:
+            found[side], found[side + 1] = far, e
+    return tuple(found)
+
+
+def _room(m: Model, change: dict) -> None:
+    """Gives a room this clear size along a direction by moving one of its walls, or both."""
+    at, way = _place(change, "at"), _place(change, "way")
+    if not 0.99 < np.hypot(*way) < 1.01:
+        raise Refused("The direction of this size is not clear.")
+    way = way / np.hypot(*way)
+    size = _number(change, "size", 0.3, 100)
+    back, first, ahead, second = clear(m, at, way)
+    if first is None or second is None:
+        raise Refused("The room is open on this side, so it has no size here.")
+    grow = size - back - ahead
+    side = change.get("side", "ahead")
+    if side not in ("ahead", "back", "both"):
+        raise Refused("Say which wall moves.")
+    shares = {"ahead": ((second, 1.0),), "back": ((first, -1.0),),
+              "both": ((second, 0.5), (first, -0.5))}[side]
+    for e, share in shares:
+        wall = m.elements.get(e.host) if e.kind in ("door", "window") else m.elements.get(e.id)
+        if wall is None or wall.kind != "wall":
+            raise Refused("What stands on this side is not a straight wall. Move it by hand.")
+        n = _normal(wall)
+        turn = float(n @ way)
+        if abs(turn) < 0.9998:
+            raise Refused("The wall on this side is not square to this size.")
+        if abs(grow * share) > FINE:
+            _do(m, {"op": "move", "id": wall.id, "by": grow * share * math.copysign(1, turn)})
 
 
 def _cut(m: Model, change: dict) -> None:

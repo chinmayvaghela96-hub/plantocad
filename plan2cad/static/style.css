@@ -220,3 +220,24 @@ body:has(#empty:not([hidden])) #open { display:none; }
 #film .roads-row button[aria-pressed=true], #film-lines button[aria-pressed=true] { background:#e5eefb; border-color:var(--blue); color:var(--ink); font-weight:600; }
 #film-key span { display:inline-block; width:10px; height:10px; border-radius:50%; margin:0 5px 0 12px; }
 #film-key span:first-child { margin-left:0; }
+/* Editing the plan */
+#edittools { position:absolute; left:12px; right:12px; bottom:12px; display:flex; flex-wrap:wrap; gap:8px 14px; pointer-events:none; }
+#edittools span { display:flex; gap:4px; pointer-events:auto; }
+#edittools button { padding:7px 12px; }
+.editing #side > section:not(#editor), .editing #offer { display:none; }
+#editor h3 { margin:14px 0 6px; }
+#ask { margin:10px 0; padding:10px 14px; border-radius:8px; background:#fbf1e8; } #ask.stop { background:#fbeaec; } #ask p { margin:0 0 4px; font-weight:600; }
+#ask li button, #unsurelist button { width:100%; text-align:left; border:0; border-left:3px solid var(--warn); border-radius:0; background:none; margin-bottom:4px; padding:4px 10px; font-size:14px; }
+#ask li.stop button { border-color:#b3001e; } #ask li.info button, #unsurelist li.info button { border-color:var(--blue); }
+#unsurelist button:hover { background:#fbf1e8; } #unsurelist { max-height:260px; overflow-y:auto; }
+.sized { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 8px; align-items:end; margin-bottom:10px; }
+.sized label { display:flex; flex-direction:column; font-size:13px; color:var(--soft); } .sized input { color:var(--ink); width:100%; }
+.sized select, .sized small { grid-column:1/-1; } .sized small { color:var(--soft); }
+.danger { color:#b3001e; border-color:#d9a3ab; } .danger:hover { border-color:#b3001e; }
+#versionname { flex:1; min-width:0; }
+#steplist { list-style:none; margin:10px 0 0; padding:0; max-height:280px; overflow-y:auto; }
+#steplist button { width:100%; display:flex; gap:6px; align-items:baseline; text-align:left; border:0; border-radius:6px; padding:5px 10px; font-size:14px; } #steplist small { margin-left:auto; color:var(--soft); }
+#steplist button:hover { background:#f3f5f8; } #steplist [aria-current] { background:#e4ecf8; font-weight:600; } #steplist .aside button { color:var(--soft); }
+#recent { width:min(520px,100%); margin:18px auto 6px; text-align:left; } #recent li { display:flex; align-items:center; gap:10px; border-top:1px solid var(--line); } #recent li button:first-child { flex:1; min-width:0; text-align:left; border:0; padding:9px 4px; font-weight:600; overflow:hidden; text-overflow:ellipsis; } #recent small { color:var(--soft); }
+.quiet { border:0; color:var(--soft); padding:6px 8px; font-size:14px; }
+@media (max-width:760px) { #edittools button { padding:9px 11px; font-size:14px; } }

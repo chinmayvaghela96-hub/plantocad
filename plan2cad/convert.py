@@ -2,7 +2,10 @@
 
 import io
 import math
+import pickle
 import re
+import threading
+from collections import OrderedDict
 
 import ezdxf
 from ezdxf.enums import TextEntityAlignment
@@ -511,7 +514,14 @@ def layout(items: list[Item], mm_per_unit: float, box: list[float] | None = None
     """Walls and openings in metres, where their 0,0 lies, and the items around the plan."""
     if (model := getattr(items, "model", None)) is not None:
         return _edited(items, model, mm_per_unit, box)
-    if any(i.made for i in items):  # never read again what an edit has settled
+    key = (getattr(items, "key", ""), mm_per_unit, tuple(box or ()))
+    if key[0] and (known := _known(key)):
+        (plan, (x0, y0, x1, y1)), (ox, oy) = known
+        k = 1000 / mm_per_unit
+        return plan, (ox, oy), within(
+            items, [x0 * k + ox, y0 * k + oy, x1 * k + ox, y1 * k + oy], 5 * k)
+    if any(i.made for i in (within(items, box, 0) if box else items)):
+        # Never read again what an edit has settled.
         raise DrawingError("This drawing was edited, but its walls were not sent along. Open the "
                            "edited project again.")
     flat = _plan_items(items, mm_per_unit, box)
@@ -529,13 +539,38 @@ def layout(items: list[Item], mm_per_unit: float, box: list[float] | None = None
     k = 1000 / mm_per_unit
     x0, y0, x1, y1 = plan.filled.bounds
     near = within(items, [x0 * k + ox, y0 * k + oy, x1 * k + ox, y1 * k + oy], 5 * k)
+    bounds = plan.filled.bounds  # of the plan as read, which decides what lies near
     _open_balconies(plan, near, (ox, oy), k)
     rooms, waiting = _clear_rooms(plan, near, (ox, oy), k)
     _wall_shafts(plan, near, (ox, oy), k)
     _close_rooms(plan, near, rooms, (ox, oy), k)
     _finish_rooms(plan, near, rooms, (ox, oy), k)
     _put_back(plan, waiting)
+    if key[0]:
+        _remember(key, (plan, bounds), (ox, oy))
     return plan, (ox, oy), near
+
+
+_READ: OrderedDict[tuple, bytes] = OrderedDict()  # floors read before
+_READ_LOCK = threading.Lock()
+
+
+def _known(key: tuple):
+    """A copy of a floor read before: whoever gets it may change it."""
+    with _READ_LOCK:
+        found = _READ.get(key)
+        if found is None:
+            return None
+        _READ.move_to_end(key)
+    return pickle.loads(found)
+
+
+def _remember(key: tuple, plan, origin) -> None:
+    data = pickle.dumps((plan, origin), protocol=pickle.HIGHEST_PROTOCOL)
+    with _READ_LOCK:
+        _READ[key] = data
+        while len(_READ) > 8 or sum(map(len, _READ.values())) > 200e6 and len(_READ) > 1:
+            _READ.popitem(last=False)
 
 
 def _edited(items, model, mm_per_unit: float, box):

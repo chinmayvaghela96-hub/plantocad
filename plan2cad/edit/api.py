@@ -11,7 +11,6 @@ import threading
 from collections import OrderedDict
 from dataclasses import dataclass, field
 
-import numpy as np
 import shapely
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from shapely.geometry import Point
@@ -20,13 +19,14 @@ from .. import convert, marking
 from ..model import TEXT, DrawingError, Item, item_from_dict
 from . import change as changes
 from . import elements, lines
-from .change import Problem
+from .doubt import doubts, weigh
 from .elements import Model
 
 router = APIRouter(prefix="/api/edit")
 MOST_PLANS = 6
 MAX_BYTES = 50 * 1024 * 1024
 MAX_CHANGES = 200_000  # characters
+MAX_ITEMS = 1_000_000
 
 
 @dataclass
@@ -79,57 +79,19 @@ def name_rooms(rooms: list, items, m: Model) -> list[dict]:
     return out
 
 
-def doubts(m: Model, rooms: list, items: list[Item]) -> list[Problem]:
-    """Places a person should look at before the plan is used, with the reason. Nothing here is
-    guessed to be right or wrong: each one is a thing that the lines leave open."""
-    out = []
-    walls = m.of("wall")
-    for e in m.elements.values():
-        if e.locked or e.state in ("confirmed", "changed"):
-            continue
-        if e.kind in ("door", "window") and not e.host:
-            out.append(Problem("warn", f"This {e.kind} stands in no straight wall.",
-                               changes._spot(e), [e.id]))
-        elif e.sure < 0.75:
-            out.append(Problem("warn", e.why or f"This {e.kind} was not read with certainty.",
-                               changes._spot(e), [e.id]))
-    if walls:
-        shapes = [e.shape for e in m.elements.values() if e.kind != "way"]
-        ids = [e.id for e in m.elements.values() if e.kind != "way"]
-        tree = shapely.STRtree(shapes)
-        for w in walls:
-            if w.long < 0.4 or w.state != "read":
-                continue
-            for name, sign in (("a", -1), ("b", 1)):
-                p = np.array(getattr(w, name))
-                near = [ids[i] for i in tree.query(Point(p).buffer(0.03), "intersects")
-                        if ids[i] != w.id]
-                if near:
-                    continue
-                # A gap too small to be a passage, straight ahead: probably a corner left open.
-                ahead = elements.bar(p, p + w.way * sign * 0.35, max(w.thick * 0.6, 0.03))
-                hit = [ids[i] for i in tree.query(ahead, "intersects") if ids[i] != w.id]
-                if hit:
-                    gap = min(m.elements[i].shape.distance(w.shape) for i in hit)
-                    out.append(Problem("warn", f"The wall stops {gap * 1000:.0f} mm short of the "
-                                       "next one.", (float(p[0]), float(p[1])), [w.id, hit[0]]))
-    open_names = [(i, Point(m.to_plan(i.text_center()))) for i in items if i.kind == "text"
-                  and i.layer == TEXT and marking.is_room(i.text)]
-    if rooms and open_names:
-        tree = shapely.STRtree(rooms)
-        hull = shapely.union_all([e.shape for e in m.elements.values()]).envelope
-        for item, at in open_names:
-            if hull.contains(at) and not len(tree.query(at, "within")):
-                out.append(Problem("info", f'"{item.text.strip()[:40]}" stands in no closed room. '
-                                   "A wall may be missing.", (at.x, at.y)))
-    return out
-
-
 def _state(plan: Plan, token: str, items) -> dict:
     return {"token": token, "version": plan.version, "model": plan.model.to_dict(),
             "rooms": name_rooms(plan.rooms, items, plan.model),
             "doubts": [d.to_dict() for d in doubts(plan.model, plan.rooms, list(items))],
             "warnings": plan.model.warnings}
+
+
+def _exact(model: Model, ids=None) -> Model:
+    """The elements with just the digits that the page gets, so both always hold the same."""
+    for i in model.elements if ids is None else ids:
+        if i in model.elements:
+            model.elements[i] = elements.element(model.elements[i].to_dict())
+    return model
 
 
 def _load(drawing: UploadFile) -> Plan:
@@ -140,6 +102,8 @@ def _load(drawing: UploadFile) -> Plan:
     if model is None:
         plan, origin, _ = convert.layout(items, scale, box)
         model = elements.take_apart(plan, origin, 1000 / scale, box)
+        weigh(model, items)
+        model = _exact(model)
         if not model.of("wall", "block"):
             raise DrawingError("No walls were found. Set the wall layer first.")
     return Plan(model, changes.rooms_of(model), {i.id: i for i in items})
@@ -207,6 +171,7 @@ def apply(token: str = Form(..., max_length=40), version: int = Form(...),
             return {"ok": False, "refused": str(exc), "problems": [], "step": None}
         if not done.ok and not force:
             return _about(plan, done)
+        _exact(done.model, done.changed)
         items = list(plan.items.values())
         drawn = lines.redraw(items, plan.model, done.model, done.before, done.after)
         out = _about(plan, done)
@@ -229,6 +194,18 @@ def apply(token: str = Form(..., max_length=40), version: int = Form(...),
         return out
 
 
+@router.post("/look")
+def look(token: str = Form(..., max_length=40), version: int = Form(...)) -> dict:
+    """All rooms and doubts as they are now."""
+    plan = _get(token)
+    with plan.lock:
+        if version != plan.version:
+            raise HTTPException(409, "The plan has changed in the meantime.")
+        items = list(plan.items.values())
+        return {"version": plan.version, "rooms": name_rooms(plan.rooms, items, plan.model),
+                "doubts": [d.to_dict() for d in doubts(plan.model, plan.rooms, items)]}
+
+
 @router.post("/restore")
 def restore(token: str = Form(..., max_length=40), version: int = Form(...),
             step: str = Form(...)) -> dict:
@@ -241,21 +218,25 @@ def restore(token: str = Form(..., max_length=40), version: int = Form(...),
             raise HTTPException(409, "The plan has changed in the meantime.")
         try:
             data = json.loads(step)
-            model = elements.model(changes.patch(plan.model.to_dict(), data["model"]))
-            fresh = [item_from_dict(i) for i in data["items"]["set"]]
-            items = {i: item for i, item in plan.items.items()
-                     if i not in set(data["items"]["gone"])}
+            gone, items = set(data["items"]["gone"]), dict(plan.items)
+            for i in gone:
+                items.pop(i, None)
+            items |= {i.id: i for i in map(item_from_dict, data["items"]["set"])}
+            model = plan.model.copy()
+            for i in data["model"]["gone"]:
+                model.elements.pop(i, None)
+            for e in map(elements.element, data["model"]["set"]):
+                model.elements[e.id] = e
+            model.count = int(data["model"]["count"])
         except (ValueError, KeyError, TypeError, IndexError, AttributeError) as exc:
             raise HTTPException(422, "This step is not valid.") from exc
         except DrawingError as exc:
             raise HTTPException(422, str(exc)) from exc
-        items |= {i.id: i for i in fresh}
-        model.box, model.warnings = plan.model.box, plan.model.warnings
-        plan.model, plan.items = model, items
-        plan.rooms = changes.rooms_of(model)
+        if len(items) > MAX_ITEMS or len(model.elements) > MAX_ITEMS // 10 or not model.of(
+                "wall", "block"):
+            raise HTTPException(422, "This step is not valid.")
+        model.shut = None
+        rooms = changes.rooms_of(model)
+        plan.model, plan.items, plan.rooms = model, items, rooms
         plan.version += 1
-        return {"version": plan.version,
-                "rooms": name_rooms(plan.rooms, items.values(), plan.model),
-                "doubts": [d.to_dict() for d in
-                           doubts(plan.model, plan.rooms, list(items.values()))]}
-
+        return {"version": plan.version}

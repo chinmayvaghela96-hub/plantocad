@@ -1,5 +1,6 @@
 """Web server. Files are converted in memory and never stored."""
 
+import hashlib
 import json
 import math
 import threading
@@ -15,7 +16,7 @@ from . import boq, building, convert, dwg, kind, licence, working
 from .compare_api import router as comparing
 from .edit import elements
 from .edit.api import router as editing
-from .model import LAYERS, DrawingError, item_from_dict
+from .model import LAYERS, DrawingError, Items, item_from_dict
 from .roads.api import router as roads
 from .roads.marking_api import router as lane_marking
 from .site.api import router as land_tools
@@ -50,7 +51,12 @@ def _bytes(file: UploadFile) -> bytes:
 def _drawing(drawing: UploadFile):
     """The drawing as the page holds it, including the user's layer corrections."""
     try:
-        return _parsed(json.loads(_bytes(drawing)))
+        content = _bytes(drawing)
+        items, *rest = _parsed(json.loads(content))
+        if not isinstance(items, Items):
+            items = Items(items)
+            items.key = hashlib.sha256(content).hexdigest()
+        return items, *rest
     except ValueError as exc:
         raise HTTPException(422, "The drawing data is not valid.") from exc
 

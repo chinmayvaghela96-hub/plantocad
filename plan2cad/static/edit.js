@@ -1,0 +1,568 @@
+"use strict";
+// Editing the plan: walls, doors and windows as things that can be taken hold of. The server checks
+// every change; this page keeps the history, so nothing is lost when either of them stops.
+const Edit = (() => {
+  const COLORS = { wall: "#3b4a5a", door: "#c25a00", window: "#0a86b8", block: "#6b7683", way: "#9aa5b1" };
+  const NAMES = { wall: "Wall", door: "Door", window: "Window", block: "Solid part", way: "Open passage" };
+  let on = false, tool = "select", token = "", version = 0, now = null; // now: the edited area of this page
+  let chosen = null, room = null, drag = null, ghost = null, trial = null, trying = false, wanted = null;
+  let start = null, over = null, rooms = [], doubts = [], pending = null, queue = Promise.resolve(), lookTimer = 0;
+  let sending = false; // the copy for the server always holds the walls once there is a history
+  let project = null, saveTimer = 0, typed = { wall: 0.1, door: 0.9, window: 1.2 };
+
+  // ---- small helpers -----------------------------------------------------
+  const make = (tag, more = {}, ...inside) => { const e = Object.assign(document.createElement(tag), more); e.append(...inside); return e; };
+  const feet = () => $("units").value === "ft";
+  function size(m) { // metres to the units of the page
+    if (!feet()) return `${Math.round(m * 1000)}`;
+    const total = Math.round((m / 0.0254) * 8) / 8, f = Math.floor(total / 12), i = Math.floor(total - f * 12), part = Math.round((total - f * 12 - i) * 8);
+    const cut = part ? ` ${part % 4 === 0 ? "1/2" : part % 2 === 0 ? `${part / 2}/4` : `${part}/8`}` : "";
+    return `${f}'-${i}${cut}"`;
+  }
+  const unit = () => (feet() ? "" : " mm");
+  const area = (a) => (feet() ? `${(a * 10.7639).toFixed(1)} sq ft` : `${a.toFixed(2)} m\u00b2`);
+  function length(text) { // what was typed, in metres; a bare number is in millimetres
+    const t = text.trim();
+    if (/^\d+(\.\d+)?$/.test(t) && !feet()) return +t / 1000;
+    const got = parseLength(/^\d+(\.\d+)?$/.test(t) ? `${t}'` : t);
+    return got ? got / 1000 : null;
+  }
+  const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1];
+  const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const way = (e) => { const l = gap(e.a, e.b) || 1; return [(e.b[0] - e.a[0]) / l, (e.b[1] - e.a[1]) / l]; };
+  const normal = (e) => { const d = way(e); return [-d[1], d[0]]; };
+  const middle = (e) => (e.kind === "block" ? centre(e.shape[0]) : [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2]);
+  const centre = (ring) => { const b = boundsOf(ring); return [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; };
+  const drawn = (p) => [p[0] * now.model.per + now.model.origin[0], p[1] * now.model.per + now.model.origin[1]];
+  const real = (p) => [(p[0] - now.model.origin[0]) / now.model.per, (p[1] - now.model.origin[1]) / now.model.per];
+  const screen = (p) => toScreen(drawn(p)), under = (p) => real(toPlan(p));
+  const pixel = () => 1 / (view.k * now.model.per); // metres on the plan in one point of the screen
+  function within(p, rings) {
+    let odd = false;
+    for (const ring of rings) for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [x, y] = ring[i], [u, v] = ring[j];
+      if (y > p[1] !== v > p[1] && p[0] < ((u - x) * (p[1] - y)) / (v - y) + x) odd = !odd;
+    }
+    return odd;
+  }
+  const byName = () => (now.index ||= new Map(now.model.elements.map((e) => [e.id, e])));
+  const get = (id) => byName().get(id);
+
+  // ---- what the rest of the page asks ------------------------------------
+  const key = (n) => String(n);
+  function edited(p) { return !!p?.edits && Object.values(p.edits).some((e) => e.at !== 0); }
+  function payload(p, n) {
+    const e = p.edits?.[key(n)];
+    const cut = [...new Set(Object.values(p.edits || {}).flatMap((x) => trail(x, x.at).flatMap((s) => s.cut || [])))];
+    return e && (e.at !== 0 || (sending && e === now && e.last)) ? { model: e.model, cut } : cut.length ? { cut } : {};
+  }
+  function touched() { token = ""; autosave(); }
+
+  // ---- history: a tree, so taking something back never loses it ----------
+  // Step 0 is the plan as read. Every other step knows the one before it.
+  function trail(e, id) { const out = []; for (let s = e.steps[id]; s && s.id; s = e.steps[s.from]) out.unshift(s); return out; }
+  const place = (d, items) => { // puts a difference into the lines of the page
+    const gone = new Set(d.gone), set = new Map(d.set.map((i) => [i.id, i]));
+    const left = items.filter((i) => !gone.has(i.id) && !set.has(i.id));
+    return left.concat(d.set).sort((a, b) => a.id - b.id); // the order in which the plan was read
+  };
+  function shape(d) { // the same for the walls and openings
+    const gone = new Set(d.gone), set = new Set(d.set.map((e) => e.id));
+    now.model = { ...now.model, elements: now.model.elements.filter((e) => !gone.has(e.id) && !set.has(e.id)).concat(d.set), count: d.count };
+    now.index = null;
+  }
+  function relines(d) {
+    plan.items = place(d, plan.items);
+    for (const id of d.gone) { byId.delete(id); boxes.delete(id); }
+    for (const i of d.set) { byId.set(i.id, i); const points = outline(i); boxes.set(i.id, { points, box: boundsOf(points) }); }
+  }
+  function go(to) { // from the step of now to any other: back to where they part, then forward
+    const here = trail(now, now.at).map((s) => s.id), there = trail(now, to).map((s) => s.id), moves = [];
+    let n = 0; while (n < here.length && here[n] === there[n]) n++;
+    for (const id of here.slice(n).reverse()) moves.push(now.steps[id].back);
+    for (const id of there.slice(n)) moves.push(now.steps[id].on);
+    for (const m of moves) { shape(m.model); relines(m.items); }
+    now.at = to;
+    if (to && now.steps[to]) for (const s of trail(now, to)) now.steps[s.from].next = s.id; // where redo goes
+    // One step can be told to the server; for more it gets the whole plan again.
+    if (moves.length === 1 && token) {
+      const sent = { version, step: JSON.stringify(moves[0]) };
+      queue = queue.then(() => ask("restore", sent)).then((r) => { if (r) version = r.version; });
+    } else if (moves.length) token = "";
+    after();
+  }
+  function after() { // the page follows a change of the plan
+    pending = null; trial = ghost = null; $("ask").hidden = true;
+    if (chosen && !get(chosen)) chosen = null;
+    room = null; panel(); draw(); askMarks(700); autosave(); $("report").textContent = ""; $("check").hidden = true;
+    clearTimeout(lookTimer); lookTimer = setTimeout(look, 250);
+  }
+
+  // ---- the server --------------------------------------------------------
+  async function post(url, values) {
+    const form = new FormData(); for (const [k, v] of Object.entries(values)) form.append(k, v);
+    let res;
+    try { res = await fetch(`/api/edit/${url}`, { method: "POST", body: form }); } catch { throw new Error("Could not reach the server. Your changes are kept on this computer. Start it again and go on."); }
+    if (!res.ok) { const d = (await res.json().catch(() => ({}))).detail; throw Object.assign(new Error(typeof d === "string" ? d : "This change could not be made."), { status: res.status }); }
+    return res.json();
+  }
+  async function begin() { // sends the plan and gets it back as walls, doors and windows
+    let form; sending = true; try { form = drawing(); } finally { sending = false; }
+    const got = await (await call("/api/edit/start", form)).json();
+    token = got.token; version = got.version;
+    return got;
+  }
+  // Every call that needs the copy on the server; when that copy is gone, the plan is sent again.
+  async function ask(url, values) {
+    for (let tries = 0; ; tries++) {
+      try {
+        if (!token) await begin();
+        return await post(url, { ...values, token, version });
+      } catch (e) {
+        if (tries || ![409, 410].includes(e.status)) throw e;
+        token = "";
+        if (url === "restore") { await begin(); return { version }; } // the sent plan holds it already
+      }
+    }
+  }
+  async function look() {
+    const mine = now;
+    try {
+      await queue; const r = await ask("look", {});
+      if (mine !== now || !on) return;
+      rooms = r.rooms; doubts = r.doubts; panel(); draw();
+    } catch (e) { say(e.message); }
+  }
+
+  // ---- in and out --------------------------------------------------------
+  async function enter() {
+    if (!plan || !mm) return say("Set the size first.");
+    const n = key(+$("area").value || 0);
+    await busy($("edit"), async () => {
+      hint("Finding the walls, doors and windows...");
+      try {
+        const known = plan.edits?.[n], had = known && known.last;
+        token = ""; now = known || null;
+        const got = await begin();
+        plan.edits ||= {};
+        now = known || (plan.edits[n] = { model: got.model, steps: { 0: { id: 0, text: "Plan as read" } }, at: 0, last: 0, versions: {} });
+        if (!had) now.model = got.model;
+        now.index = null; rooms = got.rooms; doubts = got.doubts;
+      } finally { hint(""); }
+      stop(); on = true; tool = "select"; chosen = room = null; selected.clear(); focus = null;
+      document.body.classList.add("editing"); $("tools").hidden = true; $("edittools").hidden = $("editor").hidden = false;
+      pick("select"); panel(); $("side").scrollTop = 0; draw(); canvas.focus({ preventScroll: true });
+    });
+  }
+  function leave() {
+    if (!on) return;
+    cancel(); on = false; chosen = room = null; start = null; trial = ghost = null; pending = null;
+    document.body.classList.remove("editing"); $("edittools").hidden = $("editor").hidden = true; $("tools").hidden = !plan; hint(""); draw();
+  }
+  function fresh() { leave(); token = ""; now = null; project = null; $("saveproject").hidden = true; }
+
+  // ---- changes -----------------------------------------------------------
+  const words = (steps) => {
+    const s = steps[0], e = s.id && get(s.id), name = e ? NAMES[e.kind].toLowerCase() : "";
+    const told = { move: () => `Moved a wall ${size(Math.abs(s.by))}${unit()}`, thick: () => `Wall ${size(s.thick)}${unit()} thick`, end: () => "Changed the end of a wall", slide: () => `Moved a ${name}`,
+      width: () => `${NAMES[e?.kind] || "Opening"} ${size(s.width)}${unit()} wide`, kind: () => `Made it a ${s.kind}`, add_wall: () => "Added a wall", add_opening: () => `Added a ${s.kind}`, delete: () => `Deleted a ${name}`,
+      cut: () => "Took a piece out of a wall", shift: () => "Moved a solid part", swing: () => "Turned a door", lock: () => (s.on ? `Locked a ${name}` : `Unlocked a ${name}`), confirm: () => `Confirmed a ${name}`, room: () => `Room made ${size(s.size)}${unit()}` }[s.op];
+    return (told ? told() : "Changed the plan") + (steps.length > 1 ? ` and ${steps.length - 1} more` : "");
+  };
+  function change(steps, options = {}) { // one step after the other, however fast they come
+    const text = options.text || words(steps);
+    queue = queue.then(async () => {
+      if (!on) return;
+      let got;
+      try { got = await ask("apply", { change: JSON.stringify(steps), force: !!options.force }); } catch (e) { ghost = trial = null; draw(); return say(e.message); }
+      say("");
+      if (!got.ok) {
+        ghost = trial = null; draw();
+        return got.refused ? refuse(got.refused) : question(steps, got, text);
+      }
+      version = got.version;
+      const id = ++now.last, from = now.at;
+      now.steps[id] = { id, from, text, when: Date.now(), cut: got.drawn.cut, on: { model: got.step, items: { set: got.drawn.set, gone: got.drawn.gone } }, back: got.undo };
+      now.steps[from].next = id; now.at = id;
+      shape(got.step); relines({ set: got.drawn.set, gone: got.drawn.gone });
+      const added = got.step.set.filter((e) => e.state === "added" && e.kind !== "way");
+      after();
+      if (options.choose !== false && added.length === 1 && steps.at(-1).op.startsWith("add")) { chosen = added[0].id; panel(); draw(); }
+      const notes = [...got.problems.filter((p) => p.level !== "stop"), ...got.drawn.notes];
+      if (notes.length) tell(notes);
+      return got;
+    }).catch((e) => say(e.message));
+    return queue;
+  }
+  function refuse(text) { const box = $("ask"); box.hidden = false; box.className = "stop"; box.replaceChildren(make("p", { textContent: text }), make("div", { className: "row" }, make("button", { textContent: "OK", onclick: () => { box.hidden = true; } }))); }
+  function spotted(problems) {
+    return make("ul", {}, ...problems.map((p) => make("li", { className: p.level }, make("button", { textContent: p.text, onclick: () => show(p) }))));
+  }
+  function tell(notes) { const box = $("ask"); box.hidden = false; box.className = "warn"; box.replaceChildren(make("p", { textContent: "Done. Please check:" }), spotted(notes), make("div", { className: "row" }, make("button", { textContent: "OK", onclick: () => { box.hidden = true; focus = null; draw(); } }))); }
+  function question(steps, got, text) {
+    const box = $("ask"); box.hidden = false; box.className = "stop"; trial = got.step;
+    box.replaceChildren(make("p", { textContent: "This change would make a mistake:" }), spotted(got.problems.filter((p) => p.level === "stop")), make("div", { className: "row" },
+      make("button", { className: "primary", textContent: "Do not change", onclick: () => { box.hidden = true; trial = null; draw(); } }),
+      make("button", { textContent: "Change it anyway", onclick: () => { box.hidden = true; change(steps, { force: true, text }); } })));
+    draw(); $("side").scrollTop = 0;
+  }
+  function show(p) {
+    const m = 2.2, [x, y] = p.at; focus = [drawn(p.at)];
+    chosen = p.ids?.find((i) => get(i)) || null; room = null;
+    zoomTo([...drawn([x - m, y - m]), ...drawn([x + m, y + m])]); panel();
+  }
+  // While the mouse moves only the newest place is asked for.
+  function attempt(steps) {
+    wanted = steps;
+    if (trying) return;
+    trying = true;
+    queue = queue.then(async () => {
+      while (wanted && on) {
+        const s = wanted; wanted = null;
+        try { const got = await ask("try", { change: JSON.stringify(s) }); if (drag || ghost) { trial = got.step; ghost && (ghost.problem = got.refused || got.problems.find((p) => p.level === "stop")?.text || ""); ghost && (ghost.rooms = got.rooms || []); draw(); } } catch (e) { say(e.message); }
+      }
+    }).finally(() => { trying = false; });
+  }
+
+  // ---- pointing ----------------------------------------------------------
+  function hit(p, reach = 7) {
+    const q = under(p), r = reach * pixel(), found = [];
+    for (const e of now.model.elements) {
+      if (e.kind === "way") continue;
+      const inside = within(q, e.shape);
+      let d = inside ? 0 : Infinity;
+      if (!inside) for (const ring of e.shape) for (let i = 1; i < ring.length; i++) d = Math.min(d, segmentDistance(q, ring[i - 1], ring[i]));
+      if (d <= r) found.push([(e.kind === "door" || e.kind === "window" ? 0 : e.kind === "wall" ? 1 : 2) + d, e]);
+    }
+    return found.sort((a, b) => a[0] - b[0])[0]?.[1] || null;
+  }
+  const handles = (e) => (e.locked || e.kind === "block" || e.kind === "way" ? [] : [["a", e.a], ["b", e.b]]);
+  // Faces of other walls that run the same way: a wall that is dragged stops at them.
+  function lined(e, off) {
+    const n = normal(e), base = dot(n, e.a), half = e.thick / 2; let best = null, d = 9 * pixel();
+    for (const o of now.model.elements) {
+      if (o.kind !== "wall" || o.id === e.id || Math.abs(dot(way(o), n)) > 0.002) continue;
+      const c = dot(n, o.a);
+      for (const f of [c - o.thick / 2, c + o.thick / 2]) for (const s of [-half, half]) { const x = Math.abs(base + off + s - f); if (x < d) { d = x; best = f - s - base; } }
+    }
+    return best;
+  }
+  const grid = () => (feet() ? 0.0127 : 0.01);
+  const round = (v) => Math.round(v / grid()) * grid();
+  function down(e) {
+    if (e.button || tool !== "select" || e.shiftKey) return false;
+    const p = at(e), sel = chosen && get(chosen);
+    if (sel) for (const [name, q] of handles(sel)) if (gap(screen(q), p) < (e.pointerType === "touch" ? 20 : 10)) return grab(e, { e: sel, end: name, from: under(p) });
+    const found = hit(p, e.pointerType === "touch" ? 14 : 6);
+    if (!found || found.id !== chosen || found.locked) return false; // the first click selects, the next one drags
+    return grab(e, { e: found, from: under(p) });
+  }
+  function grab(e, what) {
+    drag = { ...what, id: e.pointerId, p: at(e), moved: false }; canvas.setPointerCapture(e.pointerId);
+    canvas.addEventListener("pointermove", pull); canvas.addEventListener("pointerup", drop); return true;
+  }
+  function planned(q) { // what the drag means as a change
+    const { e, end, from } = drag, d = way(e), n = normal(e), by = add(q, from, -1);
+    if (e.kind === "wall" && !end) { let off = round(dot(by, n)); const s = lined(e, dot(by, n)); if (s !== null) off = s; return { steps: [{ op: "move", id: e.id, by: off }], off: add([0, 0], n, off), text: `${size(Math.abs(off))}${unit()}`, still: Math.abs(off) < 1e-6 }; }
+    if (e.kind === "block") { const to = [round(by[0]), round(by[1])]; return { steps: [{ op: "shift", id: e.id, by: to }], off: to, text: `${size(Math.hypot(...to))}${unit()}`, still: !to[0] && !to[1] }; }
+    const t = round(dot(by, d));
+    if (e.kind === "wall") { const to = add(e[end], d, t); return { steps: [{ op: "end", id: e.id, end, to }], a: end === "a" ? to : e.a, b: end === "b" ? to : e.b, text: `${size(gap(end === "a" ? to : e.a, end === "b" ? to : e.b))}${unit()}`, still: Math.abs(t) < 1e-6 }; }
+    if (!end) return { steps: [{ op: "slide", id: e.id, by: slides(e) * t }], off: add([0, 0], d, t), text: `${size(Math.abs(t))}${unit()}`, still: Math.abs(t) < 1e-6 };
+    const width = gap(e.a, e.b) + (end === "b" ? t : -t), low = (slides(e) > 0) === (end === "b");
+    return { steps: [{ op: "width", id: e.id, width, keep: low ? "low" : "high" }], a: end === "a" ? add(e.a, d, t) : e.a, b: end === "b" ? add(e.b, d, t) : e.b, text: `${size(width)}${unit()}`, still: Math.abs(t) < 1e-6 };
+  }
+  const slides = (o) => { const w = get(o.host); return w && dot(way(w), way(o)) < 0 ? -1 : 1; }; // an opening may be read against its wall
+  function pull(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (gap(at(e), drag.p) > 3) drag.moved = true;
+    if (!drag.moved) return;
+    ghost = planned(under(at(e))); if (ghost.still) trial = null; else attempt(ghost.steps); draw();
+  }
+  function drop(e) {
+    const was = drag, made = ghost; cancel();
+    if (!was?.moved || !made || made.still) return draw();
+    ghost = made; change(made.steps); // the preview stays until the answer is there
+  }
+  function cancel() {
+    canvas.removeEventListener("pointermove", pull); canvas.removeEventListener("pointerup", drop);
+    drag = null; ghost = trial = wanted = null;
+  }
+  function snapTo(p) { // the best place for the end of a new wall: ends and faces of walls, then square to the start
+    const q = under(p), r = 11 * pixel(); let best = null, d = r;
+    for (const e of now.model.elements) if (e.kind === "wall") for (const c of [e.a, e.b]) { const x = gap(q, c); if (x < d) { d = x; best = c; } }
+    if (best) return best;
+    let to = q;
+    if (start) { const b = add(q, start, -1), lines = [[1, 0], [0, 1], ...now.model.elements.filter((e) => e.kind === "wall").slice(0, 40).flatMap((e) => [way(e), normal(e)])]; for (const l of lines) { const t = dot(b, l), off = Math.abs(dot(b, [-l[1], l[0]])); if (Math.abs(t) > 0.1 && off < Math.max(r, Math.abs(t) * 0.05)) { to = add(start, l, round(t)); break; } } }
+    // On a wall: its middle line, along the direction already found.
+    for (const e of now.model.elements) if (e.kind === "wall" && within(to, e.shape)) {
+      const n = normal(e), off = dot(n, add(e.a, to, -1));
+      if (!start) return add(to, n, off);
+      const b = add(to, start, -1), l = Math.hypot(...b) || 1, u = [b[0] / l, b[1] / l], c = dot(n, u);
+      return Math.abs(c) > 0.2 ? add(to, u, off / c) : to;
+    }
+    return start ? to : [round(q[0]), round(q[1])];
+  }
+  function onWall(p) { // the wall under the mouse and the nearest place on its middle line
+    const e = hit(p, 14); if (!e) return null;
+    const w = e.kind === "wall" ? e : get(e.host); if (!w) return null;
+    const d = way(w), t = round(dot(add(under(p), w.a, -1), d));
+    return { wall: w, at: add(w.a, d, Math.max(0, Math.min(gap(w.a, w.b), t))) };
+  }
+  function move(e) {
+    if (drag) return true;
+    const p = at(e);
+    if (tool === "wall") { over = snapTo(p); draw(); return false; }
+    if (tool === "door" || tool === "window") { over = onWall(p); draw(); return false; }
+    const sel = chosen && get(chosen), f = hit(p, 6);
+    canvas.style.cursor = sel && handles(sel).some(([, q]) => gap(screen(q), p) < 10) ? "grab" : f ? (f.id === chosen && !f.locked ? "move" : "pointer") : "";
+    return false;
+  }
+  function click(p) {
+    focus = null;
+    if (tool === "wall") {
+      const q = snapTo(p);
+      if (!start) { start = q; panel(); return draw(); }
+      if (gap(start, q) < 0.05) return;
+      const from = start; start = null; over = null; return change([{ op: "add_wall", a: from, b: q, thick: typed.wall }]);
+    }
+    if (tool === "door" || tool === "window") {
+      const w = onWall(p); if (!w) return refuse(`Click on the wall where the ${tool} goes.`);
+      return change([{ op: "add_opening", kind: tool, wall: w.wall.id, at: w.at, width: typed[tool] }]);
+    }
+    const e = hit(p); room = null; chosen = e ? e.id : null;
+    if (!e) { const q = under(p); room = rooms.find((r) => within(q, [r.ring, ...r.holes])) || null; if (room) room = { ...room, click: q }; }
+    panel(); draw();
+  }
+  function pick(next) {
+    tool = next; start = over = null; ghost = trial = null; if (next !== "select") chosen = room = null;
+    for (const b of document.querySelectorAll("[data-tool]")) b.setAttribute("aria-pressed", b.dataset.tool === next);
+    canvas.style.cursor = next === "select" ? "" : "crosshair"; panel(); draw();
+  }
+
+  // ---- the clear size of a room at the place that was clicked ------------
+  function clear(at, d) {
+    const out = [null, null], n = [-d[1], d[0]], level = dot(n, at);
+    for (const e of now.model.elements) {
+      if (e.kind === "way") continue;
+      const ts = [];
+      for (const ring of e.shape) for (let i = 1; i < ring.length; i++) { const a = dot(n, ring[i - 1]) - level, b = dot(n, ring[i]) - level; if (a > 0 !== b > 0) ts.push(dot(d, add(ring[i - 1], add(ring[i], ring[i - 1], -1), a / (a - b))) - dot(d, at)); }
+      if (!ts.length) continue;
+      const lo = Math.min(...ts), hi = Math.max(...ts);
+      if (lo > 0 && (!out[1] || lo < out[1][0])) out[1] = [lo, e]; if (hi < 0 && (!out[0] || -hi < out[0][0])) out[0] = [-hi, e];
+    }
+    return out[0] && out[1] ? { size: out[0][0] + out[1][0], back: out[0], ahead: out[1], way: d } : null;
+  }
+  function axes(r) { // along the longest side of the room, and square to it, pointing right and up
+    let best = [1, 0], l = 0;
+    r.ring.forEach((p, i) => { const q = r.ring[(i + 1) % r.ring.length], x = gap(p, q); if (x > l) { l = x; best = [(q[0] - p[0]) / x, (q[1] - p[1]) / x]; } });
+    const tidy = (d) => (Math.abs(d[0]) >= Math.abs(d[1]) ? d[0] < 0 : d[1] < 0) ? [-d[0], -d[1]] : d;
+    const both = [tidy(best), tidy([-best[1], best[0]])]; return both.sort((a, b) => Math.abs(b[0]) - Math.abs(a[0]));
+  }
+
+  // ---- drawing -----------------------------------------------------------
+  function ring(shape, fill, line, wide = 1.5) {
+    ctx.beginPath();
+    for (const r of shape) r.forEach((p, i) => { const [x, y] = screen(p); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    if (fill) { ctx.fillStyle = fill; ctx.fill("evenodd"); } if (line) { ctx.strokeStyle = line; ctx.lineWidth = wide; ctx.stroke(); }
+  }
+  function label(text, [x, y], color = "#1259c3") {
+    ctx.font = "600 13px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const w = ctx.measureText(text).width + 12; ctx.fillStyle = "#fffffff0"; ctx.fillRect(x - w / 2, y - 10, w, 20); ctx.fillStyle = color; ctx.fillText(text, x, y); ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+  }
+  function measured(c, at) { const p = screen(add(at, c.way, -c.back[0])), q = screen(add(at, c.way, c.ahead[0])); ctx.strokeStyle = "#1259c3"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(...p); ctx.lineTo(...q); ctx.stroke(); for (const s of [p, q]) { ctx.beginPath(); ctx.arc(...s, 3, 0, 7); ctx.fillStyle = "#1259c3"; ctx.fill(); } return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; }
+  function paint() {
+    if (!now) return;
+    const bad = new Set(doubts.flatMap((d) => d.ids || [])), b = boundsOf([[0, 0], [canvas.clientWidth, canvas.clientHeight]].map((p) => under(p)));
+    for (const e of now.model.elements) {
+      if (e.kind === "way" || (e.box ||= boundsOf(e.shape[0]))[0] > b[2] || e.box[2] < b[0] || e.box[1] > b[3] || e.box[3] < b[1]) continue;
+      const c = bad.has(e.id) ? "#d97706" : COLORS[e.kind];
+      ring(e.shape, `${c}${bad.has(e.id) ? "66" : "33"}`, e.locked ? "#1d2733" : null, 1.5);
+    }
+    if (room) {
+      ring([room.ring, ...room.holes], "#1259c318", "#1259c3");
+      for (const d of axes(room)) { const c = clear(room.click, d); if (c) { const [x, y] = measured(c, room.click); const away = Math.abs(d[0]) > 0.7 ? [0, -16] : [44, 0]; label(size(c.size) + unit(), [x + away[0], y + away[1]]); } }
+    }
+    ctx.lineWidth = 2;
+    for (const d of doubts) { const [x, y] = screen(d.at); if (x < -20 || y < -20 || x > canvas.clientWidth + 20 || y > canvas.clientHeight + 20) continue; ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fillStyle = d.level === "info" ? "#1259c3" : "#d97706"; ctx.fill(); ctx.fillStyle = "#fff"; ctx.font = "700 12px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(d.level === "info" ? "i" : "?", x, y + 0.5); ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; }
+    if (trial) { const gone = new Set(trial.gone); for (const id of gone) if (get(id)) ring(get(id).shape, "#b3001e33", "#b3001e"); for (const e of trial.set) if (e.kind !== "way") ring(e.shape, "#1259c355", "#1259c3"); }
+    const sel = chosen && get(chosen);
+    if (sel) {
+      ring(sel.shape, "#1259c340", "#1259c3", 2.5);
+      if (!ghost) for (const [, p] of handles(sel)) { const [x, y] = screen(p); ctx.fillStyle = "#fff"; ctx.strokeStyle = "#1259c3"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill(); ctx.stroke(); }
+    }
+    if (ghost && (drag || trial)) {
+      const e = drag?.e || sel; if (!e) return;
+      const s = ghost.off ? e.shape.map((r) => r.map((p) => add(p, ghost.off))) : box4(ghost.a, ghost.b, e.thick);
+      ring(s, null, ghost.problem ? "#b3001e" : "#1259c3", 2);
+      const [x, y] = screen(ghost.off ? add(middle(e), ghost.off) : [(ghost.a[0] + ghost.b[0]) / 2, (ghost.a[1] + ghost.b[1]) / 2]); label(ghost.text, [x, y - 24], ghost.problem ? "#b3001e" : "#1259c3");
+      for (const r of ghost.rooms || []) label(`${r.names[0] ? `${r.names[0]} ` : ""}${area(r.area)}`, screen(r.at), "#17693a");
+    }
+    if (tool === "wall" && over) {
+      if (start) { ring(box4(start, over, typed.wall), "#1259c355", "#1259c3"); const m = screen([(start[0] + over[0]) / 2, (start[1] + over[1]) / 2]); label(size(gap(start, over)) + unit(), [m[0], m[1] - 20]); }
+      const [x, y] = screen(over); ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fillStyle = "#1259c3"; ctx.fill();
+    }
+    if ((tool === "door" || tool === "window") && over) { const d = way(over.wall), h = typed[tool] / 2; ring(box4(add(over.at, d, -h), add(over.at, d, h), over.wall.thick), "#1259c388", "#1259c3"); }
+  }
+  function box4(a, b, thick) { const l = gap(a, b) || 1, n = [(-(b[1] - a[1]) / l) * (thick / 2), ((b[0] - a[0]) / l) * (thick / 2)]; return [[add(a, n), add(b, n), add(b, n, -1), add(a, n, -1), add(a, n)]]; }
+
+  // ---- the panel ---------------------------------------------------------
+  function sized(name, value, work, note = "") { // a size that can be typed over
+    const input = make("input", { value: size(value), autocomplete: "off", inputMode: feet() ? "text" : "decimal" });
+    input.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); set(); } if (e.key === "Escape") { input.value = size(value); input.blur(); } };
+    const set = () => { if (input.value.trim() === size(value)) return; const v = length(input.value); if (!v) return refuse(feet() ? "Type a size such as 12'-6\"." : "Type a size in millimetres, such as 3600."); work(v); };
+    return make("form", { className: "sized", onsubmit: (e) => { e.preventDefault(); set(); } }, make("label", {}, `${name}${feet() ? "" : ", mm"}`, input), make("button", { textContent: "Set" }), ...(note ? [make("small", { textContent: note })] : []));
+  }
+  const act = (text, work, more = {}) => make("button", { textContent: text, onclick: work, ...more });
+  function panel() {
+    if (!now) return;
+    const sel = chosen && get(chosen), box = $("chosen"); box.replaceChildren();
+    $("edithelp").textContent = tool === "wall" ? (start ? "Now click where the wall ends. Esc stops." : "Click where the wall starts. It snaps to other walls.") : tool === "door" || tool === "window" ? `Click on the wall where the ${tool} goes.` : sel ? "" : "Click a wall, door or window to select it, then drag it or type its size. Click in a room to set the size of the room.";
+    if (tool === "wall") box.append(sized("Thickness of the new wall", typed.wall, (v) => { typed.wall = v; panel(); }));
+    if (tool === "door" || tool === "window") box.append(sized(`Width of the new ${tool}`, typed[tool], (v) => { typed[tool] = v; panel(); }));
+    if (sel) {
+      box.append(make("h3", { textContent: NAMES[sel.kind] + (sel.locked ? ", locked" : "") }));
+      if (sel.why && sel.state === "read") box.append(make("p", { className: "bad", textContent: sel.why }));
+      if (!sel.locked) {
+        const long = gap(sel.a, sel.b), d = way(sel);
+        if (sel.kind === "wall") {
+          box.append(sized("Length", long, (v) => change([{ op: "end", id: sel.id, end: "b", to: add(sel.a, d, v) }])), sized("Thickness", sel.thick, (v) => change([{ op: "thick", id: sel.id, thick: v }])));
+          for (const [n, name] of sidesOf(sel)) { const c = clear(add(middle(sel), n, sel.thick / 2 + 0.01), n); const free = c ? c.ahead[0] + 0.01 : null; if (free) box.append(sized(`Clear space ${name}`, free, (v) => change([{ op: "move", id: sel.id, by: (free - v) * Math.sign(dot(n, normal(sel))) }]), "Changing it moves this wall.")); }
+        }
+        if (sel.kind === "door" || sel.kind === "window") {
+          const host = get(sel.host);
+          if (!host) box.append(make("p", { className: "note", textContent: "It stands in no straight wall. Delete it and put a new one in the wall you mean." }));
+          else {
+            const h = way(host), ends = [dot(h, add(sel.a, host.a, -1)), dot(h, add(sel.b, host.a, -1))], lo = Math.min(...ends);
+            box.append(sized("Width", long, (v) => change([{ op: "width", id: sel.id, width: v }])), sized("From the end of the wall", lo, (v) => change([{ op: "slide", id: sel.id, by: v - lo }])));
+          }
+          const row = make("div", { className: "row" }, act(sel.kind === "door" ? "Make it a window" : "Make it a door", () => change([{ op: "kind", id: sel.id, kind: sel.kind === "door" ? "window" : "door" }])));
+          if (sel.kind === "door") row.append(act("Turn the door", () => { const all = ["a+", "b+", "b-", "a-"]; change([{ op: "swing", id: sel.id, swing: all[(all.indexOf(sel.swing || "a+") + 1) % 4] }]); }));
+          box.append(row);
+        }
+      }
+      const row = make("div", { className: "row" });
+      if (!sel.locked && (sel.why || doubts.some((x) => x.ids?.includes(sel.id)))) row.append(act("It is right", () => change([{ op: "confirm", id: sel.id }]), { className: "primary" }));
+      row.append(act(sel.locked ? "Unlock" : "Lock", () => change([{ op: "lock", id: sel.id, on: !sel.locked }])));
+      if (!sel.locked) row.append(act("Delete", () => change([{ op: "delete", id: sel.id }]), { className: "danger" }));
+      box.append(row);
+    } else if (room) {
+      box.append(make("h3", { textContent: room.names[0] || "Room" }), make("p", { textContent: area(room.area) }));
+      for (const d of axes(room)) {
+        const c = clear(room.click, d), flat_ = Math.abs(d[0]) > 0.7, [one, two] = flat_ ? ["left", "right"] : ["lower", "upper"];
+        if (!c) continue;
+        const which = make("select", { ariaLabel: "Which wall moves" }, new Option(`${two} wall moves`, "ahead"), new Option(`${one} wall moves`, "back"), new Option("both move", "both"));
+        const form = sized(flat_ ? "Width where you clicked" : "Depth where you clicked", c.size, (v) => change([{ op: "room", at: room.click, way: d, size: v, side: which.value }])); form.append(which); box.append(form);
+      }
+    }
+    $("editundo").disabled = now.at === 0; $("editredo").disabled = !now.steps[now.at].next;
+    $("unsurecount").textContent = doubts.length ? `(${doubts.length})` : "";
+    $("unsurenote").textContent = doubts.length ? "The software is not sure here. Fix it, or say that it is right." : "Nothing doubtful was found. Still look it over before you issue it.";
+    $("unsurelist").replaceChildren(...doubts.slice(0, 200).map((d) => make("li", { className: d.level }, act(d.text, () => show(d)))));
+    const list = Object.values(now.steps), line = new Set(trail(now, now.at).map((s) => s.id));
+    $("stepcount").textContent = list.length > 1 ? `(${list.length - 1})` : "";
+    $("steplist").replaceChildren(...list.reverse().slice(0, 300).map((s) => {
+      const b = act(s.text, () => { if (s.id !== now.at) go(s.id); }); if (s.id === now.at) b.setAttribute("aria-current", "step");
+      if (s.when) b.append(make("small", { textContent: new Date(s.when).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }));
+      if (now.versions[s.id]) b.prepend(make("b", { textContent: `${now.versions[s.id]}: ` }));
+      return make("li", { className: s.id === 0 || line.has(s.id) ? "" : "aside", title: line.has(s.id) || !s.id ? "" : "Not part of the plan now. Click to go back to it." }, b);
+    }));
+  }
+  function sidesOf(w) { const n = normal(w), flat_ = Math.abs(n[0]) > 0.7; return [n, [-n[0], -n[1]]].map((v) => [v, flat_ ? (v[0] > 0 ? "on the right" : "on the left") : v[1] > 0 ? "above" : "below"]).filter(([v]) => clear(add(middle(w), v, w.thick / 2 + 0.01), v)); }
+
+  // ---- keeping the work --------------------------------------------------
+  // Everything lies in this browser until the user saves a project file. The five newest are kept.
+  const base = (mode, work) => new Promise((done, fail) => {
+    const open_ = indexedDB.open("plan2cad-work", 1);
+    open_.onupgradeneeded = () => open_.result.createObjectStore("work", { keyPath: "id" });
+    open_.onerror = () => fail(open_.error);
+    open_.onsuccess = () => { const t = open_.result.transaction("work", mode), got = work(t.objectStore("work")); t.oncomplete = () => { open_.result.close(); done(got?.result); }; t.onerror = t.onabort = () => { open_.result.close(); fail(t.error); }; };
+  });
+  const pages = () => [...readPages.values()].includes(plan) || !plan?.page ? [...readPages.values()] : [...readPages.values(), plan];
+  function content() { // all that is needed to go on exactly here
+    const clean = (p) => ({ ...p, edits: p.edits && Object.fromEntries(Object.entries(p.edits).map(([n, e]) => [n, { ...e, index: null, model: { ...e.model, elements: e.model.elements.map(({ box, ...x }) => x) } }])) });
+    return { format: "plan2cad project", version: 1, page: plan.page, area: +$("area").value || 0, units: $("units").value, height: $("height").value, typedHeight, floors: floors.map((f) => ({ ...f, plan: f.plan && clean(f.plan) })), plans: (pages().length ? pages() : [plan]).map(clean) };
+  }
+  function autosave() {
+    if (!plan || !file) return;
+    $("saveproject").hidden = false; clearTimeout(saveTimer);
+    saveTimer = setTimeout(async () => {
+      if (!plan || !file) return;
+      project ||= crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`;
+      const steps = plan.edits ? Object.values(plan.edits).reduce((s, e) => s + e.last, 0) : 0;
+      try {
+        await base("readwrite", (s) => s.put({ id: project, name: file.name, when: Date.now(), steps, file, content: content() }));
+        const all = await base("readonly", (s) => s.getAllKeys()); if (all.length > 5) { const rows = await base("readonly", (s) => s.getAll()); for (const r of rows.sort((a, b) => b.when - a.when).slice(5)) await base("readwrite", (s) => s.delete(r.id)); }
+        $("saved").className = "note"; $("saved").textContent = `Kept in this browser at ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}. Save the project to keep it for good.`;
+      } catch { $("saved").className = "bad"; $("saved").textContent = "This browser could not keep your work. Save the project now."; }
+    }, 600);
+  }
+  function restore(from, saved) { // from a recovered session or a project file
+    if (saved?.format !== "plan2cad project" || saved.version !== 1 || !Array.isArray(saved.plans) || !saved.plans.length) throw new Error("This is not a plan2cad project, or it was made by a newer version.");
+    for (const p of saved.plans) {
+      if (!Array.isArray(p.items) || !p.scale || !Array.isArray(p.areas) || !Array.isArray(p.issues)) throw new Error("This project file is damaged.");
+      for (const e of Object.values(p.edits || {})) if (!e.steps?.[e.at] || !Array.isArray(e.model?.elements)) throw new Error("This project file is damaged.");
+    }
+    fresh(); file = from; plan = null; marks = null; stop(); flat(); $("filename").textContent = from.name;
+    readPages = new Map(); for (const p of saved.plans) if (p.page) readPages.set(p.page, p);
+    const p = saved.plans.find((x) => x.page === saved.page) || saved.plans[0];
+    underlay(p.picture); load(p); $("area").value = saved.area; $("units").value = saved.units === "ft" ? "ft" : "mm"; $("height").value = +saved.height || 3; typedHeight = !!saved.typedHeight;
+    floors = Array.isArray(saved.floors) ? saved.floors : []; floorList(); askMarks(); $("offer").hidden = true;
+    $("pages").hidden = !(p.pages > 1); $("page").replaceChildren(...Array.from({ length: p.pages || 1 }, (_, n) => new Option(`${n + 1} of ${p.pages}`, n + 1, false, n + 1 === p.page)));
+    for (const s of $("side").querySelectorAll("section:not(#editor)")) s.hidden = false;
+    $("saveproject").hidden = false; say(""); hint("");
+  }
+  const base64 = async (blob) => new Promise((done, fail) => { const r = new FileReader(); r.onload = () => done(r.result.slice(r.result.indexOf(",") + 1)); r.onerror = () => fail(r.error); r.readAsDataURL(blob); });
+  const through = async (blob, stream) => new Response(blob.stream().pipeThrough(stream)).blob();
+  async function saveProject() {
+    const data = { ...content(), file: { name: file.name, type: file.type, data: await base64(file) } };
+    const blob = await through(new Blob([JSON.stringify(data)]), new CompressionStream("gzip"));
+    save(new Blob([blob], { type: "application/gzip" }), ".p2c");
+  }
+  async function openProject(from) {
+    hint("Opening the project..."); say("");
+    try {
+      let data; try { data = JSON.parse(await (await through(from, new DecompressionStream("gzip"))).text()); } catch { throw new Error("This is not a plan2cad project, or the file is damaged."); }
+      if (typeof data.file?.name !== "string" || typeof data.file.data !== "string") throw new Error("This project file is damaged.");
+      const bytes = Uint8Array.from(atob(data.file.data), (c) => c.charCodeAt(0));
+      restore(new File([bytes], data.file.name, { type: data.file.type || "" }), data);
+    } catch (e) { hint(""); $("side").hidden = false; say(e.message); if (!plan) for (const s of $("side").querySelectorAll("section")) s.hidden = true; }
+  }
+  async function recent() {
+    let rows = []; try { rows = await base("readonly", (s) => s.getAll()); } catch { return; }
+    if (!rows?.length || plan) return;
+    $("recent").hidden = false;
+    $("recent").lastElementChild.replaceChildren(...rows.sort((a, b) => b.when - a.when).map((r) => {
+      const li = make("li"), ago = Math.round((Date.now() - r.when) / 60000);
+      li.append(act(r.name, () => { try { restore(r.file, r.content); project = r.id; if (r.steps) enter(); } catch (e) { $("side").hidden = false; say(e.message); } }), make("small", { textContent: `${r.steps ? `${r.steps} change${r.steps > 1 ? "s" : ""}, ` : ""}${ago < 60 ? `${Math.max(1, ago)} min ago` : ago < 2880 ? `${Math.round(ago / 60)} h ago` : `${Math.round(ago / 1440)} days ago`}` }),
+        act("Remove", async () => { await base("readwrite", (s) => s.delete(r.id)); li.remove(); if (!$("recent").querySelector("li")) $("recent").hidden = true; }, { className: "quiet" }));
+      return li;
+    }));
+  }
+
+  // ---- buttons and keys --------------------------------------------------
+  const undo = () => now.at !== 0 && go(now.steps[now.at].from), redo = () => now.steps[now.at].next && go(now.steps[now.at].next);
+  $("edit").onclick = enter; $("editdone").onclick = leave; $("editfit").onclick = () => fit(); $("editundo").onclick = undo; $("editredo").onclick = redo;
+  $("saveproject").onclick = (e) => busy(e.target, saveProject);
+  $("keepversion").onclick = () => { const name = $("versionname").value.trim(); if (!name) return $("versionname").focus(); now.versions[now.at] = name; $("versionname").value = ""; panel(); autosave(); };
+  $("versionname").onkeydown = (e) => { if (e.key === "Enter") $("keepversion").click(); };
+  for (const b of document.querySelectorAll("[data-tool]")) b.onclick = () => pick(b.dataset.tool);
+  $("units").addEventListener("change", () => on && (panel(), draw()));
+  addEventListener("keydown", (e) => {
+    if (!on || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+    const k = e.key.toLowerCase(), sel = chosen && get(chosen);
+    if (e.ctrlKey || e.metaKey) { if (k === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); } else if (k === "y") { e.preventDefault(); redo(); } else if (k === "s") { e.preventDefault(); $("saveproject").click(); } return; }
+    if (k === "escape") { cancel(); if (start) { start = null; panel(); } else if (tool !== "select") pick("select"); else { chosen = room = null; focus = null; panel(); } draw(); return; }
+    if ((k === "delete" || k === "backspace") && sel && !sel.locked) { e.preventDefault(); change([{ op: "delete", id: sel.id }]); return; }
+    const t = { v: "select", w: "wall", d: "door", n: "window" }[k]; if (t) return pick(t);
+    const arrow = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, 1], arrowdown: [0, -1] }[k];
+    if (arrow && sel && !sel.locked) {
+      e.preventDefault(); const step = (feet() ? 0.0254 : 0.01) * (e.shiftKey ? 10 : 1), by = (d) => { const t2 = dot(arrow, d); return Math.abs(t2) > 0.7 ? Math.sign(t2) * step : 0; };
+      if (sel.kind === "wall") { const x = by(normal(sel)); if (x) change([{ op: "move", id: sel.id, by: x }]); }
+      else if (sel.kind === "block") change([{ op: "shift", id: sel.id, by: [arrow[0] * step, arrow[1] * step] }]);
+      else if (sel.host) { const x = by(way(get(sel.host))); if (x) change([{ op: "slide", id: sel.id, by: x }]); }
+    }
+  });
+  addEventListener("beforeunload", (e) => { if (on && trying) e.preventDefault(); });
+  return { get on() { return on; }, get state() { return now; }, get rooms() { return rooms; }, get chosen() { return chosen; }, paint, down, move, click, cancel, payload, edited, touched, leave, enter, fresh, openProject, change, recent, screen, get idle() { return queue; } };
+})();
+Handoff.take().then((f) => (f ? open(f) : Edit.recent())).catch(() => {});

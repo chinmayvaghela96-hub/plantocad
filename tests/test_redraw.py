@@ -158,6 +158,21 @@ def test_a_size_that_does_not_fit_is_named_and_left():
     assert any("3200" in n.text for n in drawn.notes)
 
 
+def test_a_room_that_turns_into_an_l_is_named():
+    """Half of the middle wall goes 600 to the right: 3950 still holds in the lower half only."""
+    def changes(m):
+        w = middle(m)
+        return [{"op": "cut", "id": w.id, "a": list(m.to_plan((4200, 2600))),
+                 "b": list(m.to_plan((4200, 4200)))},
+                {"op": "add_wall", "a": list(m.to_plan((4800, 2600))),
+                 "b": list(m.to_plan((4800, 4200))), "thick": 0.1},
+                {"op": "add_wall", "a": list(m.to_plan((4200, 2550))),
+                 "b": list(m.to_plan((4850, 2550))), "thick": 0.1}]
+    *_, done, drawn, now = edited(changes)
+    assert len(done.after) == 2
+    assert any("3950 x 4000" in n.text for n in drawn.notes), drawn.notes
+
+
 def test_a_deleted_door_is_wall_again():
     items, m, done, drawn, now = edited(
         lambda m: [{"op": "delete", "id": m.of("door")[0].id}])
@@ -393,3 +408,75 @@ def test_a_changed_scale_is_refused():
     items, m = opened()
     with pytest.raises(DrawingError, match="scale"):
         convert.layout(elements.with_model(items, m.to_dict()), 2.0, None)
+
+
+@pytest.mark.parametrize("text, mm, was, want", [
+    ("3950", 4250, 3950, "4250"), ("395", 4250, 3950, "425"),
+    ("90", 1200, 900, "120"), ("3.95", 4250, 3950, "4.25"), ("3,95 m", 4250, 3950, "4,25 m"),
+    ("4 m", 4400, 4000, "4.4 m"), ("12'", 3657.6, None, "12'"), ("12'", 3759.2, None, "12'4\""),
+    ("12'-0\"", 3759.2, None, "12'-4\""), ("12'-06\"", 3759.2, None, "12'-04\""),
+    ("12'-11½\"", 4250, None, "13'-11 3/8\""), ("12' 6 1/2\"", 3657.6, None, "12' 0\""),
+    ("13.5'", 4267.2, None, "14.0'"), ("3950 MM CLR.", 4250, 3950, "4250 MM CLR."),
+    ("3.95 [12'-11 1/2\"]", 4250, None, "4.25 [13'-11 3/8\"]"),
+    ("3.95 or 12'-11 1/2\"", 4250, None, "4.25 or 13'-11 3/8\""),
+    ("6'-0\" [1.83]", 2133.6, None, "7'-0\" [2.13]"),
+])
+def test_a_length_is_written_like_the_old_one(text, mm, was, want):
+    assert lines.like(text, mm, was) == want
+
+
+def test_cutting_a_wall_keeps_the_size_over_its_whole_length():
+    """The top wall is cut open: the size from end to end still holds."""
+    items = drawing()
+    for x0, x1, y in ((0., 8400., 5000.),):
+        items.append(Item(200, "poly", pts=[(x0, y), (x1, y)], layer=DIMS, src=DIMS))
+        for n, x in enumerate((x0, x1)):
+            items.append(Item(201 + n, "poly", pts=[(x - 60, y - 60), (x + 60, y + 60)],
+                              layer=DIMS, src=DIMS))
+        items.append(Item(203, "text", pts=[(4000., y + 40)], text="8400", h=150, w=360,
+                          layer=DIMS, src=DIMS))
+    *_, now = edited(lambda m: [{"op": "cut", "id": wall_at(m, 2000, 4300).id,
+                                 "a": list(m.to_plan((1500, 4300))),
+                                 "b": list(m.to_plan((2500, 4300)))}], items)
+    assert "8400" in texts(now)
+
+
+def test_the_size_of_a_thin_wall_stretches():
+    items = drawing()
+    items += [Item(200, "poly", pts=[(4150., 3000.), (4250., 3000.)], layer=DIMS, src=DIMS),
+              Item(203, "text", pts=[(4270., 3020.)], text="100", h=150, w=270, layer=DIMS,
+                   src=DIMS)]
+    items += [Item(201 + n, "poly", pts=[(x - 60, 2940.), (x + 60, 3060.)], layer=DIMS, src=DIMS)
+              for n, x in enumerate((4150., 4250.))]
+    *_, done, drawn, now = edited(lambda m: [{"op": "thick", "id": middle(m).id, "thick": 0.2}],
+                                  items)
+    line = [i for i in now if i.layer == DIMS and i.kind == "poly"
+            and all(abs(p[1] - 3000) < 1 for p in i.pts)]
+    assert "200" in texts(now), (texts(now), drawn.notes)
+    assert sorted(p[0] for p in line[0].pts) == pytest.approx([4100, 4300], abs=1)
+
+
+def test_new_faces_meet_the_old_ones_without_a_gap():
+    items, m, done, drawn, now = edited(lambda m: [
+        {"op": "add_opening", "wall": wall_at(m, 2000, 4300).id, "kind": "window", "width": 1.0,
+         "at": list(m.to_plan((2000, 4300)))}])
+    faces = drawn_walls(now)
+    for x in (1500, 2500):
+        for y in (4200, 4400):
+            ends = [p for i in now if i.layer == WALL for p in (i.pts[0], i.pts[-1])
+                    if math.dist(p, (x, y)) < 5]
+            assert len(ends) >= 2 and all(math.dist(p, (x, y)) < 0.6 for p in ends), ends
+    assert not faces.is_empty
+
+
+def test_a_broken_step_changes_nothing(plan):
+    data, state = plan
+    bad = {"model": {"set": [], "gone": [], "count": 9}, "items": {"gone": [], "set": [
+        {**data["items"][-1], "w": "bad"}]}}
+    for step in (bad, {"model": {"set": [], "gone": [e["id"] for e in state["model"]["elements"]],
+                                 "count": 9}, "items": {"set": [], "gone": []}}, {}, []):
+        r = client.post("/api/edit/restore", data={"token": state["token"], "version": 0,
+                                                   "step": json.dumps(step)})
+        assert r.status_code == 422, step
+    assert client.post("/api/edit/look", data={"token": state["token"], "version": 0}
+                       ).status_code == 200

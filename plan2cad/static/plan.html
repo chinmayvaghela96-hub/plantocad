@@ -12,7 +12,8 @@
   <a class="brand" href="/">plan2cad</a>
   <nav aria-label="Tools"><a href="/#all">All tools</a><a href="/plan" aria-current="page">Floor plan</a></nav>
   <span id="filename"></span>
-  <label class="button" id="open">Open another<input id="file" type="file" accept=".pdf,.dwg,.dxf,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.webp"></label>
+  <button id="saveproject" hidden title="The original file and every change in one file">Save project</button>
+  <label class="button" id="open">Open another<input id="file" type="file" accept=".pdf,.dwg,.dxf,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.webp,.p2c"></label>
 </header>
 <main>
   <section id="stage">
@@ -21,17 +22,24 @@
     <div id="empty">
       <h1>Turn a plan into clean CAD and 3D</h1>
       <p>A photo or scan of a paper plan, or a PDF, DWG or DXF.</p>
-      <div class="row"><label class="button primary big">Choose a file<input id="file2" type="file" accept=".pdf,.dwg,.dxf,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.webp"></label><button class="big" data-example="house.pdf">Try a PDF plan</button><button class="big" data-example="house-photo.jpg">Try a paper photo</button></div>
+      <div class="row"><label class="button primary big">Choose a file<input id="file2" type="file" accept=".pdf,.dwg,.dxf,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.webp,.p2c"></label><button class="big" data-example="house.pdf">Try a PDF plan</button><button class="big" data-example="house-photo.jpg">Try a paper photo</button></div>
+      <div id="recent" hidden><h2>Go on where you stopped</h2><ul></ul></div>
       <p class="note">You can also drop the file anywhere on this page. It stays on this computer.</p>
       <ol class="path"><li><b>1</b><span>Open your plan</span></li><li><b>2</b><span>Check the size and the marked spots</span></li><li><b>3</b><span>Download CAD, 3D or sheets</span></li></ol>
     </div>
     <div id="hint" role="status" hidden></div>
     <div id="tools" hidden>
+      <button id="edit" class="primary">Edit plan</button>
       <button id="solidview">3D view</button>
       <button id="fit" title="Show the whole drawing">Whole plan</button>
       <button id="box" aria-pressed="false" title="Or hold Shift and drag">Select area</button>
       <button id="undo" disabled>Undo</button>
       <label id="under" class="button" hidden><input type="checkbox" id="photo" checked> Show photo</label>
+    </div>
+    <div id="edittools" role="toolbar" aria-label="Edit the plan" hidden>
+      <span><button data-tool="select" aria-pressed="true" title="Click to select, drag to move (V)">Select</button><button data-tool="wall" title="Click where the wall starts and where it ends (W)">Wall</button><button data-tool="door" title="Click on a wall (D)">Door</button><button data-tool="window" title="Click on a wall (N)">Window</button></span>
+      <span><button id="editundo" disabled title="Ctrl+Z">Undo</button><button id="editredo" disabled title="Ctrl+Y">Redo</button></span>
+      <span><button id="editfit">Whole plan</button><button id="editdone" class="primary">Done</button></span>
     </div>
     <div id="levels" role="group" aria-label="Show the building up to" hidden></div>
     <div id="tools3d" hidden>
@@ -41,6 +49,17 @@
   </section>
   <aside id="side" hidden>
     <div id="message" role="alert" hidden></div>
+    <section id="editor" hidden aria-label="Edit the plan">
+      <h2>Edit the plan</h2>
+      <p id="edithelp" class="note"></p>
+      <div id="ask" role="alertdialog" aria-label="Check this change" hidden></div>
+      <div id="chosen"></div>
+      <details id="unsure" open><summary>Places to check <span id="unsurecount"></span></summary><p class="note" id="unsurenote"></p><ul id="unsurelist"></ul></details>
+      <details id="steps"><summary>History <span id="stepcount"></span></summary>
+        <div class="row"><input id="versionname" maxlength="60" placeholder="Name this version" aria-label="Name this version"><button id="keepversion">Keep</button></div>
+        <ol id="steplist"></ol></details>
+      <p id="saved" class="note" role="status"></p>
+    </section>
     <div id="offer" hidden><p></p><button class="primary">Build it in 3D</button></div>
     <section>
       <h2><b>1</b> Check the size</h2>
@@ -119,5 +138,6 @@
 <script src="/static/view3d.js"></script>
 <script src="/static/handoff.js"></script>
 <script src="/static/app.js"></script>
+<script src="/static/edit.js"></script>
 </body>
 </html>

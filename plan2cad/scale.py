@@ -26,6 +26,7 @@ _INCHES = re.compile(
 _METRIC = re.compile(r"^(?P<value>\d+(?:[.,]\d+)?)\s*(?P<unit>mm|cm|m|mtr?s?\.?)?$", re.I)
 _SUFFIX = re.compile(r"\s*(clr|clear|typ|min|max)\b\.?$", re.I)
 _BOTH = re.compile(r"^([^\[\]()]+?)\s*[\[(]([^\[\]()]+)[\])]\s*(?:[a-z][a-z\s./]{0,24})?$", re.I)
+_OR = re.compile(r"^([^\[\]()]+?)\s+or\s+([^\[\]()]+)$", re.I)
 _PARTS = {"½": "1/2", "¼": "1/4", "¾": "3/4", "⅛": "1/8", "⅜": "3/8", "⅝": "5/8", "⅞": "7/8"}
 _HALVES = re.compile(f"[{''.join(_PARTS)}]")
 _BY = re.compile(r"\s*[x×*]\s*", re.I)
@@ -45,18 +46,27 @@ MM_PER_POINT = 25.4 / 72
 _COMMON_RATIOS = (5, 10, 20, 25, 48, 50, 64, 75, 96, 100, 125, 150, 192, 200, 250, 400, 500, 1000)
 
 
+def both_ways(text: str):
+    """The match of a length that is written twice, such as 5.05 [16'-7"] or 5.05 or 16'-7"."""
+    return _BOTH.match(text.strip()) or _OR.match(text.strip())
+
+
+def plain_fractions(text: str) -> str:
+    return _HALVES.sub(lambda m: " " + _PARTS[m[0]], text)
+
+
 def parse_length(text: str, bare: float | None = None) -> float | None:
     """A written length in millimetres, or None if the text is not one.
 
     ``bare`` is the size in mm of a number written without a unit, once that is known.
     """
-    if both := _BOTH.match(text.strip()):  # 5.05 [16'-7"]: metres and feet must say the same
+    if both := both_ways(text):  # 5.05 [16'-7"]: metres and feet must say the same
         one, two = (parse_length(part) for part in both.groups())
         if not one or not two or ("'" in both[1]) == ("'" in both[2]) and '"' not in text or (
                 abs(one - two) > max(16, 0.012 * one)):
             return None
         return one if "'" in both[2] or '"' in both[2] else two
-    text = _HALVES.sub(lambda m: " " + _PARTS[m[0]], text.strip().replace("\u00a0", " "))
+    text = plain_fractions(text.strip().replace("\u00a0", " "))
     text = _SUFFIX.sub("", text)
     match = _FEET_INCHES.match(text)
     if match:
