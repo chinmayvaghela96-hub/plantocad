@@ -39,7 +39,7 @@
       await image.decode();
       picture = image; lines = place.arms.map(() => null); road = 0;
       sheet.width = image.naturalWidth; sheet.height = image.naturalHeight;
-      $("film-time").textContent = video.seconds ? `Counting takes ${minutes(video.seconds * ($("film-people").checked ? 4 : 3))}.` : "";
+      $("film-time").textContent = video.seconds ? `Counting takes ${minutes(video.seconds * ($("film-people").checked ? 5 : 3))}.` : "";
       part("draw"); draw();
     } catch (e) { tell(e.message); } finally { words.textContent = "Choose a video"; }
   }
@@ -157,17 +157,17 @@
     const w = result.watched;
     $("film-more").hidden = !w;
     if (!w) return;
-    const off = (v, d) => (d ? `${v} ± ${d}` : String(v));
     grid("film-seen", ["Road", "Vehicles standing", "Longest usual queue", "Standing time each", "People walking over, an hour"], w.arms.map((arm, i) => {
       const r = w.roads[i], p = w.people?.[i];
       return [innerWidth < 700 ? letter(arm) : name(arm), r.standing === null ? "–" : r.standing.toFixed(1), r.queue === null ? "not known" : `${r.beyond ? "over " : ""}${Math.round(r.queue)} m`,
-        r.stopped === null ? "–" : `${Math.round(r.stopped)} s`, p ? off(p.hour, p.hour_off) : "not counted"];
+        r.stopped === null ? "–" : `${Math.round(r.stopped)} s`, p ? `at least ${p.hour}` : "not counted"];
     }));
     $("film-signal").replaceChildren(...[
       w.signal ? `The signal repeats every ${w.signal.cycle} seconds.` : "No signal that repeats was found.",
-      w.scaled ? `Lengths come from your lines and the road sizes in step 2. They fit within ${w.off} m.` : `No lengths. ${w.why || ""}`,
+      w.scaled ? `Lengths come from your lines and the road sizes in step 2. ${w.off === null ? "Two lines alone do not show whether those sizes are right, so check a length below." : `They fit each other within ${w.off} m.`}` : `No lengths. ${w.why || ""}`,
+      w.small ? "People are small in this picture. On a test film with people of this size only four in ten were found: count them by hand, or film from closer." : "",
       "Vehicles hidden behind others are missing, so real queues and waits are often a little longer.",
-    ].map((t) => el("li", { textContent: t })));
+    ].filter(Boolean).map((t) => el("li", { textContent: t })));
     $("film-lengths").hidden = !w.scaled;
   }
   $("film-lengths").ontoggle = () => { if ($("film-lengths").open) { rule.width = picture.naturalWidth; rule.height = picture.naturalHeight; measure = null; ruler(); } };

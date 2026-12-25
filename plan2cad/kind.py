@@ -3,12 +3,11 @@
 import io
 import re
 
-import pypdfium2 as pdfium
 from pdfminer.pdfdocument import PDFDocument
 from pdfminer.pdfparser import PDFParser
 from pdfminer.pdftypes import resolve1
 
-from . import dwg
+from . import dwg, pages
 from .model import DrawingError
 
 _BUILDING = re.compile(
@@ -58,14 +57,11 @@ def judge(texts: list[str]) -> str:
 
 def _pdf(content: bytes) -> list[str]:
     try:
-        doc = pdfium.PdfDocument(content)
-        try:
-            pages = [doc[n].get_textpage().get_text_range() for n in range(min(len(doc), 5))]
-        finally:
-            doc.close()
-    except pdfium.PdfiumError as exc:
+        with pages.opened(content) as doc:
+            words = [doc[n].get_textpage().get_text_range() for n in range(min(len(doc), 5))]
+    except pages.BROKEN as exc:
         raise DrawingError("This PDF could not be read. It may be damaged or locked.") from exc
-    return pages if not any(p.strip() for p in pages) else pages + _layers(content)
+    return words if not any(w.strip() for w in words) else words + _layers(content)
 
 
 def _layers(content: bytes) -> list[str]:

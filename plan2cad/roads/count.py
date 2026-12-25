@@ -570,7 +570,7 @@ def watch(film: Film, gates: list[Gate], tell, show=lambda picture: None,
             move = shake.look(picture)
             # The far roads take turns, so that it takes twice as long at most.
             boxes, scores = vehicles(picture, parts[looks % len(parts):][:1] if parts else [])
-            if walkers and looks % 2 == 0:  # people are slow: half as many pictures will do
+            if walkers:  # in half as many pictures only half of them can be followed
                 walkers.add(now, picture, boxes, move)
             looks += 1
             boxes[:, :2] -= move

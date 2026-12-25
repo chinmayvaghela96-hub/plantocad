@@ -317,3 +317,15 @@ def test_live_errors_never_show_the_key(monkeypatch):
     for code, text in ((403, "does not accept"), (429, "used up"), (500, "did not answer")):
         got = tomtom(monkeypatch, code)
         assert got.status_code == 502 and text in got.json()["detail"] and KEY not in got.text
+
+
+def test_todays_junction_is_not_offered_as_a_new_design():
+    today = {"control": "roundabout", "island": 8, "ring_lanes": 2, "greens": None,
+             "arms": [{"extra": 0, "free_left": False}] * 4}
+    assert improve._same({**today, "timing": "auto"}, today)
+    assert not improve._same({**today, "ring_lanes": 3}, today)
+    assert not improve._same({**today, "arms": [{"extra": 1, "free_left": False}] * 4}, today)
+    signal = {**today, "control": "signal"}
+    assert not improve._same(signal, signal)  # other green times are a design of their own
+    assert improve._name(today, today) == "Roundabout"
+    assert improve._name(signal, today) == "New signal"

@@ -15,6 +15,7 @@ from pdfminer.pdftypes import PDFObjRef, resolve1, stream_value
 from pdfminer.psparser import PSLiteral, literal_name
 from shapely.geometry import Polygon
 
+from . import pages
 from .model import HOLE, DrawingError, Item, Pt, arc_angles, fit_circle
 from .pdf_tokens import Word, tokens
 from .scale import FLOOR_TITLE, SIDE_TITLE, parse_room_size
@@ -568,32 +569,30 @@ def _dedupe(items: list[Item]) -> list[Item]:
 def page_picture(content: bytes, page_number: int):
     """A scanned page as a gray picture, at the sharpness it was scanned with or near it."""
     import numpy as np
-    import pypdfium2
 
     try:
-        page = pypdfium2.PdfDocument(content)[page_number - 1]
-        longest = max(page.get_size())
-        bitmap = page.render(scale=min(300 / 72, 5000 / longest), grayscale=True)
-        return np.array(bitmap.to_pil().convert("L"))
+        with pages.opened(content) as document:
+            page = document[page_number - 1]
+            longest = max(page.get_size())
+            bitmap = page.render(scale=min(300 / 72, 5000 / longest), grayscale=True)
+            return np.array(bitmap.to_pil().convert("L"))
     except Exception as exc:
         raise DrawingError("This PDF page is damaged and could not be read.") from exc
 
 
 def first_plan(content: bytes) -> int:
     """The first page that has a floor plan's writing on it; many sets open with a cover."""
-    import pypdfium2
-
     try:
-        document = pypdfium2.PdfDocument(content)
-        for number in range(min(len(document), 40)):
-            lines = document[number].get_textpage().get_text_range().splitlines()
-            sizes = sum(bool(parse_room_size(line)) for line in lines)
-            # A numbered line or a long one is the cover's sheet list or a note, not a title.
-            if sizes >= 2 or any(
-                FLOOR_TITLE.search(line) and not SIDE_TITLE.search(line) and len(line) <= 60
-                and not re.match(r"\s*\d+\s*[.)]|.*\bpartial\b", line, re.I) for line in lines
-            ):
-                return number + 1
+        with pages.opened(content) as document:
+            for number in range(min(len(document), 40)):
+                lines = document[number].get_textpage().get_text_range().splitlines()
+                sizes = sum(bool(parse_room_size(line)) for line in lines)
+                # A numbered line or a long one is the cover's sheet list or a note, not a title.
+                if sizes >= 2 or any(
+                    FLOOR_TITLE.search(line) and not SIDE_TITLE.search(line) and len(line) <= 60
+                    and not re.match(r"\s*\d+\s*[.)]|.*\bpartial\b", line, re.I) for line in lines
+                ):
+                    return number + 1
     except Exception:  # the reader itself says what is wrong with a damaged file
         pass
     return 1

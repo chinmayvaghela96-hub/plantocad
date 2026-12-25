@@ -4,6 +4,7 @@ import re
 
 import numpy as np
 
+from . import pages
 from .model import Item
 from .scale import SIDE_TITLE
 
@@ -158,28 +159,27 @@ def _titles(text: str) -> dict[float, str]:
 
 def floor_pages(content: bytes) -> list[dict]:
     """The page of every storey in a PDF set, lowest first."""
-    import pypdfium2
     from pypdfium2 import raw
 
     found: dict[float, dict] = {}
     try:
-        document = pypdfium2.PdfDocument(content)
-        for number in range(min(len(document), MOST_PAGES)):
-            sheet = document[number]
-            titles = _titles(sheet.get_textpage().get_text_range())
-            drawn = raw.FPDFPage_CountObjects(sheet.raw)
-            if len(titles) > 3 and drawn < 1500:  # a list of all sheets
-                continue
-            for level, title in titles.items():
-                # A page that names one storey shows it; others may only mention it in a table.
-                # What will be built counts before what stands there today.
-                # A whole floor on one page is better than its halves on two.
-                rank = (bool(re.search(r"\bexisting\b", title, re.I)),
-                        bool(re.search(r"\(\s*part\b", title, re.I)), len(titles))
-                if level not in found or rank < found[level]["rank"]:
-                    found[level] = {"page": number + 1, "name": tidy_name(title), "level": level,
-                                    "times": max(1, len(levels_of(title))), "of": len(titles),
-                                    "rank": rank}
+        with pages.opened(content) as document:
+            for number in range(min(len(document), MOST_PAGES)):
+                sheet = document[number]
+                titles = _titles(sheet.get_textpage().get_text_range())
+                drawn = raw.FPDFPage_CountObjects(sheet.raw)
+                if len(titles) > 3 and drawn < 1500:  # a list of all sheets
+                    continue
+                for level, title in titles.items():
+                    # A page that names one storey shows it; others may only mention it in a table.
+                    # What will be built counts before what stands there today.
+                    # A whole floor on one page is better than its halves on two.
+                    rank = (bool(re.search(r"\bexisting\b", title, re.I)),
+                            bool(re.search(r"\(\s*part\b", title, re.I)), len(titles))
+                    if level not in found or rank < found[level]["rank"]:
+                        found[level] = {"page": number + 1, "name": tidy_name(title),
+                                        "level": level, "times": max(1, len(levels_of(title))),
+                                        "of": len(titles), "rank": rank}
     except Exception:  # the reader itself says what is wrong with a damaged file
         return []
     whole = {level + n for level, f in found.items() if f["times"] > 1 and not f["rank"][1]

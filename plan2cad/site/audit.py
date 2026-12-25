@@ -117,9 +117,8 @@ def _order(s: Sheet) -> None:
     s.findings.sort(key=lambda f: (list(LEVELS).index(f.level), list(KINDS).index(f.kind)))
 
 
-def look(found: dict, title: str = "The plan", file: bytes | None = None,
-         asked: looks.Rules | None = None) -> Sheet:
-    """All checks of one plan that was read, or edited, before."""
+def unchecked(found: dict, title: str = "The plan") -> Sheet:
+    """A plan that was read, or edited, before, ready to be checked."""
     mm = found["scale"]["mm_per_unit"]
     if not mm:
         raise DrawingError("The size of this plan is not known, so nothing can be measured. Open "
@@ -138,8 +137,14 @@ def look(found: dict, title: str = "The plan", file: bytes | None = None,
     if areas and areas[0].get("name"):
         title = areas[0]["name"]
     found["level"] = areas[0].get("level") if areas else None
-    s = Sheet(title, items, found, at, mm / 1000, plan, [], [], turn,
-              getattr(found["items"], "model", None))
+    return Sheet(title, items, found, at, mm / 1000, plan, [], [], turn,
+                 getattr(found["items"], "model", None))
+
+
+def look(found: dict, title: str = "The plan", file: bytes | None = None,
+         asked: looks.Rules | None = None) -> Sheet:
+    """All checks of one plan that was read, or edited, before."""
+    s = unchecked(found, title)
     for check in (_sizes, _sums, looks.missing_sizes, *IN_PLAN, _spelling, _words_on_words, _tiny):
         check(s)
     if file is not None:

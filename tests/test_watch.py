@@ -433,3 +433,14 @@ def test_a_video_that_is_gone_is_told():
         "place": data["place"], "today": data["options"][0], "counts": data["counts"],
         "video": "nothing"})
     assert reply.status_code == 410 and "gone" in reply.json()["detail"]
+
+
+@pytest.mark.parametrize("high, small", [(47, True), (120, False), (None, False)])
+def test_people_who_are_too_small_to_count_are_told(monkeypatch, high, small):
+    frame = np.zeros((people.INPUT, people.INPUT, 3), np.uint8)
+    boxes = np.array([[300, 300, 20, high]], float) if high else np.zeros((0, 4))
+    monkeypatch.setattr(people, "detect", lambda picture: (boxes.copy(), np.full(len(boxes), 0.9)))
+    walkers = people.Walkers()
+    for n in range(5):
+        walkers.add(n / 5, frame, np.zeros((0, 4)), (0, 0))
+    assert walkers.small is small

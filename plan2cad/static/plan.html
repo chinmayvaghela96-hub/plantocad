@@ -66,6 +66,17 @@
       <details id="audit"><summary>Check the whole plan <span id="auditcount"></span></summary>
         <p class="note">Sizes, rooms, doors, walls, stairs and words. Building rules only when you choose them under Your project.</p>
         <button id="auditgo">Check now</button><p class="note" id="auditnote" role="status"></p><ul id="auditlist"></ul></details>
+      <details id="letter"><summary>Answer an objection letter <span id="lettercount"></span></summary>
+        <p class="note">Open the letter of the office: PDF, photo, Word or text. Every objection is measured on this plan. You decide each answer. The letter stays on this computer.</p>
+        <div class="row"><label class="button">Open the letter<input id="letterfile" type="file" accept=".pdf,.docx,.txt,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.webp"></label><button id="letterdrop" class="quiet" hidden>Remove it</button></div>
+        <details><summary>Paste its text instead</summary><textarea id="lettertext" rows="5" maxlength="200000" aria-label="Text of the letter" placeholder="1. Side margin of 2.5 m is shown, 3.0 m is required."></textarea><button id="letterread">Read it</button></details>
+        <p class="note" id="letternote" role="status"></p><ol id="letterlist"></ol>
+        <div id="letterout" hidden>
+          <details id="letterhead"><summary>For the head of the reply</summary><div class="asked">
+            <label class="wide">To<input data-head="to" maxlength="600" placeholder="Name and address of the office"></label><label>Letter no.<input data-head="ref" maxlength="200"></label><label>Its date<input data-head="letter_date" maxlength="60"></label>
+            <label class="wide">Subject<input data-head="subject" maxlength="600"></label><label>Your name<input data-head="by" maxlength="200"></label><label>Licence no.<input data-head="licence" maxlength="100"></label></div></details>
+          <div class="row"><button data-kind="docx" class="primary">Reply letter (Word)</button><button data-kind="pdf">Measurements (PDF)</button><button data-kind="xlsx">Excel</button></div>
+          <p class="note">The software measures and writes down. A registered architect or engineer checks and signs, and the office decides.</p></div></details>
       <details id="steps"><summary>History <span id="stepcount"></span></summary>
         <div class="row"><input id="versionname" maxlength="60" placeholder="Name this version" aria-label="Name this version"><button id="keepversion">Keep</button></div>
         <ol id="steplist"></ol></details>
@@ -149,6 +160,7 @@
 <script src="/static/view3d.js"></script>
 <script src="/static/handoff.js"></script>
 <script src="/static/app.js"></script>
+<script src="/static/letter.js"></script>
 <script src="/static/edit.js"></script>
 </body>
 </html>

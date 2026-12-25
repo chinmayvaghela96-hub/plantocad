@@ -16,6 +16,7 @@ from . import boq, building, convert, dwg, kind, licence, working
 from .compare_api import router as comparing
 from .edit import elements
 from .edit.api import router as editing
+from .edit.letters import router as answering
 from .model import LAYERS, DrawingError, Items, item_from_dict
 from .roads.api import router as roads
 from .roads.marking_api import router as lane_marking
@@ -259,6 +260,7 @@ def marking_page() -> FileResponse:
 
 app.include_router(licence.router)
 app.include_router(editing)
+app.include_router(answering)
 app.include_router(roads)
 app.include_router(comparing)
 app.include_router(updating)

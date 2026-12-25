@@ -473,6 +473,7 @@ def count_video(name: str, body: Watch) -> dict:
             if film["stop"]:
                 film["folder"].cleanup()
         got["people"] = people.crossed(walkers.ways(), got["gates"]) if walkers else None
+        got["small"] = bool(walkers and walkers.small)
         film.update(found=got, turns=turns, roads=len(body.place.arms), arms=arms, fit=None)
         film["ground"], film["why"] = None, None
         try:
@@ -494,8 +495,9 @@ def _look(film: dict) -> dict:
     """What the video shows beyond the count, with the scale it has now."""
     scale = film["ground"]
     film["watched"] = observe.whole(film["found"], film["turns"], scale) | {
-        "arms": film["arms"], "why": film["why"],
-        "off": None if scale is None else round(scale.off, 1)}
+        "arms": film["arms"], "why": film["why"], "small": film["found"].get("small", False),
+        # Two lines always fit, so only a third one tests the plan.
+        "off": None if scale is None or len(film["arms"]) < 3 else round(scale.off, 1)}
     film["fit"] = None
     return film["watched"]
 

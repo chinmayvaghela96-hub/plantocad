@@ -97,6 +97,7 @@ const Edit = (() => {
     if (chosen && !get(chosen)) chosen = null;
     room = null; panel(); draw(); askMarks(700); autosave(); $("report").textContent = ""; $("check").hidden = true;
     clearTimeout(lookTimer); lookTimer = setTimeout(look, 250);
+    letter.changed();
     if (checked) { checked.old = true; audited(); clearTimeout(checkTimer); if (checked.follow) checkTimer = setTimeout(audit, 400); }
   }
 
@@ -106,7 +107,7 @@ const Edit = (() => {
     let res;
     try { res = await fetch(`/api/edit/${url}`, { method: "POST", body: form }); } catch { throw new Error("Could not reach the server. Your changes are kept on this computer. Start it again and go on."); }
     if (!res.ok) { const d = (await res.json().catch(() => ({}))).detail; throw Object.assign(new Error(typeof d === "string" ? d : "This change could not be made."), { status: res.status }); }
-    return res.json();
+    return /json/.test(res.headers.get("content-type") || "") ? res.json() : res.blob();
   }
   async function begin() { // sends the plan and gets it back as walls, doors and windows
     let form; sending = true; try { form = drawing(); } finally { sending = false; }
@@ -171,7 +172,7 @@ const Edit = (() => {
   function rulesNow() { const f = { ...START, ...figures() }; return { place: f.place || "", use: f.use, tall: f.tall }; }
   async function project_() {
     if (!books) try { books = await (await fetch("/api/rules/choices")).json(); } catch { books = null; }
-    const f = figures(), put = (home, name, v) => { if (v === "") delete home[name]; else home[name] = v; if (checked) { checked.old = true; audited(); } autosave(); };
+    const f = figures(), put = (home, name, v) => { if (v === "") delete home[name]; else home[name] = v; if (checked) { checked.old = true; audited(); } letter.changed(); autosave(); };
     $("figurelist").replaceChildren(...FIGURES.map(([name, label, kind]) => {
       const list = kind === "place" ? [["", "Leave out"], ...(books?.place || [])] : kind === "zone" ? books?.zone?.[f.place] || [] : kind;
       if (kind === "zone" && !list.length) return "";
@@ -217,7 +218,8 @@ const Edit = (() => {
   // ---- typed changes ------------------------------------------------------
   let marks = []; // the numbered answers to a question, on the plan
   let told = [], toldAt = 0; // what was typed before, for the arrow keys
-  async function say_(text, answers = []) {
+  async function say_(text, answers = [], because = "") { // because: the objection it answers
+    const label = because ? `${because}: ${text}` : text;
     const box = $("ask"), help = $("sayhelp"); help.open = false;
     box.hidden = false; box.className = "effect"; box.replaceChildren(make("p", { textContent: "Reading it..." })); $("side").scrollTop = 0;
     let got; try { await queue; got = await ask("say", { text, answers: JSON.stringify(answers), chosen: JSON.stringify(chosen ? [chosen] : []), feet: feet() }); } catch (e) { box.hidden = true; return say(e.message); }
@@ -235,7 +237,7 @@ const Edit = (() => {
       const choices = got.ask?.choices || [];
       box.className = got.refused ? "stop" : "warn";
       box.replaceChildren(...before, make("p", { textContent: got.refused || got.ask.text }),
-        choices.length ? make("ul", { className: "choices" }, ...choices.map((c, n) => { const at = () => { marks.forEach((m, k) => { m.on = k === n; }); draw(); }; return make("li", {}, make("button", { textContent: `${n + 1}. ${c.text}`, onmouseenter: at, onfocus: at, onclick: () => say_(text, [...answers, n]) })); })) : make("p", { className: "note", textContent: "Change your sentence and press Enter." }),
+        choices.length ? make("ul", { className: "choices" }, ...choices.map((c, n) => { const at = () => { marks.forEach((m, k) => { m.on = k === n; }); draw(); }; return make("li", {}, make("button", { textContent: `${n + 1}. ${c.text}`, onmouseenter: at, onfocus: at, onclick: () => say_(text, [...answers, n], because) })); })) : make("p", { className: "note", textContent: "Change your sentence and press Enter." }),
         make("div", { className: "row" }, act("Leave it", close)));
       if (choices.length) { const all = choices.map((c) => c.at), m = 3; marks = all.map((at) => ({ at })); zoomTo([...drawn([Math.min(...all.map((p) => p[0])) - m, Math.min(...all.map((p) => p[1])) - m]), ...drawn([Math.max(...all.map((p) => p[0])) + m, Math.max(...all.map((p) => p[1])) + m])]); }
       box.scrollIntoView({ block: "nearest" });
@@ -243,8 +245,8 @@ const Edit = (() => {
     }
     if (!got.steps.length) { box.className = "warn"; box.replaceChildren(list, make("p", { textContent: "Nothing has to be changed for this." }), make("div", { className: "row" }, act("OK", () => { done(); close(); }))); return draw(); }
     const stops = (got.problems || []).filter((p) => p.level === "stop"), warns = (got.problems || []).filter((p) => p.level !== "stop");
-    const go_ = (force) => { box.hidden = true; trial = null; done(); change(got.steps, { sure: true, force, choose: false, text }); };
-    if ($("effects").checked && !stops.length) { done(); return effect(got.steps, { choose: false, said: got.said }, text); }
+    const go_ = (force) => { box.hidden = true; trial = null; done(); change(got.steps, { sure: true, force, choose: false, text: label }); };
+    if ($("effects").checked && !stops.length) { done(); return effect(got.steps, { choose: false, said: got.said }, label); }
     const rows = (got.rooms || []).filter((r) => r.names[0]).map((r) => { const old = rooms.find((q) => q.names[0] === r.names[0] && within(q.at, [r.ring, ...r.holes])); return old && Math.abs(old.area - r.area) > 0.004 ? make("li", { textContent: `${r.names[0]}: ${area(old.area)}, then ${area(r.area)}` }) : ""; }).filter(Boolean);
     box.className = stops.length ? "stop" : "effect";
     box.replaceChildren(make("p", { textContent: stops.length ? "This would make a mistake:" : "This will be changed:" }), ...(stops.length ? [spotted(stops)] : []), list, ...(rows.length ? [make("h4", { textContent: "Rooms" }), make("ul", {}, ...rows)] : []), ...(warns.length ? [make("h4", { textContent: "Please check" }), spotted(warns)] : []),
@@ -281,7 +283,7 @@ const Edit = (() => {
         if (!had) now.model = got.model;
         now.index = null; rooms = got.rooms; doubts = got.doubts;
       } finally { hint(""); }
-      checked = null; audited(); project_();
+      checked = null; audited(); project_(); letter.enter();
       stop(); on = true; tool = "select"; chosen = room = null; selected.clear(); focus = null;
       document.body.classList.add("editing"); $("tools").hidden = true; $("edittools").hidden = $("editor").hidden = false;
       pick("select"); panel(); $("side").scrollTop = 0; fit(); canvas.focus({ preventScroll: true });
@@ -674,6 +676,10 @@ const Edit = (() => {
       return li;
     }));
   }
+
+  const letter = Letter({ ask, about, figures, effect, say_, make, act, feet, autosave, get: () => plan, state: () => now?.at,
+    made: (no) => trail(now, now.at).map((s) => s.text).filter((t) => t.startsWith(`Objection ${no}: `)).map((t) => t.slice(12 + no.length)),
+    zoom: ([x, y], reach) => { const m = Math.max(2.2, reach * 1.3); chosen = room = null; focus = [drawn([x, y])]; zoomTo([...drawn([x - m, y - m]), ...drawn([x + m, y + m])]); panel(); } });
 
   // ---- buttons and keys --------------------------------------------------
   const undo = () => now.at !== 0 && go(now.steps[now.at].from), redo = () => now.steps[now.at].next && go(now.steps[now.at].next);

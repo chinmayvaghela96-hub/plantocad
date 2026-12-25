@@ -12,11 +12,12 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from .count import KINDS, MAYBE, Follower, Gate, Way, overlap
+from .count import KINDS, MAYBE, SURE, Follower, Gate, Way, overlap
 
 MODEL = Path(__file__).with_name("people.onnx")
 INPUT = 640
 NEAR = 0.9  # how far from the line, in lengths of the line, a crossing still belongs to the road
+SMALL = 64  # pixels of the 640 that the model sees; a third was found at 47
 FAR = 0.45  # part of the road's width that somebody must walk to count as crossing it
 
 
@@ -63,12 +64,14 @@ class Walkers:
 
     def __init__(self) -> None:
         self.follower = Follower()
+        self.tall: list[float] = []  # of those who were surely seen, as the model gets them
 
     def add(self, now: float, picture: np.ndarray, vehicles: np.ndarray, move) -> None:
         """``vehicles``: boxes in the same picture; ``move``: how far the camera has moved."""
         boxes, sure = detect(picture)
         good = afoot(boxes, sure, vehicles)
         boxes, sure = boxes[good], sure[good]
+        self.tall += list(boxes[sure > SURE, 3] * INPUT / picture.shape[0])
         boxes[:, :2] -= move
         scores = np.zeros((len(boxes), len(KINDS)), np.float32)
         scores[:, 0] = sure
@@ -76,6 +79,11 @@ class Walkers:
 
     def ways(self) -> list[Way]:
         return self.follower.ways()
+
+    @property
+    def small(self) -> bool:
+        """Too small or too few pixels to be found in every picture, so many are lost."""
+        return bool(self.tall) and float(np.median(self.tall)) < SMALL
 
 
 def crossed(ways: list[Way], gates: list[Gate]) -> list[tuple[float, int]]:

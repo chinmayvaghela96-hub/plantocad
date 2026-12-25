@@ -76,9 +76,19 @@ def designs(place: dict, today: dict, counts: list[dict]) -> list[dict]:
                                   "ring_lanes": ring, "arms": change(extra, False)}, before))
     if sum(map(_pcu, counts)) < 900:
         out.append(_ready(place, {**base, "control": "none", "arms": change([], False)}, before))
-    out = [d for d in out if d]
+    out = [d for d in out if d and not _same(d["option"], today)]
     clear = [d for d in out if not d["houses"]]
     return clear or out
+
+
+def _same(option: dict, today: dict) -> bool:
+    """Whether a design is only today's junction under another name. Green times are a change."""
+    keys = ["control"] + (["island", "ring_lanes"] if option["control"] == "roundabout" else [])
+    if option["control"] == "signal" or any(option.get(k) != today.get(k) for k in keys):
+        return False
+    return all(
+        bool(a.get(k)) == bool(b.get(k))
+        for a, b in zip(option["arms"], today["arms"]) for k in ("extra", "free_left"))
 
 
 def flaws(place: dict, today: dict, plan, counts: list[dict], result: dict,
@@ -218,11 +228,12 @@ def _tuned(design_: dict, counts: list[dict]) -> list[dict]:
     return out
 
 
-def _name(option: dict) -> str:
+def _name(option: dict, today: dict) -> str:
     kind = {"signal": "signal", "roundabout": "roundabout", "none": "no control"}[
         option["control"]]
     wide = sum(bool(c["extra"]) for c in option["arms"])
-    return (f"New {kind}" + (f", {wide} wider road{'s' if wide > 1 else ''}" if wide else "")
+    new = kind.capitalize() if option["control"] == today["control"] else f"New {kind}"
+    return (new + (f", {wide} wider road{'s' if wide > 1 else ''}" if wide else "")
             + (", time to walk" if option.get("walk") else ""))
 
 
@@ -284,7 +295,7 @@ def find(place: dict, today: dict, counts: list[dict], progress=None,
             final.append(afoot)
     options = [{**copy.deepcopy(today), "name": today.get("name") or "Today"}]
     for d in final:
-        d["option"] = {**d["option"], "name": _name(d["option"])}
+        d["option"] = {**d["option"], "name": _name(d["option"], today)}
         options.append(d["option"])
     if len(options) > 2 and options[1]["name"] == options[2]["name"]:
         options[2]["name"] += ", less land"

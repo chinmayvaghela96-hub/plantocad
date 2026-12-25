@@ -45,6 +45,7 @@ class Plan:
     items: dict[int, Item]
     version: int = 0
     seen: dict = field(default_factory=dict)  # what was measured on the plan as it is
+    sheet: tuple | None = None  # the plan as the check sees it, for its version
     next: tuple | None = None  # the same for the last change that was looked at, not yet made
     lock: threading.Lock = field(default_factory=threading.Lock)
 
