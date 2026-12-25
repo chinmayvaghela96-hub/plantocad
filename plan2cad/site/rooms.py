@@ -1,6 +1,7 @@
 """The rooms of a floor plan, ready for detail sheets: walls, doors, windows and what is drawn in
 them. Everything is in metres and turned so that the walls run along x and y."""
 
+import itertools
 import math
 import re
 from dataclasses import dataclass, field, replace
@@ -26,6 +27,9 @@ KINDS = (
     ("store", r"store|storage|pooja|puja|mandir|dress|closet|wardrobe"),
     ("work", r"office|cabin|meeting|conference|study|library|shop|reception|studio|work"),
 )
+
+# "BED ROOM 2" and "TOILET-1 (1.5 x 2.4)", but not the 3 of "BED 3.0 x 4.0".
+_NUMBER = re.compile(r"^\D{2,}?[\s\-_.#]*(\d{1,2})(?!\d|\s*['\"x\u00d7*]|[.,]\d)")
 
 
 @dataclass
@@ -242,13 +246,15 @@ def of(found: dict, area: int = 0) -> Plan:
     walls = filled.difference(shapely.union_all([o.shape for o in openings])) if openings \
         else filled
     tree = shapely.STRtree(lines) if lines else None
-    rooms = []
+    rooms, given = [], []
     for shape in marking._rooms(plan)[0]:
         shape = level(shape)
         inside = [(t, p, h) for t, p, h in texts if shape.contains(p)]
         named = [(t, h) for t, _, h in inside if marking._ROOM_WORDS.search(t) and len(t) <= 40]
-        label = " ".join(re.sub(r"[\d(\[].*$", "", max(named, key=lambda n: n[1])[0]).split()) \
-            if named else ""
+        words = max(named, key=lambda n: n[1])[0] if named else ""
+        label = " ".join(re.sub(r"[\d(\[].*$", "", words).split())
+        number = _NUMBER.match(words)
+        given.append(int(number[1]) if number else 0)
         own = [o for o in openings if o.shape.distance(shape) < 0.05]
         drawn = [lines[n] for n in tree.query(shape.buffer(0.02), predicate="contains")] \
             if tree else []
@@ -257,12 +263,15 @@ def of(found: dict, area: int = 0) -> Plan:
     for room in rooms:  # two toilets are Toilet 1 and Toilet 2
         room.name = room.name.capitalize()
         count[room.name] = count.get(room.name, 0) + 1
-    seen: dict[str, int] = {}
-    for room in rooms:
-        if count[room.name] > 1:
-            base = room.name
-            seen[base] = seen.get(base, 0) + 1
-            room.name = f"{base} {seen[base]}"
+    seen: dict[str, set[int]] = {}
+    for written in (True, False):  # the numbers on the drawing first, the others around them
+        for n, room in enumerate(rooms):
+            used = seen.setdefault(room.name, set())
+            if count.get(room.name, 0) < 2 or written and (not given[n] or given[n] in used):
+                continue
+            number = given[n] if written else next(k for k in itertools.count(1) if k not in used)
+            used.add(number)
+            room.name = f"{room.name} {number}"
     stairs = fittings.find(near, origin, per, plan.filled,
                            [o.footprint for o in plan.openings]).stairs
 

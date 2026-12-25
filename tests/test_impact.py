@@ -128,3 +128,26 @@ def test_what_cannot_be_done_says_why(plan):
 def test_the_figures_of_a_project():
     s = impact.Site.read('{"plot":"120.5","floors":"3","rates":{"floor":"","walls":"5"}}')
     assert s.plot == 120.5 and s.floors == 3 and s.rates == (("walls", 5.0),)
+
+
+def test_rooms_keep_the_number_that_is_written():
+    from plan2cad import convert
+    from plan2cad.site import rooms
+    from tests.plans import flat, to_pdf
+    truth = flat()
+    found = convert.read(to_pdf(truth)[0], "p.pdf")
+    names = {r.name: r for r in rooms.of(found).rooms}
+    assert {"Toilet 1", "Toilet 2", "Bed room 1", "Bed room 2"} <= set(names)
+    # In the drawing toilet 2 is the one of 1500 x 1885 at the top.
+    assert abs(names["Toilet 2"].shape.area - 1.5 * 1.885) < 0.01
+    assert names["Toilet 2"].shape.centroid.y > names["Toilet 1"].shape.centroid.y
+
+
+def test_numbers_and_sizes_in_a_name():
+    from plan2cad.site.rooms import _NUMBER
+    told = {"BED ROOM 2": "2", "TOILET-1 (1.5 x 2.4)": "1", "BED ROOM 12": "12",
+            "BED 3.0 x 4.0": "",
+            "BED 3 x 4": "", "TOILET 5'-0\"": "", "KITCHEN": "", "BED ROOM 1500": ""}
+    for text, want in told.items():
+        found = _NUMBER.match(text)
+        assert (found[1] if found else "") == want, text
