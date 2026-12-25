@@ -326,3 +326,11 @@ def test_rooms_found_near_a_change_are_those_of_a_full_count(seed):
         assert sorted(round(r.area, 2) for r in got.rooms) == pytest.approx(
             sorted(round(r.area, 2) for r in full), abs=0.02), step
         m, rooms = got.model, got.rooms
+
+
+def test_messages_name_things_as_people_see_them():
+    assert change.plain("N14 and N33 would overlap by 850 mm.") == (
+        "This window and another window would overlap by 850 mm.")
+    assert change.plain("The door D7 would reach past the end of its wall by 20 mm.") == (
+        "This door would reach past the end of its wall by 20 mm.")
+    assert change.plain("One end of W30 stands free.") == "One end of this wall stands free."

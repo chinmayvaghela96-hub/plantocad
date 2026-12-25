@@ -7,6 +7,7 @@ walls they stood on.
 """
 
 import math
+import re
 from collections import Counter
 from dataclasses import dataclass, field, replace
 
@@ -30,6 +31,26 @@ KINDS = ("move", "end", "thick", "slide", "width", "kind", "add_wall", "add_open
          "room")
 
 
+_NAME = re.compile(r"(?:\b[Tt]he (?:door|window|opening) )?\b([WDNCP])(\d{1,7})\b")
+_WORDS = {"W": "wall", "D": "door", "N": "window", "C": "solid part", "P": "passage"}
+
+
+def plain(text: str) -> str:
+    """A message for people: "this wall" and "another wall" in place of W12 and W40."""
+    seen: dict[str, list[str]] = {}
+
+    def word(found) -> str:
+        kind, number = found.groups()
+        known = seen.setdefault(kind, [])
+        if number not in known:
+            known.append(number)
+        out = ("this ", "another ", "a third ")[min(known.index(number), 2)] + _WORDS[kind]
+        start = found.start() == 0 or text[:found.start()].rstrip().endswith((".", ":"))
+        return out[0].upper() + out[1:] if start else out
+
+    return _NAME.sub(word, text)
+
+
 class Refused(DrawingError):
     """The change makes no sense here. The message says why and is safe to show."""
 
@@ -42,7 +63,7 @@ class Problem:
     ids: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
-        return {"level": self.level, "text": self.text, "ids": self.ids,
+        return {"level": self.level, "text": plain(self.text), "ids": self.ids,
                 "at": [round(self.at[0], 4), round(self.at[1], 4)]}
 
 

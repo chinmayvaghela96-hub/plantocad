@@ -134,7 +134,8 @@ def _asked(text: str) -> list[dict]:
 def _about(plan: Plan, done: changes.Result) -> dict:
     """What a change does, for the preview: elements, rooms and problems."""
     was, now = (sum(r.area for r in rooms) for rooms in (done.before, done.after))
-    return {"ok": done.ok, "problems": [p.to_dict() for p in done.problems],
+    told = list({p.text: p for p in reversed(done.problems)}.values())[::-1]  # each once
+    return {"ok": done.ok, "problems": [p.to_dict() for p in told],
             "step": changes.difference(plan.model, done.model),
             "area": [round(was, 3), round(now, 3)],
             "rooms": name_rooms(done.after, plan.items.values(), done.model)
@@ -153,7 +154,7 @@ def attempt(token: str = Form(..., max_length=40), version: int = Form(...),
         try:
             return _about(plan, changes.apply(plan.model, asked, plan.rooms))
         except DrawingError as exc:
-            return {"ok": False, "refused": str(exc), "problems": [], "step": None}
+            return {"ok": False, "refused": changes.plain(str(exc)), "problems": [], "step": None}
 
 
 @router.post("/apply")
@@ -168,7 +169,7 @@ def apply(token: str = Form(..., max_length=40), version: int = Form(...),
         try:
             done = changes.apply(plan.model, asked, plan.rooms)
         except DrawingError as exc:
-            return {"ok": False, "refused": str(exc), "problems": [], "step": None}
+            return {"ok": False, "refused": changes.plain(str(exc)), "problems": [], "step": None}
         if not done.ok and not force:
             return _about(plan, done)
         _exact(done.model, done.changed)
