@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Floor plan, plan2cad</title>
+<link rel="icon" href="/static/icon.png">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="/">plan2cad</a>
+  <nav aria-label="Tools"><a href="/#all">All tools</a><a href="/plan" aria-current="page">Floor plan</a></nav>
+  <span id="filename"></span>
+  <label class="button" id="open">Open another<input id="file" type="file" accept=".pdf,.dwg,.dxf,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.webp"></label>
+</header>
+<main>
+  <section id="stage">
+    <canvas id="canvas" tabindex="0" aria-label="Drawing. Drag to move, scroll to zoom, click a line to select it."></canvas>
+    <canvas id="solid" tabindex="0" hidden aria-label="3D model. Drag to turn, scroll or pinch to zoom, right drag to move. The arrow keys turn it too."></canvas>
+    <div id="empty">
+      <h1>Turn a plan into clean CAD and 3D</h1>
+      <p>A photo or scan of a paper plan, or a PDF, DWG or DXF.</p>
+      <div class="row"><label class="button primary big">Choose a file<input id="file2" type="file" accept=".pdf,.dwg,.dxf,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.webp"></label><button class="big" data-example="house.pdf">Try a PDF plan</button><button class="big" data-example="house-photo.jpg">Try a paper photo</button></div>
+      <p class="note">You can also drop the file anywhere on this page. It stays on this computer.</p>
+      <ol class="path"><li><b>1</b><span>Open your plan</span></li><li><b>2</b><span>Check the size and the marked spots</span></li><li><b>3</b><span>Download CAD, 3D or sheets</span></li></ol>
+    </div>
+    <div id="hint" role="status" hidden></div>
+    <div id="tools" hidden>
+      <button id="solidview">3D view</button>
+      <button id="fit" title="Show the whole drawing">Whole plan</button>
+      <button id="box" aria-pressed="false" title="Or hold Shift and drag">Select area</button>
+      <button id="undo" disabled>Undo</button>
+      <label id="under" class="button" hidden><input type="checkbox" id="photo" checked> Show photo</label>
+    </div>
+    <div id="levels" role="group" aria-label="Show the building up to" hidden></div>
+    <div id="tools3d" hidden>
+      <button id="flat">Back to plan</button>
+      <button id="home3d">Whole view</button>
+    </div>
+  </section>
+  <aside id="side" hidden>
+    <div id="message" role="alert" hidden></div>
+    <div id="offer" hidden><p></p><button class="primary">Build it in 3D</button></div>
+    <section>
+      <h2><b>1</b> Check the size</h2>
+      <div class="fields"><label id="pages" hidden>Page<select id="page"></select></label><label id="plans" hidden>Plan on this sheet<select id="area"></select></label></div>
+      <p id="scale"></p>
+      <button id="measure">Size is wrong? Set it myself</button>
+      <form id="known" hidden>
+        <label>Real length <input id="length" placeholder="12'-6&quot; or 3.8 m or 3800 mm" autocomplete="off"></label>
+        <button class="primary">Apply</button>
+      </form>
+    </section>
+    <section>
+      <h2><b>2</b> Look it over <span id="count"></span></h2>
+      <ul id="issues"></ul>
+      <details id="layerbox">
+        <summary>Correct a line</summary>
+        <p id="selection">Click a line to change its layer.</p>
+        <ul id="layers"></ul>
+      </details>
+      <details id="marking">
+        <summary>Sizes, tags and room areas</summary>
+        <p id="marknote">Added automatically from the walls, doors and windows.</p>
+        <div class="checks">
+          <label><input type="checkbox" data-part="dims" checked> Sizes</label>
+          <label><input type="checkbox" data-part="tags" checked> Door and window tags</label>
+          <label><input type="checkbox" data-part="rooms" checked> Room areas</label>
+          <label><input type="checkbox" data-part="schedule" checked> Schedule</label>
+        </div>
+        <label>Units <select id="units"><option value="mm">Millimetres</option><option value="ft">Feet and inches</option></select></label>
+        <table id="schedule" hidden></table>
+        <p id="assumed" hidden>* Heights are standard sizes. A floor plan does not show them, so confirm them.</p>
+      </details>
+    </section>
+    <section>
+      <h2><b>3</b> Download</h2>
+      <div class="get">
+        <h3>CAD drawing</h3><p>For AutoCAD, with sizes and tags on their own layers.</p>
+        <div class="row"><button class="primary" id="dwg">DWG</button><button id="dxf">DXF</button></div>
+      </div>
+      <div class="get">
+        <h3>3D model</h3><p>Turn it here, or open the DAE in SketchUp: File, Import, COLLADA.</p>
+        <details id="floorbox">
+          <summary>Floors in the building <span id="floorcount"></span></summary>
+          <p class="note" id="floornote"></p>
+          <ol id="floors"></ol>
+          <div class="row"><button id="addthis">Add this plan</button><label class="button">Add from a file<input id="addfile" type="file" accept=".pdf,.dwg,.dxf,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.webp"></label></div>
+        </details>
+        <div class="row"><button class="primary" id="see">See in 3D</button><button id="model">SketchUp (DAE)</button><button id="bim">Revit (IFC)</button>
+        <label>Wall height <input id="height" type="number" min="2.2" max="10" step="0.1" value="3"> m</label>
+        <label>Railing <input id="rail" type="number" min="0.6" max="2" step="0.05" value="1"> m</label>
+        <label class="check"><input id="dashed" type="checkbox" checked> Dashed outline is roof</label></div>
+        <p id="report"></p>
+        <div id="check" hidden><h4>Check against the drawing</h4><ul id="scores"></ul><ul id="doubts"></ul></div>
+      </div>
+      <div class="get">
+        <h3>Working drawings</h3><p>Plan, four elevations and two sections on sheets.</p>
+        <div class="row"><button class="primary" id="sheetpdf">PDF</button><button id="sheetdxf">DXF</button></div>
+        <details>
+          <summary>Title block and sheet size</summary>
+          <div class="fields">
+            <label>Project <input id="project" maxlength="80" autocomplete="off"></label>
+            <label>Drawn by <input id="by" maxlength="40" autocomplete="off"></label>
+            <label>Sheet size <select id="paper"><option>A3</option><option>A2</option><option>A1</option></select></label>
+            <label>Plinth height, m <input id="plinth" type="number" min="0" max="3" step="0.05" value="0.45"></label>
+          </div>
+        </details>
+        <p class="note">Door and window heights are standard sizes, because a floor plan does not show them. Confirm them.</p>
+      </div>
+      <div class="get">
+        <h3>Quantities and areas</h3><p>Brickwork, plaster, paint, floor, doors and windows, with room for your rates. Room areas, built-up area and FSI.</p>
+        <div class="row"><button class="primary" id="xlsx">Excel</button></div>
+      </div>
+    </section>
+  </aside>
+</main>
+<script src="/static/view3d.js"></script>
+<script src="/static/handoff.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

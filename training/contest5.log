@@ -1,0 +1,40 @@
+0.6722  fourth~fifth
+        real flats         wall 0.822  door 0.683  window 0.804  swing 0.734
+        hard real flats    wall 0.735  door 0.495  window 0.689  swing 0.592
+        invented, awkward  wall 0.819  door 0.489  window 0.665  swing 0.541
+0.6713  fifth
+        real flats         wall 0.818  door 0.673  window 0.803  swing 0.730
+        hard real flats    wall 0.744  door 0.506  window 0.689  swing 0.600
+        invented, awkward  wall 0.814  door 0.482  window 0.656  swing 0.540
+0.6707  fourth+fifth
+        real flats         wall 0.818  door 0.683  window 0.806  swing 0.734
+        hard real flats    wall 0.730  door 0.490  window 0.685  swing 0.592
+        invented, awkward  wall 0.818  door 0.491  window 0.661  swing 0.541
+0.6618  third+fourth+fifth
+        real flats         wall 0.820  door 0.688  window 0.813  swing 0.741
+        hard real flats    wall 0.703  door 0.468  window 0.667  swing 0.585
+        invented, awkward  wall 0.812  door 0.479  window 0.631  swing 0.533
+0.6570  fourth
+        real flats         wall 0.809  door 0.677  window 0.794  swing 0.727
+        hard real flats    wall 0.712  door 0.468  window 0.661  swing 0.576
+        invented, awkward  wall 0.806  door 0.478  window 0.648  swing 0.530
+0.6423  third+fifth
+        real flats         wall 0.818  door 0.688  window 0.813  swing 0.739
+        hard real flats    wall 0.681  door 0.439  window 0.613  swing 0.565
+        invented, awkward  wall 0.804  door 0.459  window 0.582  swing 0.508
+0.6321  third+fourth
+        real flats         wall 0.812  door 0.684  window 0.807  swing 0.734
+        hard real flats    wall 0.668  door 0.429  window 0.603  swing 0.546
+        invented, awkward  wall 0.794  door 0.455  window 0.559  swing 0.494
+0.6293  third~fifth
+        real flats         wall 0.818  door 0.685  window 0.791  swing 0.733
+        hard real flats    wall 0.684  door 0.452  window 0.618  swing 0.558
+        invented, awkward  wall 0.785  door 0.453  window 0.503  swing 0.473
+0.6276  third~fourth
+        real flats         wall 0.811  door 0.685  window 0.802  swing 0.735
+        hard real flats    wall 0.678  door 0.441  window 0.619  swing 0.545
+        invented, awkward  wall 0.782  door 0.453  window 0.502  swing 0.478
+0.5784  third
+        real flats         wall 0.803  door 0.669  window 0.775  swing 0.702
+        hard real flats    wall 0.620  door 0.378  window 0.519  swing 0.452
+        invented, awkward  wall 0.735  door 0.430  window 0.460  swing 0.399

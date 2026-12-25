@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lane marking, plan2cad</title>
+<link rel="icon" href="/static/icon.png">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="/">plan2cad</a>
+  <nav aria-label="Tools"><a href="/#all">All tools</a><a href="/marking" aria-current="page">Lane marking</a></nav>
+  <span id="filename"></span>
+  <label class="button" id="open">Open another<input id="file" type="file" accept=".dwg,.dxf,.pdf"></label>
+</header>
+<main>
+  <section id="stage">
+    <canvas id="canvas" tabindex="0" aria-label="Marked road. Drag to move, scroll to zoom, click a road to change its direction."></canvas>
+    <canvas id="solid" tabindex="0" hidden aria-label="Street in 3D. Drag to turn, scroll or pinch to zoom."></canvas>
+    <div id="empty">
+      <h1>Mark the lanes of a whole road</h1>
+      <p>A DWG, DXF or PDF that shows the kerbs of the road, or its sections seen from the side.</p>
+      <div class="row"><label class="button primary big">Choose a file<input id="file2" type="file" accept=".dwg,.dxf,.pdf"></label><button class="big" data-example="road.dxf">Try an example</button></div>
+      <p class="note">You can also drop the file anywhere on this page. It stays on this computer.</p>
+      <ol class="path"><li><b>1</b><span>Open your road drawing</span></li><li><b>2</b><span>Check the road, set one-way streets</span></li><li><b>3</b><span>Download the marked drawing</span></li></ol>
+    </div>
+    <div id="hint" role="status" hidden></div>
+    <div id="tools" hidden><button id="fit">Whole road</button><button id="base" aria-pressed="true">Rest of the drawing</button><button id="street" aria-pressed="false" hidden>Street in 3D</button></div>
+  </section>
+  <aside id="side" hidden>
+    <div id="message" role="alert" hidden></div>
+    <section id="cuts" hidden>
+      <h2><b>1</b> Check the sections</h2>
+      <p>The sheet shows the place cut open. Pick a section and compare its sizes.</p>
+      <div class="fields"><label id="cutpage" hidden>Page<select id="page2"></select></label></div>
+      <div class="row" id="cutlist" role="group" aria-label="Section"></div>
+      <p id="cutproof" class="good"></p>
+      <ul id="cutnotes" class="note"></ul>
+      <table class="grid" id="cuttable"></table>
+    </section>
+    <section id="settings">
+      <h2><b>1</b> Check the road</h2>
+      <p>The marking must lie on the road, not on the plots beside it.</p>
+      <div class="fields"><label id="pagebox" hidden>Page<select id="page"></select></label></div>
+      <button id="flip" aria-pressed="false">Marking is on the wrong side</button>
+      <ul id="notes" class="note"></ul>
+      <details id="more">
+        <summary>Layers, units and arrow spacing</summary>
+        <div class="fields">
+          <label>Kerb layer<select id="kerb"></select></label>
+          <label>Centre line layer<select id="centre"></select></label>
+          <label id="unitbox">Drawn in<select id="unit"><option value="0">Automatic</option><option value="1">Metres</option><option value="0.001">Millimetres</option><option value="0.01">Centimetres</option><option value="0.3048">Feet</option><option value="0.0254">Inches</option></select></label>
+          <label id="scalebox" hidden>Scale 1 :<input id="scale" type="number" min="1" max="100000" placeholder="Automatic"></label>
+          <label>Arrows every, m<input id="arrows" type="number" min="10" max="500" value="45"></label>
+        </div>
+      </details>
+    </section>
+    <section id="oneway">
+      <h2><b>2</b> Set one-way streets</h2>
+      <p id="picked"></p>
+      <div class="row" id="ways" role="group" aria-label="Direction" hidden><button data-way="two-way">Both ways</button><button data-way="one-way">One way</button><button data-way="reverse">Other way</button><button data-way="">Automatic</button></div>
+    </section>
+    <section id="downloads">
+      <h2><b id="last">3</b> Download</h2>
+      <div class="get">
+        <h3 id="cadname">Marked drawing</h3><p id="cadnote">Your own drawing is kept. The marking is on new layers that start with LM.</p>
+        <div class="row"><button id="dwg" class="primary">DWG</button><button id="dxf">DXF</button></div>
+      </div>
+      <div class="get">
+        <h3>Sheets to print</h3>
+        <div class="fields"><label>Title<input id="title" maxlength="80"></label><label>Date<input id="date" maxlength="20"></label></div>
+        <div class="row"><button id="pdf" class="primary">PDF</button></div>
+      </div>
+      <div class="get" id="get3d" hidden>
+        <h3>Street in 3D</h3><p>30 m of this street for SketchUp, with its kerbs and slopes.</p>
+        <div class="row"><button id="dae" class="primary">SketchUp (DAE)</button></div>
+      </div>
+      <div class="get">
+        <h3>Quantities</h3><p id="tablenote">Paint, arrows and cat eyes, with room for your rates.</p>
+        <div class="row"><button id="xlsx" class="primary">Excel</button></div>
+      </div>
+      <details id="paintbox"><summary>Amounts of paint</summary><table class="grid" id="amounts"></table></details>
+      <p class="note">This is an automatic draft. An engineer must check it before it is used.</p>
+    </section>
+  </aside>
+</main>
+<script src="/static/view3d.js"></script>
+<script src="/static/handoff.js"></script>
+<script src="/static/marking.js"></script>
+</body>
+</html>

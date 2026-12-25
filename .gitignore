@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+.env
+real_plans/
+training/sheets/
+training/saved.*
+training/real/
+tools/
+build/
+dist/
+*.key
+*.pem

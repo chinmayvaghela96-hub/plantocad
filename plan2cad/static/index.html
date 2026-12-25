@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>plan2cad</title>
+<link rel="icon" href="/static/icon.png">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="home">
+<header>
+  <a class="brand" href="/">plan2cad</a>
+  <nav aria-label="Tools"><a href="#all">All tools</a><a href="#steps">Start to finish</a></nav>
+</header>
+<main>
+  <div class="hero">
+    <div>
+      <h1>Drop a drawing.<br>Get CAD and 3D.</h1>
+      <p class="lead">Paper photo, PDF, CAD file or survey list. The software sees what it is and opens the right tool.</p>
+      <div id="drop">
+        <label class="button primary big">Choose a drawing<input id="file" type="file" accept=".pdf,.dwg,.dxf,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.webp,.csv,.txt,.xlsx" multiple></label>
+        <span class="orhere">or drop it here. Drop two versions to compare them.</span>
+        <p id="status" role="status"></p>
+        <div id="ask" hidden>
+          <p>What does it show?</p>
+          <div class="row"><button data-kind="plan">A building</button><button data-kind="road">A road or street</button></div>
+        </div>
+      </div>
+      <p class="note">Your drawing stays on this computer.</p>
+      <form id="licence" hidden>
+        <p id="licencesays" role="status"></p>
+        <div class="row"><input id="licencekey" aria-label="Licence key" placeholder="Paste the licence key" autocomplete="off" spellcheck="false" required><button>Use this key</button></div>
+      </form>
+    </div>
+    <canvas id="rise" role="img" aria-label="A flat floor plan rises into a 3D model of the house"></canvas>
+  </div>
+  <h1 class="second" id="all">What do you want to do?</h1>
+  <p class="lead">Each tool gives you files for AutoCAD, SketchUp, Excel and print.</p>
+  <ul class="tools">
+    <li><a href="/plan"><img src="/static/examples/plan.svg" alt="A floor plan with walls, doors and sizes" width="640" height="400"><h2>Paper or PDF to CAD</h2><p>A clean, measured plan with 3D and working drawings.</p></a></li>
+    <li><a href="/rules"><img src="/static/examples/rules.svg" alt="A floor plan with the corrected walls marked in green" width="640" height="400"><h2>Check the rules and correct</h2><p>Finds what breaks the GDCR and puts the plan right.</p></a></li>
+    <li><a href="/approval"><img src="/static/examples/approval.svg" alt="A site plan with a new house in red, its plot, car and drains" width="640" height="400"><h2>Approval drawings</h2><p>The whole set for the building permission, with Form 6A.</p></a></li>
+    <li><a href="/audit"><img src="/static/examples/audit.svg" alt="A floor plan with mistakes in red clouds" width="640" height="400"><h2>Find mistakes in a plan</h2><p>Wrong sizes, clashing doors, open corners and misspelt words.</p></a></li>
+    <li><a href="/details"><img src="/static/examples/details.svg" alt="A toilet with its fittings and sizes" width="640" height="400"><h2>Toilet, kitchen, stair, electrical</h2><p>A detail sheet for every room, from your floor plan.</p></a></li>
+    <li><a href="/site"><img src="/static/examples/site.svg" alt="A map around a plot with its neighbours and their shadows" width="640" height="400"><h2>Site analysis</h2><p>Sun, wind, shadows, ground and surroundings from an address.</p></a></li>
+    <li><a href="/plot"><img src="/static/examples/plot.svg" alt="A building inside the margins of a corner plot" width="640" height="400"><h2>What can I build here?</h2><p>Margins, floors, area and parking by the city rules.</p></a></li>
+    <li><a href="/landuse"><img src="/static/examples/landuse.svg" alt="A part of a city with every piece of land coloured by its use" width="640" height="400"><h2>Land use map</h2><p>From an address or your plots, with the areas in hectares.</p></a></li>
+    <li><a href="/parking"><img src="/static/examples/parking.svg" alt="A parking level with cars, lanes, columns and a ramp" width="640" height="400"><h2>Parking layout</h2><p>The most cars around your columns, with ramp and two-wheelers.</p></a></li>
+    <li><a href="/layout"><img src="/static/examples/layout.svg" alt="Land cut into plots along four streets" width="640" height="400"><h2>Cut land into plots</h2><p>Streets, numbered plots, common plot and area table.</p></a></li>
+    <li><a href="/scheme"><img src="/static/examples/scheme.svg" alt="A town planning scheme with streets, gardens and final plots" width="640" height="400"><h2>Town planning scheme</h2><p>Original plots to final plots, with Form F filled in.</p></a></li>
+    <li><a href="/highway"><img src="/static/examples/highway.svg" alt="A new road with two bends on contour lines" width="640" height="400"><h2>Road design</h2><p>Curves, levels, long and cross sections, earthwork.</p></a></li>
+    <li><a href="/survey"><img src="/static/examples/survey.svg" alt="A site map with contour lines" width="640" height="400"><h2>Site survey to map</h2><p>Contours, cut and fill, and the ground in 3D.</p></a></li>
+    <li><a href="/street"><img src="/static/examples/street.svg" alt="A street in section with trees, people and a bus" width="640" height="400"><h2>Design a street</h2><p>Footpaths, cycle tracks, trees and lanes that fit.</p></a></li>
+    <li><a href="/marking"><img src="/static/examples/road.svg" alt="A road with lane lines and arrows" width="640" height="400"><h2>Mark a road</h2><p>Lanes, arrows and stop lines on your CAD drawing.</p></a></li>
+    <li><a href="/roads"><img src="/static/examples/junction.svg" alt="A four-road junction seen from above" width="640" height="400"><h2>Fix a junction</h2><p>See what is wrong and get the design that moves traffic best.</p></a></li>
+    <li><a href="/update"><img src="/static/examples/update.svg" alt="An electrical drawing where one wall and its switch have moved" width="640" height="400"><h2>Update the whole set</h2><p>One plan changed: every other drawing follows by itself.</p></a></li>
+    <li><a href="/compare"><img src="/static/examples/compare.svg" alt="Two drawings laid over each other with the changes in clouds" width="640" height="400"><h2>Compare two versions</h2><p>Every change is found, marked and listed.</p></a></li>
+  </ul>
+  <h1 class="second" id="steps">From start to finish</h1>
+  <p class="lead">The steps of a real project, and where to do each one.</p>
+  <div class="projects">
+    <section>
+      <h2>House or building</h2>
+      <ol>
+        <li><a href="/survey">Map the site</a><span>Open the survey points. Levels and contours are drawn.</span></li>
+        <li><a href="/site">Study the site</a><span>Sun, wind, shadows, ground and neighbours from the address.</span></li>
+        <li><a href="/plot">See what may be built</a><span>Margins, floors and area by the rules of the city.</span></li>
+        <li><a href="/plan">Bring in the plan</a><span>Paper photo, scan, PDF or CAD file.</span></li>
+        <li><a href="/plan">Show the client</a><span>3D model for SketchUp.</span></li>
+        <li><a href="/parking">Lay out the parking</a><span>The most cars around the columns, with the ramp.</span></li>
+        <li><a href="/plan">Make working drawings</a><span>Plan, elevations and sections on sheets, with quantities.</span></li>
+        <li><a href="/rules">Check the rules</a><span>What breaks the GDCR is found and corrected.</span></li>
+        <li><a href="/details">Make the detail sheets</a><span>Toilets, kitchens, stairs and the electrical layout.</span></li>
+        <li><a href="/audit">Look it over</a><span>Mistakes in sizes, doors, walls and words are marked.</span></li>
+        <li><a href="/approval">Get it approved</a><span>Site plan, floors, elevations, sections and Form 6A.</span></li>
+        <li><a href="/compare">Check the next version</a><span>See what the client or engineer changed.</span></li>
+        <li><a href="/update">Update the set</a><span>Electrical, furniture and services follow the new plan.</span></li>
+      </ol>
+    </section>
+    <section>
+      <h2>Land and streets</h2>
+      <ol>
+        <li><a href="/survey">Map the land</a><span>Contours, and how much earth to cut and fill.</span></li>
+        <li><a href="/landuse">Map the land use</a><span>What every piece is used for, with areas.</span></li>
+        <li><a href="/scheme">Make the scheme</a><span>Many owners: final plots, public land and Form F.</span></li>
+        <li><a href="/layout">Cut it into plots</a><span>Streets, common plot and the area statement.</span></li>
+        <li><a href="/street">Design the streets</a><span>Section and plan for any width.</span></li>
+        <li><a href="/highway">Design the road levels</a><span>Curves, long section, cross sections and earthwork.</span></li>
+        <li><a href="/roads">Fix the junctions</a><span>Many designs are tested with your traffic.</span></li>
+        <li><a href="/marking">Mark the roads</a><span>Lanes, arrows, sheets and an Excel list for rates.</span></li>
+        <li><a href="/compare">Check the next version</a><span>Every change, marked and listed.</span></li>
+        <li><a href="/update">Update the set</a><span>Services and landscape follow the new layout.</span></li>
+      </ol>
+    </section>
+  </div>
+  <p class="note">Not done here: structure and pipes. The authority decides on approval. An engineer must check the electrical layout.</p>
+  <p class="note">Every drawing made here is a draft. Check it before you issue or build from it.</p>
+</main>
+<script src="/static/view3d.js"></script>
+<script src="/static/handoff.js"></script>
+<script src="/static/home.js"></script>
+</body>
+</html>

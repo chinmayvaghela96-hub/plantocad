@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Junction, plan2cad</title>
+<link rel="icon" href="/static/icon.png">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="roads">
+<header>
+  <a class="brand" href="/">plan2cad</a>
+  <nav aria-label="Tools"><a href="/#all">All tools</a><a href="/roads" aria-current="page">Junction</a></nav>
+  <span id="filename"></span>
+</header>
+<main>
+  <section id="stage">
+    <canvas id="canvas" tabindex="0" aria-label="Junction plan. Drag to move, scroll to zoom."></canvas>
+    <div id="hint" hidden></div>
+    <div id="key" hidden></div>
+    <div id="tools">
+      <button id="fit">Whole junction</button>
+      <button id="map" aria-pressed="true">Map</button>
+      <button id="pick" aria-pressed="false">Pick on the map</button>
+      <button id="play" hidden>Play traffic</button>
+    </div>
+    <div id="credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
+  </section>
+  <aside>
+    <section>
+      <h2><b>1</b> Find your junction</h2>
+      <p>Search a place, or press Pick on the map.</p>
+      <form id="search"><input id="query" type="search" aria-label="Place name or latitude, longitude" placeholder="Place, or latitude, longitude"><button>Search</button></form>
+      <ul id="found"></ul>
+      <ul id="warnings" class="note"></ul>
+    </section>
+    <section>
+      <h2><b>2</b> Check today's road</h2>
+      <details>
+      <summary>Road sizes</summary>
+      <table class="grid" id="arms"></table>
+      <p class="note">Metres. Yellow values are not in the map and are guesses. Measure them on site and type the real ones.</p>
+      </details>
+      <details>
+      <summary>Traffic count</summary>
+      <div class="row"><button id="film-open" type="button">Count from a video</button></div>
+      <p class="note" id="film-used" hidden></p>
+      <table class="grid" id="counts"></table>
+      <p class="note">Vehicles per hour on each road, in the busiest hour, then the share going each way.</p>
+      </details>
+      <details>
+      <summary>Traffic in the future</summary>
+      <div class="fields">
+        <label>Plan for, years ahead<input id="years" type="number" min="0" max="30" step="1" value="0"></label>
+        <label>Growth, % a year<input id="growth" type="number" min="0" max="15" step="0.5" value="5"></label>
+      </div>
+      <p class="note" id="future"></p>
+      </details>
+      <details id="now" hidden>
+      <summary>Speed of the traffic now</summary>
+      <p class="note">Measured by TomTom, a map company. Only the place of the junction is sent to them.</p>
+      <div class="row"><button id="live" type="button">Read the speeds</button></div>
+      <table class="grid" id="speeds" hidden></table>
+      <p class="note" id="speeds-text" hidden></p>
+      </details>
+      <p id="sample" class="sample">Sizes marked yellow are guesses and the traffic is a sample. Open both and type yours.</p>
+    </section>
+    <section>
+      <h2><b>3</b> Get the best design</h2>
+      <p>The tool tests this junction with your traffic, finds what is wrong, then tries many new designs and keeps the best.</p>
+      <button id="improve" class="primary big">Find the best design</button>
+      <h3 style="margin-top:18px">Or compare your own options</h3>
+      <p>Click an option to see it on the map.</p>
+      <div id="tabs" role="group" aria-label="Options"></div>
+      <details>
+      <summary>Change this option</summary>
+      <div class="fields">
+        <label>Name<input id="name" maxlength="60"></label>
+        <label>Control<select id="control"><option value="signal">Signal</option><option value="roundabout">Roundabout</option><option value="none">No control</option></select></label>
+        <label data-for="signal">Green order<select id="phases"><option value="opposite">Opposite roads together</option><option value="each">One road at a time</option></select></label>
+        <label data-for="signal">Green time<select id="timing"><option value="auto">Set for this traffic</option><option value="equal">Equal for all</option></select></label>
+        <label data-for="equal">Cycle, seconds<input id="cycle" type="number" min="40" max="240" step="5"></label>
+        <label data-for="roundabout">Island radius, m<input id="island" type="number" min="2" max="40" step="0.5"></label>
+        <label data-for="roundabout">Lanes around it<input id="ring_lanes" type="number" min="1" max="3" step="1"></label>
+        <label>Corner radius, m<input id="corner" type="number" min="3" max="30" step="0.5"></label>
+      </div>
+      <table class="grid" id="changes"></table>
+      <p class="note">A new street gets the lanes, footpaths and trees that fit its width by the Indian road codes, as on the <a href="/street">street page</a>.</p>
+      </details>
+      <ul id="streets" class="note"></ul>
+      <p id="conflicts" class="note bad" hidden></p>
+      <div class="row"><button id="compare">Compare these options</button></div>
+      <div id="running" hidden><p class="note" id="stage-text">Simulating traffic. This takes one to two minutes.</p><progress id="bar" max="1" value="0"></progress></div>
+    </section>
+    <section id="results" hidden>
+      <h2>Result</h2>
+      <p id="answer"></p>
+      <div id="found-flaws" hidden><h3>Wrong today</h3><ul id="flaws" class="plain"></ul></div>
+      <div id="found-changes" hidden><h3 id="changes-title">What changes</h3><ul id="new" class="plain"></ul></div>
+      <table class="grid" id="table"></table>
+      <h2 id="detail-title" style="margin-top:14px"></h2>
+      <table class="grid" id="detail"></table>
+      <p class="note" id="signal-text"></p>
+      <p class="note">Each option was simulated three times with different random arrivals, or once if it jammed completely. “Too full” means more vehicles arrive than can pass, so queues keep growing. Use this to compare options, not to predict the exact delay on the real road.</p>
+    </section>
+    <section>
+      <h2><b>4</b> Download</h2>
+      <p>Everything is made for the option you see on the map.</p>
+      <div class="get">
+        <h3>Report for the client</h3><p id="report-text">Today, what is wrong, the new design and the proof, on four pages.</p>
+        <div class="row"><button id="report" class="primary">PDF</button></div>
+      </div>
+      <div class="get">
+        <h3>CAD drawing</h3><p>Measured layout with sizes, in metres.</p>
+        <div class="row"><button id="dxf" class="primary">DXF</button></div>
+      </div>
+      <div class="get">
+        <h3>3D model</h3><p>For SketchUp, or at its real place in Google Earth.</p>
+        <div class="row"><button id="dae" class="primary">SketchUp (DAE)</button><button id="kmz">Google Earth (KMZ)</button></div>
+      </div>
+      <div class="get">
+        <h3>Quantities</h3><p>Road, footpath, kerb and paint, with room for your rates.</p>
+        <div class="row"><button id="xlsx" class="primary">Excel</button></div>
+      </div>
+      <p class="note">This is a concept from a public map, not a survey. An engineer must check it before anything is built.</p>
+    </section>
+    <div id="message" role="alert" hidden></div>
+  </aside>
+</main>
+<dialog id="film" aria-labelledby="film-title">
+  <div class="top"><h2 id="film-title">Count from a video</h2><button id="film-close" type="button">Close</button></div>
+  <div id="film-pick">
+    <p>Film the junction, and the tool counts every two-wheeler, auto, car, bus and truck, and where each one turns.</p>
+    <label class="drop" id="film-drop" for="film-file"><strong>Choose a video</strong><span>or drop it here. MP4, MOV, AVI or WebM.</span></label>
+    <input id="film-file" type="file" accept="video/*,.mkv,.dav" class="away">
+    <ul class="note">
+      <li>Film from high up, like a roof or a foot bridge, so that vehicles do not hide each other.</li>
+      <li>Keep all roads of the junction in the picture and do not move the phone.</li>
+      <li>Film in daylight, in the busiest hour, for at least 15 minutes. A whole hour is best.</li>
+      <li>The video stays on this computer. It is not sent anywhere.</li>
+    </ul>
+  </div>
+  <div id="film-draw" hidden>
+    <p id="film-ask"></p>
+    <div class="roads-row" id="film-roads" role="group" aria-label="Roads"></div>
+    <canvas id="film-canvas" aria-label="First picture of the video. Drag to draw a line across a road."></canvas>
+    <div class="row"><button id="film-go" class="primary" type="button" disabled>Start counting</button><button id="film-skip" type="button">This road is not in the video</button><button id="film-turn" type="button" hidden>Turn the arrow</button><span class="note" id="film-time"></span></div>
+  </div>
+  <div id="film-run" hidden>
+    <p id="film-state">Counting. You can leave this window open and do something else.</p>
+    <progress id="film-bar" max="1" value="0"></progress>
+    <img id="film-live" alt="The vehicles that are being followed">
+    <div class="row"><button id="film-stop" type="button">Stop</button></div>
+  </div>
+  <div id="film-done" hidden>
+    <p id="film-answer"></p>
+    <table class="grid" id="film-table"></table>
+    <ul id="film-notes" class="note"></ul>
+    <div class="row"><button id="film-use" class="primary" type="button">Use these numbers</button><button id="film-again" type="button">Draw the lines again</button></div>
+    <h3>Check it yourself</h3>
+    <p class="note">This picture shows everything that passed one line, from left to right in time. A dot is a vehicle that was counted driving in, a ring one that drove out. A vehicle without a mark was missed.</p>
+    <div class="row"><div id="film-lines" role="group" aria-label="Lines"></div><button id="film-back" type="button">Earlier</button><button id="film-next" type="button">Later</button><span class="note" id="film-page"></span></div>
+    <img id="film-check" alt="Everything that passed the line, minute by minute">
+    <div id="film-key" class="note"></div>
+  </div>
+  <div id="film-message" class="bad" role="alert" hidden></div>
+</dialog>
+<script src="/static/roads.js"></script>
+<script src="/static/count.js"></script>
+</body>
+</html>
