@@ -52,6 +52,9 @@
     <section id="editor" hidden aria-label="Edit the plan">
       <h2>Edit the plan</h2>
       <p id="edithelp" class="note"></p>
+      <form id="say"><label for="saytext">Say what to change</label>
+        <div class="row"><input id="saytext" maxlength="1000" autocomplete="off" placeholder="make the kitchen 500 wider"><button class="primary">Show it</button></div>
+        <details id="sayhelp"><summary>What can I type?</summary><p class="note">Plain English, one or more changes in a sentence. Names of rooms as on the drawing. A bare number is in millimetres. Nothing changes before you have seen it.</p><ul></ul></details></form>
       <div id="ask" role="alertdialog" aria-label="Check this change" hidden></div>
       <div id="chosen"></div>
       <details id="unsure" open><summary>Places to check <span id="unsurecount"></span></summary><p class="note" id="unsurenote"></p><ul id="unsurelist"></ul></details>

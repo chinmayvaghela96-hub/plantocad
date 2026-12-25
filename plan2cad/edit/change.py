@@ -22,6 +22,8 @@ from .. import marking, safe
 from ..model import DrawingError
 from .elements import GRID, SWINGS, Element, Model, _one, _pt, _runs, bar, way
 
+OPEN = 2.5  # a passage wider than this joins two rooms, as in marking.py
+STUB = 1.5  # shorter than this many times its thickness, a piece is only a corner
 REACH = 0.02  # metres; an end this near to a wall stands on it
 FINE = 1e-7  # below this, lengths are the same
 SHORTEST = 0.02
@@ -147,6 +149,11 @@ def _place(change: dict, name: str) -> np.ndarray:
 
 def _get(m: Model, change: dict, *kinds: str) -> Element:
     e = m.elements.get(str(change.get("id", "")))
+    if e is None and "spot" in change:  # one that an earlier change of the same list has made
+        spot = _place(change, "spot")
+        e = min((x for x in m.of(change.get("of")) if x.shape.distance(Point(spot)) < 0.05),
+                key=lambda x: math.dist(spot, ((x.a[0] + x.b[0]) / 2, (x.a[1] + x.b[1]) / 2)),
+                default=None)
     if e is None:
         raise Refused(f"There is no element {change.get('id', '')} any more.")
     if kinds and e.kind not in kinds:
@@ -276,6 +283,24 @@ def _reface(m: Model, wall: Element, low: float, high: float) -> None:
             else:
                 a, b = np.array(o.a) + n * by, np.array(o.b) + n * by
                 _put(m, o, a=_pt(a), b=_pt(b), thick=high - low, shape=bar(a, b, high - low))
+    for w in group:  # a crossing wall that would end before the moved one is carried on to it
+        for name in "ab":
+            was, now = stands[w.id, name], m.elements[w.id]
+            cross = m.elements.get(was.id) if was is not None else None
+            if cross is None:
+                continue
+            d = was.way
+            old = float(d @ was.a) - 0.005, float(d @ was.b) + 0.005
+            if not old[0] <= float(d @ getattr(w, name)) <= old[1]:
+                continue
+            at, half = float(d @ getattr(now, name)), now.thick / 2
+            t0, t1 = float(d @ cross.a), float(d @ cross.b)
+            low, high = min(t0, at - half), max(t1, at + half)
+            if low < t0 - 0.002 or high > t1 + 0.002:
+                fresh = _with_ends(cross, np.array(cross.a) + d * (low - t0),
+                                   np.array(cross.b) + d * (high - t1))
+                _put(m, cross, a=fresh.a, b=fresh.b, shape=fresh.shape)
+    old = shapely.union_all([bar(w.a, w.b, w.thick) for w in group])
     bits = [e for e in m.of("block") if e.shape.area < 0.05 and not e.locked
             and e.shape.distance(old) < 0.005]
     walls = [e.shape for e in m.of("wall") if e.id not in ids] if bits else []
@@ -416,7 +441,8 @@ def _do(m: Model, change: dict) -> None:
                     state="added")
         m.elements[e.id] = e
     elif op == "add_opening":
-        wall = _get(m, {**change, "id": change.get("wall")}, "wall")
+        spot = {} if change.get("wall") else {"spot": change.get("at"), "of": "wall"}
+        wall = _get(m, {**change, "id": change.get("wall"), **spot}, "wall")
         kind = change.get("kind")
         if kind not in ("door", "window"):
             raise Refused("An opening is a door or a window.")
@@ -562,11 +588,15 @@ def _ways(m: Model, before: Model, touched: set[str]) -> None:
     if not zone:
         return
     zone = shapely.union_all(zone).buffer(0.03)
-    solid = [e for e in m.elements.values() if e.kind != "way"]
-    tree = STRtree([e.shape for e in solid]) if solid else None
+    was, solid = ([e for e in x.elements.values() if e.kind != "way"] for x in (before, m))
+    old, tree = (STRtree([e.shape for e in s]) if s else None for s in (was, solid))
     for e in m.of("way"):
         if tree is None or not e.shape.intersects(zone):
             continue
+        if e.long > OPEN and old is not None and safe.union_all(
+                [was[i].shape for i in old.query(e.shape)], GRID).intersection(
+                    e.shape).area > 0.02 * e.thick:
+            continue  # a line of sight across walls: it closed no room and its parts must not
         near = safe.union_all([solid[i].shape for i in tree.query(e.shape.buffer(0.03))], GRID)
         d, n = e.way, _normal(e)
         middle = n * float(n @ e.a)
@@ -595,12 +625,18 @@ def _ways(m: Model, before: Model, touched: set[str]) -> None:
     whole = None
     for i in touched - set(before.elements):
         e = m.elements.get(i)
-        if e is None or e.kind != "wall":
+        if e is None or e.kind != "wall" or e.long < STUB * e.thick:
+            continue
+        free = [Point(p) for p in (e.a, e.b) if not any(
+            w.id != e.id and w.shape.distance(Point(p)) <= REACH for w in solid)]
+        if not free:
             continue
         if whole is None:
             whole = m.filled()
         for gap in cad._find_gaps(_runs(e, []), whole):
             strip = gap.run.strip(gap.start, gap.end)
+            if not any(strip.distance(p) < 0.03 for p in free):
+                continue
             if any(w.shape.intersection(strip).area > 0.5 * strip.area for w in m.of("way")):
                 continue
             made = way(m, gap)
@@ -617,6 +653,8 @@ def _mm(value: float) -> str:
 
 def _loose(m: Model, w: Element, name: str, walls: list[Element], tree) -> bool:
     p = Point(getattr(w, name))
+    if w.long < STUB * w.thick:
+        return False  # the corner that is left of a wall, inside the others
     return not any(walls[i].id != w.id for i in tree.query(p, predicate="dwithin",
                                                            distance=REACH))
 
@@ -746,7 +784,7 @@ def rooms_of(m: Model) -> list[Polygon]:
 
 def _shut(elements, grid=0.001) -> list[Polygon]:
     """Walls, openings and short passages, with cracks of up to 8 cm closed."""
-    shapes = [e.shape for e in elements if e.kind != "way" or e.long <= 2.5]
+    shapes = [e.shape for e in elements if e.kind != "way" or e.long <= OPEN]
     if not shapes:
         return []
     return cad._polygons(safe.union_all(shapes, grid).buffer(0.04, join_style="mitre"), 0)
@@ -815,7 +853,7 @@ def apply(m: Model, changes: list[dict], rooms: list[Polygon] | None = None) -> 
     touched = {i for i in m.elements.keys() | new.elements.keys()
                if m.elements.get(i) is not new.elements.get(i)}
     shapes = [x.elements[i].shape for x in (m, new) for i in touched if i in x.elements
-              and not (x.elements[i].kind == "way" and x.elements[i].long > 2.5)  # closes no room
+              and not (x.elements[i].kind == "way" and x.elements[i].long > OPEN)  # closes no room
               and not (i in m.elements and i in new.elements
                        and m.elements[i].shape is new.elements[i].shape
                        and m.elements[i].kind == new.elements[i].kind)]

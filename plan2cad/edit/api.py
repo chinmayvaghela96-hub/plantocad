@@ -25,6 +25,7 @@ from . import change as changes
 from . import elements, impact, lines, things
 from .doubt import doubts, weigh
 from .elements import Model
+from .mean import understand
 from .reread import reread
 
 router = APIRouter(prefix="/api/edit")
@@ -32,6 +33,7 @@ MOST_PLANS = 6
 MAX_BYTES = 50 * 1024 * 1024
 MAX_CHANGES = 200_000  # characters
 MAX_ITEMS = 1_000_000
+MAX_WORDS = 1_000  # characters of one typed instruction
 
 
 @dataclass
@@ -240,6 +242,40 @@ def _make(plan: Plan, walls: list[dict], rest: list[dict], force: bool
         if not walls:
             done = _again(plan, done, plan.items, drawn.gone, drawn.items)
     return done, drawn
+
+
+def _list(text: str, kind: type) -> list:
+    try:
+        data = json.loads(text)
+    except ValueError as exc:
+        raise HTTPException(422, "The answer is not valid.") from exc
+    if not isinstance(data, list) or not all(type(v) is kind for v in data):
+        raise HTTPException(422, "The answer is not valid.")
+    return data
+
+
+@router.post("/say")
+def said(token: str = Form(..., max_length=40), version: int = Form(...),
+         text: str = Form(..., max_length=MAX_WORDS), answers: str = Form("[]", max_length=500),
+         chosen: str = Form("[]", max_length=500), feet: bool = Form(False)) -> dict:
+    """What a typed instruction means on this plan: the changes and a preview of them, or a
+    question. Nothing is kept."""
+    plan = _get(token)
+    picked = [i for i in _list(chosen, str) if i in plan.model.elements]
+    with plan.lock:
+        if version != plan.version:
+            raise HTTPException(409, "The plan has changed in the meantime.")
+        try:
+            got = understand(text, plan.model, plan.rooms, plan.items, _list(answers, int),
+                             picked, feet)
+            out = got.to_dict()
+            walls, _ = _parted(got.steps)
+            if walls and not got.ask and not got.refused:
+                out |= _about(plan, _done(plan, walls))
+        except DrawingError as exc:
+            return {"steps": [], "said": [], "ask": None, "call": "", "times": 1,
+                    "refused": changes.plain(str(exc))}
+        return out
 
 
 @router.post("/impact")
