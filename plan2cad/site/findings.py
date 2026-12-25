@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from functools import cached_property
 
 import numpy as np
+import shapely
 from shapely.geometry import Point, Polygon, box
 
 from ..edit import elements
@@ -51,6 +52,16 @@ class Sheet:
     turn: float = 0.0
     given: elements.Model | None = None  # of a plan that is being edited
     skipped: list[str] = field(default_factory=list)  # what could not be checked, and why
+
+    @cached_property
+    def _words(self) -> tuple[list[Item], shapely.STRtree]:
+        found = texts(self)
+        return found, shapely.STRtree(shapely.points([self.at(i.text_center()) for i in found])
+                                      if found else [])
+
+    def words_in(self, shape: Polygon) -> list[Item]:
+        found, tree = self._words
+        return [found[k] for k in sorted(tree.query(shape, "contains"))]
 
     @cached_property
     def model(self) -> elements.Model | None:

@@ -10,6 +10,7 @@ import math
 import secrets
 import threading
 from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 
 import shapely
@@ -21,7 +22,7 @@ from ..model import TEXT, WALL, DrawingError, Item, Items, item_from_dict
 from ..site import audit, looks, rules
 from ..site.findings import KINDS
 from . import change as changes
-from . import elements, lines, things
+from . import elements, impact, lines, things
 from .doubt import doubts, weigh
 from .elements import Model
 from .reread import reread
@@ -41,6 +42,8 @@ class Plan:
     rooms: list
     items: dict[int, Item]
     version: int = 0
+    seen: dict = field(default_factory=dict)  # what was measured on the plan as it is
+    next: tuple | None = None  # the same for the last change that was looked at, not yet made
     lock: threading.Lock = field(default_factory=threading.Lock)
 
 
@@ -141,6 +144,13 @@ def _parted(asked: list[dict]) -> tuple[list[dict], list[dict]]:
             [c for c in asked if c.get("op") in things.KINDS])
 
 
+def _split(plan: Plan, change: str) -> tuple[list[dict], list[dict]]:
+    walls, rest = _parted(_asked(change))
+    if walls and any(plan.items[n].layer == WALL for n in _taken(rest) if n in plan.items):
+        raise HTTPException(422, "Change the wall and its single lines one after the other.")
+    return walls, rest
+
+
 def _taken(rest: list[dict]) -> set[int]:
     """The lines that such changes name."""
     named = [n for c in rest for n in (c.get("item"), *(c.get("items") or []))]
@@ -215,36 +225,87 @@ def _more(plan: Plan, drawn: lines.Redrawn, rest: list[dict], model: Model) -> l
                          drawn.notes)
 
 
+def _make(plan: Plan, walls: list[dict], rest: list[dict], force: bool
+          ) -> tuple[changes.Result, lines.Redrawn | None]:
+    """The changed walls and lines. ``plan`` itself stays as it is. Without lines when the check
+    found a mistake and ``force`` is not set."""
+    done = _done(plan, walls)
+    if not done.ok and not force:
+        return done, None
+    _exact(done.model, done.changed)
+    drawn = lines.redraw(list(plan.items.values()), plan.model, done.model, done.before,
+                         done.after)
+    if rest:
+        drawn = _more(plan, drawn, rest, done.model)
+        if not walls:
+            done = _again(plan, done, plan.items, drawn.gone, drawn.items)
+    return done, drawn
+
+
+@router.post("/impact")
+def effect(token: str = Form(..., max_length=40), version: int = Form(...),
+           change: str = Form(...), about: str = Form(..., max_length=20_000),
+           site: str = Form("{}", max_length=5_000)) -> dict:
+    """What a change does to rooms, areas, FSI, parking, quantities, rules and other drawings.
+    Nothing is kept."""
+    plan = _get(token)
+    walls, rest = _split(plan, change)
+    with plan.lock:
+        if version != plan.version:
+            raise HTTPException(409, "The plan has changed in the meantime.")
+        try:
+            told = impact.Site.read(site)
+            done, drawn = _make(plan, walls, rest, True)
+        except DrawingError as exc:
+            return {"ok": False, "refused": changes.plain(str(exc)), "problems": [], "step": None}
+        old_items, old_model = dict(plan.items), plan.model
+        key = (version, about, told)
+        was = plan.seen.get(key)
+    new_items = {n: i for n, i in old_items.items() if n not in set(drawn.gone)}
+    new_items |= {i.id: i for i in drawn.items}
+    asked = looks.Rules(told.place, told.use, told.tall, fixes=False) if told.place else None
+
+    def state(items: dict, model: Model) -> impact.State:
+        lines_ = Items(items.values())
+        lines_.model = model
+        found = _as_read(lines_, model, about)
+        return impact.measure(audit.look(found, asked=asked), lines_, model.box, told)
+
+    try:
+        with ThreadPoolExecutor(2) as pool:
+            now = pool.submit(state, new_items, done.model)
+            if was is None:
+                was = state(old_items, old_model)
+                plan.seen.clear()
+                plan.seen[key] = was
+            now = now.result()
+        plan.next = version, change, (about, told), now
+    except DrawingError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    step = changes.difference(old_model, done.model)
+    gone = [old_items[n] for n in drawn.gone]
+    out = impact.compare(was, now, done, step, drawn.items, gone, told)
+    for p in out["problems"]:
+        p["text"] = changes.plain(p["text"])
+    return out | {"step": step, "things": {"gone": drawn.gone,
+                                           "set": [i.to_dict() for i in drawn.items]}}
+
+
 @router.post("/apply")
 def apply(token: str = Form(..., max_length=40), version: int = Form(...),
           change: str = Form(...), force: bool = Form(False)) -> dict:
     """Makes the change. With ``force`` also when the check found a mistake that the user wants."""
     plan = _get(token)
-    walls, rest = _parted(_asked(change))
-    if walls and any(plan.items[n].layer == WALL for n in _taken(rest) if n in plan.items):
-        raise HTTPException(422, "Change the wall and its single lines one after the other.")
+    walls, rest = _split(plan, change)
     with plan.lock:
         if version != plan.version:
             raise HTTPException(409, "The plan has changed in the meantime.")
         try:
-            done = _done(plan, walls)
-            if rest:  # before anything is changed
-                things.apply(plan.items, rest, done.model)
+            done, drawn = _make(plan, walls, rest, force)
         except DrawingError as exc:
             return {"ok": False, "refused": changes.plain(str(exc)), "problems": [], "step": None}
-        if not done.ok and not force:
+        if drawn is None:
             return _about(plan, done)
-        _exact(done.model, done.changed)
-        items = list(plan.items.values())
-        drawn = lines.redraw(items, plan.model, done.model, done.before, done.after)
-        if rest:
-            try:
-                drawn = _more(plan, drawn, rest, done.model)
-                if not walls:
-                    done = _again(plan, done, plan.items, drawn.gone, drawn.items)
-            except DrawingError as exc:
-                return {"ok": False, "refused": changes.plain(str(exc)), "problems": [],
-                        "step": None}
         out = _about(plan, done)
         out["ok"] = True
         old = {"set": [], "gone": []}  # what brings the lines back exactly
@@ -257,6 +318,9 @@ def apply(token: str = Form(..., max_length=40), version: int = Form(...),
         back = changes.difference(done.model, plan.model)
         back["count"] = plan.model.count
         plan.model, plan.rooms = done.model, done.rooms
+        if plan.next and plan.next[:2] == (plan.version, change):
+            plan.seen = {(plan.version + 1, *plan.next[2]): plan.next[3]}
+        plan.next = None
         plan.version += 1
         out |= {"version": plan.version, "drawn": {
             "gone": drawn.gone, "set": [i.to_dict() for i in drawn.items],

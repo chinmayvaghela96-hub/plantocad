@@ -55,11 +55,13 @@
       <div id="ask" role="alertdialog" aria-label="Check this change" hidden></div>
       <div id="chosen"></div>
       <details id="unsure" open><summary>Places to check <span id="unsurecount"></span></summary><p class="note" id="unsurenote"></p><ul id="unsurelist"></ul></details>
+      <details id="figures"><summary>Your project</summary>
+        <label class="tick"><input type="checkbox" id="effects"> Show the effect of every change before it is made</label>
+        <p class="note">Leave empty what you do not know. It is then left out, not guessed.</p>
+        <div id="figurelist"></div>
+        <details id="ratelist"><summary>Your rates</summary><p class="note">Costs are shown only for work with a rate typed here.</p><div></div></details></details>
       <details id="audit"><summary>Check the whole plan <span id="auditcount"></span></summary>
-        <p class="note">Sizes, rooms, doors, walls, stairs and words. Building rules only when you choose them.</p>
-        <label class="wide">Building rules<select id="auditplace"><option value="">Leave out</option></select></label>
-        <div id="auditmore" hidden><label>Building<select id="audituse"><option value="house">House</option><option value="flats">Flats</option><option value="shops">Shops and offices</option></select></label>
-        <label>Floor to floor, m<input id="audittall" type="number" value="3" min="2.2" max="6" step="any"></label></div>
+        <p class="note">Sizes, rooms, doors, walls, stairs and words. Building rules only when you choose them under Your project.</p>
         <button id="auditgo">Check now</button><p class="note" id="auditnote" role="status"></p><ul id="auditlist"></ul></details>
       <details id="steps"><summary>History <span id="stepcount"></span></summary>
         <div class="row"><input id="versionname" maxlength="60" placeholder="Name this version" aria-label="Name this version"><button id="keepversion">Keep</button></div>

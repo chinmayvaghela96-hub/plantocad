@@ -141,7 +141,7 @@ const Edit = (() => {
     const mine = now, go = $("auditgo"); go.disabled = true; $("auditnote").textContent = "Checking the plan...";
     try {
       await queue;
-      const got = await ask("audit", { about: JSON.stringify({ units: plan.units, type: plan.type, proven: !!plan.scale.proven, box: plan.areas[$("area").value]?.box || null }), place: $("auditplace").value, use: $("audituse").value, tall: +$("audittall").value || 3 });
+      const got = await ask("audit", { about: about(), ...rulesNow() });
       if (mine !== now || !on) return;
       checked = { ...got, step: now.at }; checked.old = got.version !== version; audited(); draw();
     } catch (e) { checked = null; audited(); $("auditnote").textContent = e.message; } finally { go.disabled = false; }
@@ -159,9 +159,59 @@ const Edit = (() => {
       list.append(item);
     }
   }
-  async function books() { // the names of the rule books, once
-    if ($("auditplace").options.length > 1) return;
-    try { for (const [id, name] of (await (await fetch("/api/rules/choices")).json()).place) $("auditplace").append(new Option(name, id)); } catch { /* the check itself tells when the server is gone */ }
+
+  // ---- figures of the project, and what a change does to them -------------
+  const FIGURES = [["place", "Building rules", "place"], ["zone", "Zone", "zone"], ["use", "Building", [["house", "House"], ["flats", "Flats"], ["shops", "Shops and offices"]]],
+    ["road", "Road width, m"], ["plot", "Plot area, sq m"], ["floors", "Floors like this one"], ["others", "Counted area of the other floors, sq m"], ["tall", "Floor to floor, m"]];
+  const RATES = [["walls", "Brick or block work, cu m"], ["plaster_in", "Inside plaster, sq m"], ["plaster_out", "Outside plaster, sq m"], ["paint_in", "Inside paint, sq m"], ["paint_out", "Outside paint, sq m"], ["floor", "Flooring, sq m"], ["skirting", "Skirting, m"], ["doors", "One door"], ["windows", "One window"]];
+  const START = { road: 9, floors: 1, tall: 3, use: "house" };
+  let books = null;
+  const figures = () => (plan.figures ||= {});
+  const about = () => JSON.stringify({ units: plan.units, type: plan.type, proven: !!plan.scale.proven, box: plan.areas[$("area").value]?.box || null });
+  function rulesNow() { const f = { ...START, ...figures() }; return { place: f.place || "", use: f.use, tall: f.tall }; }
+  async function project_() {
+    if (!books) try { books = await (await fetch("/api/rules/choices")).json(); } catch { books = null; }
+    const f = figures(), put = (home, name, v) => { if (v === "") delete home[name]; else home[name] = v; if (checked) { checked.old = true; audited(); } autosave(); };
+    $("figurelist").replaceChildren(...FIGURES.map(([name, label, kind]) => {
+      const list = kind === "place" ? [["", "Leave out"], ...(books?.place || [])] : kind === "zone" ? books?.zone?.[f.place] || [] : kind;
+      if (kind === "zone" && !list.length) return "";
+      const input = list ? make("select", {}, ...list.map(([v, t]) => new Option(t, v, false, v === (f[name] ?? START[name] ?? "")))) : make("input", { type: "number", min: 0, step: "any", value: f[name] ?? START[name] ?? "" });
+      if (kind === "zone" && !list.some(([v]) => v === f.zone)) f.zone = list[0][0];
+      input.onchange = () => { if (!input.checkValidity()) return input.reportValidity(); put(f, name, input.value); if (name === "place") { delete f.zone; project_(); } };
+      return make("label", {}, label, input);
+    }));
+    f.rates ||= {};
+    $("ratelist").lastElementChild.replaceChildren(...RATES.map(([name, label]) => { const input = make("input", { type: "number", min: 0, step: "any", value: f.rates[name] ?? "" }); input.onchange = () => input.checkValidity() && put(f.rates, name, input.value); return make("label", {}, label, input); }));
+  }
+  const NUMBER = { move: "by", thick: "thick", slide: "by", width: "width", room: "size" }; // changes whose size can be typed again
+  async function effect(steps, options, text) {
+    const box = $("ask"), n = steps.length === 1 && NUMBER[steps[0].op];
+    box.hidden = false; box.className = "effect"; box.replaceChildren(make("p", { textContent: "Working out the effect..." })); $("side").scrollTop = 0;
+    let got; try { got = await ask("impact", { change: JSON.stringify(steps), about: about(), site: JSON.stringify(figures()) }); } catch (e) { box.hidden = true; ghost = trial = null; draw(); return say(e.message); }
+    if (!on) return;
+    ghost = null;
+    if (got.refused) { trial = null; draw(); return refuse(got.refused); }
+    trial = got.step; draw();
+    const close = () => { box.hidden = true; trial = null; draw(); }, same = (r) => r.was === r.now;
+    const rows = [], row = (what, was, next, more = "") => rows.push(make("tr", {}, make("th", { scope: "row", textContent: what }), make("td", { textContent: was }), make("td", { textContent: next }), make("td", { className: "note", textContent: more })));
+    const show_ = (v, u) => (v === null || v === undefined ? "" : u === "sq m" && feet() ? `${(v * 10.7639).toFixed(1)} sq ft` : `${v.toLocaleString("en-IN", { maximumFractionDigits: 3 })}${u === "%" ? "%" : u ? ` ${u}` : ""}`);
+    for (const r of got.rooms) row(r.name, r.was ? area(r.was.area) : "none", r.now ? area(r.now.area) : "gone", r.was && r.now ? [r.was.wide !== r.now.wide || r.was.deep !== r.now.deep ? `${size(r.now.wide)} x ${size(r.now.deep)}${unit()}` : "", r.was.glass !== r.now.glass ? `windows ${size(r.now.glass)}${unit()} wide` : "", r.was.doors !== r.now.doors ? `${r.now.doors} doors` : ""].filter(Boolean).join(", ") : "");
+    for (const r of got.areas) if (!same(r)) row(r.what, show_(r.was, r.unit), show_(r.now, r.unit));
+    for (const r of got.site) row(r.what, show_(r.was, r.unit), show_(r.now, r.unit), [r.limit !== null ? `limit ${show_(r.limit, r.unit)}${r.most && r.most !== r.limit ? `, up to ${show_(r.most, r.unit)} when paid for` : ""}` : "", r.clause].filter(Boolean).join(", "));
+    for (const r of got.openings) row(r.what, r.was, r.now);
+    for (const r of got.amounts) row(r.what, show_(r.was, r.unit), show_(r.now, r.unit));
+    if (got.cost.by !== null) row("Cost by your rates", "", `${got.cost.by > 0 ? "+" : ""}${got.cost.by.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`, got.cost.without.length ? `without ${got.cost.without.join(", ").toLowerCase()}` : "");
+    const part = (title, list) => (list.length ? [make("h4", { textContent: title }), make("ul", {}, ...list)] : []);
+    const issue = (f) => make("li", { className: f.level === "high" ? "stop" : "" }, act(f.text, () => f.at && show({ at: f.at })));
+    const buttons = make("div", { className: "row" }, act("Make the change", () => { box.hidden = true; trial = null; change(steps, { ...options, force: true, sure: true, text }); }, { className: got.ok ? "primary" : "" }), act("Leave it", close, { className: got.ok ? "" : "primary" }));
+    const again = n ? sized("Try another size", Math.abs(steps[0][n]), (v) => effect([{ ...steps[0], [n]: n === "by" ? v * (Math.sign(steps[0][n]) || 1) : v }], options)) : "";
+    const made = got.drawings.filter((d) => d.by === "made"), check = got.drawings.filter((d) => d.by === "check"), told = (d) => make("li", { textContent: `${d.name}: ${d.why}.` });
+    box.replaceChildren(make("p", { textContent: `${text || words(steps)}: the effect` }), ...part("This would be a mistake", got.problems.filter((p) => p.level === "stop").map((p) => make("li", { className: "stop" }, act(p.text, () => show(p))))),
+      rows.length ? make("table", {}, make("thead", {}, make("tr", {}, ...["", "Now", "After", ""].map((t) => make("th", { textContent: t })))), make("tbody", {}, ...rows)) : make("p", { className: "note", textContent: "No area, size or amount changes." }),
+      ...part("New things to put right", got.new.map(issue)), ...part("Put right by it", got.solved.map((f) => make("li", { textContent: f.text }))), ...part("Have to be looked at again by somebody", check.map(told)),
+      make("details", {}, make("summary", { textContent: `Drawings made anew (${made.length})` }), make("ul", {}, ...made.map(told))),
+      ...(got.missing.length ? [make("p", { className: "note", textContent: `Not worked out. ${got.missing.join(". ")}.` })] : []), again, buttons);
+    $("side").scrollTop = 0;
   }
 
   // ---- in and out --------------------------------------------------------
@@ -179,10 +229,10 @@ const Edit = (() => {
         if (!had) now.model = got.model;
         now.index = null; rooms = got.rooms; doubts = got.doubts;
       } finally { hint(""); }
-      checked = null; audited(); books();
+      checked = null; audited(); project_();
       stop(); on = true; tool = "select"; chosen = room = null; selected.clear(); focus = null;
       document.body.classList.add("editing"); $("tools").hidden = true; $("edittools").hidden = $("editor").hidden = false;
-      pick("select"); panel(); $("side").scrollTop = 0; draw(); canvas.focus({ preventScroll: true });
+      pick("select"); panel(); $("side").scrollTop = 0; fit(); canvas.focus({ preventScroll: true });
     });
   }
   function leave() {
@@ -203,6 +253,7 @@ const Edit = (() => {
   };
   function change(steps, options = {}) { // one step after the other, however fast they come
     const text = options.text || words(steps);
+    if ($("effects").checked && !options.sure && !steps.some((s) => s.op === "lock" || s.op === "confirm")) return effect(steps, options, text);
     queue = queue.then(async () => {
       if (!on) return;
       let got;
@@ -573,7 +624,8 @@ const Edit = (() => {
 
   // ---- buttons and keys --------------------------------------------------
   const undo = () => now.at !== 0 && go(now.steps[now.at].from), redo = () => now.steps[now.at].next && go(now.steps[now.at].next);
-  $("auditgo").onclick = audit; $("auditplace").onchange = () => { $("auditmore").hidden = !$("auditplace").value; };
+  $("auditgo").onclick = audit;
+  $("effects").checked = localStorage.getItem("effects") === "1"; $("effects").onchange = () => localStorage.setItem("effects", $("effects").checked ? "1" : "0");
   $("edit").onclick = enter; $("editdone").onclick = leave; $("editfit").onclick = () => fit(); $("editundo").onclick = undo; $("editredo").onclick = redo;
   $("saveproject").onclick = (e) => busy(e.target, saveProject);
   $("keepversion").onclick = () => { const name = $("versionname").value.trim(); if (!name) return $("versionname").focus(); now.versions[now.at] = name; $("versionname").value = ""; panel(); autosave(); };

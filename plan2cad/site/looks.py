@@ -245,8 +245,7 @@ def missing_sizes(s: Sheet) -> None:
                 room.shape.area > max(2, 0.9 * box)):
             continue
         whole += 1
-        if any(parse_room_size(i.text) for i in texts(s)
-               if room.shape.contains(Point(s.at(i.text_center())))):
+        if any(parse_room_size(i.text) for i in s.words_in(room.shape)):
             continue
         gone = [axis for axis, (low, high) in enumerate(((x0, x1), (y0, y1)))
                 if not told(axis, low, high, 0.3)]
@@ -399,6 +398,7 @@ class Rules:
     tall: float = 3.0
     glass: float = 1.2
     advice: bool = True
+    fixes: bool = True  # also find out how each could be put right, which takes longer
 
     def wish(self) -> comply.Wish:
         return comply.Wish(place=self.place, use=self.use, tall=self.tall, glass=self.glass,
@@ -416,7 +416,7 @@ def by_rules(s: Sheet, asked: Rules) -> None:
         s.passed.append(f"{kept} rules of {book} are kept")
     if not issues:
         return
-    better, _, mended, _ = comply.mend(s.plan, wish)
+    better, _, mended, _ = comply.mend(s.plan, wish) if asked.fixes else (s.plan, 0, [], 0)
     done = {(i.key, i.room): i.done for i in mended if i.done}
     new = _new_openings(s.plan, better) if s.model is not None else {}
     for i in issues:

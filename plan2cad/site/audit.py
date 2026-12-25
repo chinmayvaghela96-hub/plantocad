@@ -401,7 +401,7 @@ def _sums(s: Sheet) -> None:
 
 
 def _inside(s: Sheet, room: rooms.Room) -> list[Item]:
-    return [i for i in texts(s) if room.shape.contains(Point(s.at(i.text_center())))]
+    return s.words_in(room.shape)
 
 
 def _names(s: Sheet) -> None:
