@@ -3,6 +3,7 @@
 import io
 import json
 import re
+import time
 import zipfile
 
 import cv2
@@ -269,3 +270,67 @@ def test_the_whole_way():
     assert client.post("/api/edit/objections", data={**form, "asked": "[{}]"}).status_code == 422
     bad = json.dumps([{"text": "x", "asks": [{"topic": "stair", "need": "nan"}]}])
     assert client.post("/api/edit/objections", data={**form, "asked": bad}).status_code == 422
+
+
+@pytest.mark.parametrize("text, want", [
+    ("Door width is 0.8 m instead of 0.9 m required.", [("entry", 0.8, 0.9)]),
+    ("Stair width minimum 1 m and riser maximum 150 mm.",
+     [("stair", None, 1), ("stair", None, 0.15)]),
+    ("Width of door 3 ft 6 inches required.", [("entry", None, 1.0668)]),
+    ("Parapet height 3'-6\" is shown, 1.2 m required.", [("headroom", 1.0668, 1.2)]),
+    ("Kitchen area shown 5 sq m. Bedroom area required 9 sq m.",
+     [("room", 5, None), ("room", None, 9)]),
+    ("Front setback on 18 m road is 5.40 m. Keep minimum 6 m.", [("margin", 5.4, 6)]),
+    ("One lift only proposed. Two lifts are required.", [("lift", 1, 2)]),
+    ("Clear height below beam is given as 2.25 m whereas minimum clearance of 2.40 m is required.",
+     [("headroom", 2.25, 2.4)]),
+])
+def test_figures_that_are_easy_to_mix_up(text, want):
+    asks = [a for o in letter.of_text("1. " + text).objections for a in o.asks]
+    assert [(a.topic, *(v and round(v, 4) for v in (a.have, a.need))) for a in asks] == want
+
+
+def test_no_numbered_objection_is_taken_for_a_page_head():
+    got = letter.of_text("1. Door width required 1 m\n2. Door width required 2 m.\n"
+                         "3. Fix the door on page 2.\n4. Submit fire NOC\n(a) Add north arrow\n"
+                         "(b) Add scale")
+    assert [o.number for o in got.objections] == ["1", "2", "3", "4", "4(a)", "4(b)"]
+
+
+def test_a_row_of_a_word_table_stays_together():
+    ns = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
+
+    def cell(text):
+        return f"<w:tc><w:p><w:r><w:t>{text}</w:t></w:r></w:p></w:tc>"
+
+    def file(xml, head='<?xml version="1.0"?>'):
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, "w") as pack:
+            pack.writestr("word/document.xml", head + xml)
+        return out.getvalue()
+
+    rows = [("1. Submit NOC.", "", "Attach sale deed."), ("2. Pay fees.", "", "")]
+    table = "".join(f"<w:tr>{''.join(map(cell, r))}</w:tr>" for r in rows)
+    got = letter.read(file(f"<w:document {ns}><w:body><w:tbl>{table}</w:tbl></w:body>"
+                           "</w:document>"), "a.docx")
+    assert [[a.topic for a in o.asks] for o in got.objections] == [["noc", "owner"], ["fee"]]
+    with pytest.raises(DrawingError):
+        letter.read(file("<x/>", '<?xml version="1.0" encoding="no-such"?>'), "a.docx")
+
+
+def test_long_nonsense_does_not_stall_the_reader():
+    start = time.perf_counter()
+    letter.of_text("1. " + "rule " * 300 + "missing door width 1 m")
+    assert time.perf_counter() - start < 1
+
+
+def test_what_no_floor_plan_can_prove_is_never_called_kept():
+    asks = client.post("/api/edit/letter", data={"text": "1. Clear height of rooms must be 2.9 m.\n"
+                       "2. Provide telecom room.\n3. Maintain bed room door width 1.0 m.\n"
+                       "4. Maximum door width of bed room 1 is 0.8 m."}).json()["objections"]
+    about = json.dumps({"units": "mm", "type": "pdf", "proven": True})
+    token = opened()["token"]
+    got = [held(token, 0, [a], about) for a in asks]
+    assert got[0]["state"] == "open"
+    assert "front door" not in " ".join(got[2]["found"]).lower()
+    assert "the most" in got[3]["found"][0]

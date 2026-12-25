@@ -152,6 +152,11 @@ def _one(a: Asked, o: Objection, case: Case) -> Reply:
             _PLANS[a.topic](a, case, out)
     else:
         _PLOTS.get(a.topic, _no_copy)(a, case, out)
+    if len(out.found) > MOST_ROOMS:  # all were measured, and those that are wrong are told first
+        wrong = [f for f in out.found if any(f.startswith(f"{r}:") for r in out.rooms)]
+        rest = [f for f in out.found if f not in wrong] if out.state != WRONG else []
+        told = (wrong + rest)[:MOST_ROOMS]
+        out.found = [*told, f"and {len(out.found) - len(told)} more that were measured"]
     if out.rule == NO_COPY and case.book is None:
         out.rule = NO_RULES
     if a.floor and how == PLAN:
@@ -332,7 +337,7 @@ def _stair(a: Asked, case: Case, out: Reply) -> None:
         name = "The stair" if len(case.plan.stairs) == 1 else f"Stair {n + 1}"
         got = {"width": wide, "tread": low, "riser": case.site.tall / max(stair.risers, 1)}
         for w in want:
-            need = a.need if len(want) == 1 and a.need is not None else own[w]
+            need = a.need if len(want) == 1 and a.need else own[w]
             v = got[w]
             if not v or w == "riser" and v > 0.25:
                 out.todo.append(f"{name}: the {w} cannot be measured on this plan")
@@ -376,6 +381,7 @@ def _open(case: Case, room: Room) -> tuple[list[Opening], float, float]:
         for a, b, o in room.cuts(n)
         if behind.at(room, n, a, b) != "r"
     ]
+    sky = [o for n, o in enumerate(sky) if not any(o is s for s in sky[:n])]
     return (
         sky,
         sum(comply._glass(o, case.wish) for o in sky if o.kind == "window"),
@@ -383,8 +389,9 @@ def _open(case: Case, room: Room) -> tuple[list[Opening], float, float]:
     )
 
 
-def _glass_fix(case: Case, room: Room, want: float, vent: bool) -> tuple[str, list[dict]]:
-    """Wider or new windows until ``want`` square metres are reached."""
+def _glass_fix(case: Case, room: Room, want: float, vent: bool, have: float
+               ) -> tuple[str, list[dict]]:
+    """Wider or new windows until ``want`` square metres are reached; ``have`` are there."""
     new = copy.deepcopy(case.plan)
     spot = next(n for n, r in enumerate(case.plan.rooms) if r is room)
     mine = new.rooms[spot]
@@ -392,9 +399,9 @@ def _glass_fix(case: Case, room: Room, want: float, vent: bool) -> tuple[str, li
         got = comply._vent(new, mine, want)
         now = sum(comply._glass(o, case.wish) for o in mine.openings if o.kind == "window")
     else:
-        have = sum(comply._glass(o, case.wish) for o in room.openings)
+        old = sum(comply._glass(o, case.wish) for o in mine.openings)
         got = comply._more_light(new, mine, want - have, case.wish)
-        now = sum(comply._glass(o, case.wish) for o in mine.openings)
+        now = have + sum(comply._glass(o, case.wish) for o in mine.openings) - old
     if not got or now < want - 0.01:
         return "", []
     ops = [
@@ -427,7 +434,8 @@ def _light(a: Asked, case: Case, out: Reply) -> None:
     elif gujarat:
         _rule(
             out,
-            "Doors and windows of at least one seventh of the floor, to the open air",
+            "Doors, windows and ventilators together at least one seventh of the floor, with a "
+            "window to the open air. A fan or air conditioning may make up what is missing",
             clause,
             case,
             100 / 7 if a.unit == "%" else None,
@@ -451,9 +459,12 @@ def _light(a: Asked, case: Case, out: Reply) -> None:
             "windows can be measured against them"
         )
     bad = []
-    for room in _few(shown):
+    for room in shown:
         sky, glass, whole = _open(case, room)
-        have = glass if vent else whole
+        # The Gujarat rule counts every door and window of a room, all others only those to the
+        # open air, and so does an office that asks for a window of some size.
+        own = a.unit == "sq m" and a.need or not gujarat
+        have = glass if vent else sum(comply._glass(o, case.wish) for o in sky) if own else whole
         need = (
             a.need
             if a.unit == "sq m" and a.need
@@ -475,7 +486,9 @@ def _light(a: Asked, case: Case, out: Reply) -> None:
         if sky and have >= need - NEAR_AREA:
             continue
         bad.append(room)
-        text, ops = _glass_fix(case, room, need + 0.002, vent)
+        if len(bad) > MOST_ROOMS:
+            continue
+        text, ops = _glass_fix(case, room, need + 0.002, vent, have)
         why = case.try_ops(ops) if ops else "no outer wall has room for it"
         if ops and not why:
             out.fixes.append(Fix(f"{room.name}: {text}", ops=ops))
@@ -564,7 +577,7 @@ def _room(a: Asked, case: Case, out: Reply) -> None:
         out.todo.append("The room was not found on this plan. Choose it yourself")
         return _letter_only(a, out)
     bad, judged = [], 0
-    for room in _few(shown):
+    for room in shown:
         area, wide = room.shape.area, comply._wide(room.shape)
         nbc = comply._needs(case.plan, room)
         need = (
@@ -590,6 +603,8 @@ def _room(a: Asked, case: Case, out: Reply) -> None:
         if area >= need[0] - NEAR_AREA and wide >= need[1] - NEAR:
             continue
         bad.append(room)
+        if len(bad) > MOST_ROOMS:
+            continue
         fixes, why = _larger(case, room, *need)
         out.fixes += fixes
         if not fixes:
@@ -613,7 +628,7 @@ def _passage(a: Asked, case: Case, out: Reply) -> None:
         out.todo.append("No passage was found on this plan by its name. Measure it yourself")
         return _letter_only(a, out)
     bad = []
-    for room in _few(shown):
+    for room in shown:
         wide = comply._wide(room.shape)
         out.found.append(
             f"{room.name}: {figure(wide, 'm')} at its widest free part"
@@ -621,6 +636,8 @@ def _passage(a: Asked, case: Case, out: Reply) -> None:
         )
         if a.need and wide < a.need - NEAR:
             bad.append(room)
+            if len(bad) > MOST_ROOMS:
+                continue
             fixes, why = _larger(case, room, 0.0, a.need)
             out.fixes += fixes
             if not fixes:
@@ -637,7 +654,7 @@ def _passage(a: Asked, case: Case, out: Reply) -> None:
 
 def _entry(a: Asked, case: Case, out: Reply) -> None:
     words = a.words.lower()
-    main = re.search(r"main|entrance|front|entry|flat door", words)
+    main = re.search(r"\b(?:main|entrance|front|entry|flat) ", words + " ")
     doors: list[tuple[str, Opening]] = []
     if main:
         found = comply.entrance(case.plan)
@@ -666,11 +683,13 @@ def _entry(a: Asked, case: Case, out: Reply) -> None:
         out.found += [f"{n}: {figure(o.width, 'm')}" for n, o in doors[:MOST_ROOMS]]
         return _letter_only(a, out)
     bad = []
+    most = a.most and a.need is not None
     for name, o in doors:
-        ok = o.width >= need - NEAR
+        ok = o.width <= need + NEAR if most else o.width >= need - NEAR
         if ok and len(doors) > 4:
             continue
-        out.found.append(f"{name}: {figure(o.width, 'm')}, {figure(need, 'm')} is needed")
+        out.found.append(f"{name}: {figure(o.width, 'm')}, {figure(need, 'm')} is "
+                         f"{'the most' if most else 'needed'}")
         if ok:
             continue
         bad.append(o)
@@ -678,13 +697,15 @@ def _entry(a: Asked, case: Case, out: Reply) -> None:
         ops = [{"op": "width", "id": e.id, "width": round(need, 4)}] if e else []
         why = case.try_ops(ops) if ops else "the editor does not know this door"
         if why:
-            out.todo.append(f"{name}: it cannot simply be made wider ({why.rstrip('.')})")
+            out.todo.append(f"{name}: it cannot simply be made {'narrower' if most else 'wider'} "
+                            f"({why.rstrip('.')})")
         else:
             out.fixes.append(
                 Fix(f"{name}: {figure(need, 'm')} wide, now {figure(o.width, 'm')}", ops=ops)
             )
     if not out.found:
-        out.found.append(f"All {len(doors)} doors are at least {figure(need, 'm')} wide")
+        out.found.append(f"All {len(doors)} doors are at {'most' if most else 'least'} "
+                         f"{figure(need, 'm')} wide")
     out.state = WRONG if bad else KEPT
     out.todo.append("Measured is the opening in the wall. The frame makes the free width smaller")
     _show(out, case, [o.shape.buffer(0.3) for o in bad or [d for _, d in doors[:1]]])
@@ -975,7 +996,8 @@ def _headroom(a: Asked, case: Case, out: Reply) -> None:
         _rule(out, "Floors at least 2.90 m from floor to floor", "clause 13.1.7", case, 2.9, a)
         need = a.need or 2.9
         out.found.append(f"The project is set to {case.site.tall:.2f} m from floor to floor")
-        out.state = KEPT if case.site.tall >= need - 1e-6 else WRONG
+        # The clear height is less than this by the slab, which no plan shows.
+        out.state = OPEN if case.site.tall >= need - 1e-6 else WRONG
         out.todo.append(
             "Heights are not on a floor plan. Check the section, and whether the letter "
             "means the clear height under the slab"
@@ -992,8 +1014,9 @@ def _headroom(a: Asked, case: Case, out: Reply) -> None:
 
 def _telecom(a: Asked, case: Case, out: Reply) -> None:
     site = case.site
-    got = None
+    got, known = None, False
     if case.book and case.plan is not None and case.plan.rooms:
+        known = True
         built = permit.built(case.plan) * site.floors + site.others
         got = rules.telecom(case.book, site.use, built, case.wish.height)
     if got:
@@ -1001,7 +1024,7 @@ def _telecom(a: Asked, case: Case, out: Reply) -> None:
     else:
         out.rule = (
             "By the rule kept here this building needs no telecom room"
-            if case.book and case.book.kind == "gujarat"
+            if known and case.book.kind == "gujarat"
             else NO_COPY
         )
     _letter_only(a, out)

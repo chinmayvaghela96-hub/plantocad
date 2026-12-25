@@ -58,6 +58,8 @@ def _objections(text: str) -> list[letter.Objection]:
                               for k in ("need", "have"))
                 if not all(v is None or math.isfinite(v) and 0 <= v < 1e7 for v in (need, have)):
                     raise ValueError("number")
+                if len(asks) >= 60:
+                    raise ValueError("too many")
                 asks.append(letter.Asked(
                     a["topic"], str(a.get("words") or o["text"])[:4000], need, have,
                     unit, a.get("most") is True,
@@ -65,9 +67,9 @@ def _objections(text: str) -> list[letter.Objection]:
                     str(a.get("floor") or "")[:30], str(a.get("axis") or "")[:10]))
             clauses = [str(c)[:80] for c in o.get("clauses") or []][:12]
             out.append(letter.Objection(str(o.get("number") or "")[:12], str(o["text"])[:8000],
-                                        asks[:8], clauses, o.get("doubtful") is True))
+                                        asks, clauses, o.get("doubtful") is True))
         return out
-    except (ValueError, KeyError, TypeError, AttributeError) as exc:
+    except (ValueError, KeyError, TypeError, AttributeError, OverflowError) as exc:
         raise HTTPException(422, "The objections are not valid.") from exc
 
 

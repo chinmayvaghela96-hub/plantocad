@@ -199,9 +199,9 @@ def check(plan: Plan, wish: Wish) -> tuple[list[Issue], int, list[list]]:
          "the least", "CGDCR 13.1.7" if local else "NBC 2016 Part 3, 12.2", True)
     for room in plan.rooms:
         area, wide = room.shape.area, _wide(room.shape)
-        glass = sum(_glass(o, wish) for o in room.openings)
         sky = [(n, a, b, o) for n in range(len(room.sides)) for a, b, o in room.cuts(n)
                if behind.at(room, n, a, b) != "r"]
+        glass = _light_of(room, wish, [q[3] for q in sky], local)
         need = _needs(plan, room) if homes and wish.advice else None
         wanted = 0.0
         name = {"room": room.name, "at": room.shape}
@@ -318,6 +318,12 @@ def _window(plan: Plan, room: Room, side: int, a: float, b: float, thick: float)
 
 def _round_up(v: float) -> float:
     return math.ceil(v / STEP - 1e-6) * STEP
+
+
+def _light_of(room: Room, wish: Wish, sky: list[Opening], local: bool) -> float:
+    """The openings that count for light and air. In Gujarat (CGDCR 13.4.1) these are all doors and
+    windows of a room, elsewhere only those to the open air."""
+    return sum(_glass(o, wish) for o in room.openings if local or any(o is s for s in sky))
 
 
 def _more_light(plan: Plan, room: Room, missing: float, wish: Wish) -> tuple[str, Polygon] | None:
@@ -643,9 +649,11 @@ def mend(plan: Plan, wish: Wish) -> tuple[Plan, Wish, list[Issue], list[tuple[st
                 missing = 1.2 - sum(_glass(o, wish) for o in room.openings if o.kind == "window")
             else:
                 share = 7 if rules.PLACES[wish.place].kind == "gujarat" else 10
-                missing = max(room.shape.area / share - sum(
-                    _glass(o, wish) for o in room.openings), 0.9 * wish.glass
-                    if i.key == "window" else 0)
+                behind = Behind(new)
+                sky = [o for n in range(len(room.sides)) for a, b, o in room.cuts(n)
+                       if behind.at(room, n, a, b) != "r"]
+                missing = max(room.shape.area / share - _light_of(room, wish, sky, share == 7),
+                              0.9 * wish.glass if i.key == "window" else 0)
             got = _more_light(new, room, missing, wish)
             if got:
                 done(first, *got)

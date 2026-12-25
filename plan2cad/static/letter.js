@@ -3,7 +3,7 @@
 // changes; this page keeps the letter, what the user corrected in it, and the answers.
 function Letter({ ask, about, figures, effect, say_, zoom, made, state, act, make, feet, autosave, get }) {
   const el = (id) => document.getElementById(id);
-  let topics = null, replies = null, old = true, running = false, timer = 0;
+  let topics = null, replies = null, old = true, running = false, again = false, reading = 0, timer = 0;
   const now = () => get()?.letter;
   const marks = { "": "No answer yet", changed: "Drawing corrected", explained: "Explain", attached: "Attach a paper" };
   const badge = { wrong: "Has to change", kept: "The plan has it", told: "From the letter only", open: "Look at it", paper: "Paper needed" };
@@ -17,6 +17,7 @@ function Letter({ ask, about, figures, effect, say_, zoom, made, state, act, mak
   const note = (text, bad) => { el("letternote").textContent = text; el("letternote").className = bad ? "bad" : "note"; };
 
   async function open(file, text) {
+    const turn = ++reading, p = get(); if (!p) return; // another plan or another letter may come in between
     note("Reading the letter...");
     try {
       await know();
@@ -24,22 +25,23 @@ function Letter({ ask, about, figures, effect, say_, zoom, made, state, act, mak
       let res; try { res = await fetch("/api/edit/letter", { method: "POST", body: form }); } catch { throw new Error("Could not reach the server. Check that it is running."); }
       const got = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(typeof got.detail === "string" ? got.detail : "This letter could not be read.");
-      const p = get(); if (!p) return;
+      if (turn !== reading || get() !== p) return;
       p.letter = { ...got, answers: got.objections.map(() => ({ mark: "", words: "", first: null })), head: p.letter?.head || {} };
       replies = null; old = true; list(); autosave(); await hold();
-    } catch (e) { note(e.message, true); }
+    } catch (e) { if (turn === reading) note(e.message, true); }
   }
 
   async function hold() { // every objection against the plan as it is now
-    const mine = now(); if (!mine || running) return;
-    running = true; note("Measuring the plan...");
+    const mine = now(); if (!mine) return;
+    if (running) { again = true; return; } // measured anew as soon as this one is back
+    running = true; again = false; note("Measuring the plan...");
     try {
-      const at = state(), got = await ask("objections", { about: about(), site: JSON.stringify(figures()), asked: JSON.stringify(mine.objections) });
-      if (now() !== mine) return;
+      const at = state(), sent = JSON.stringify(mine.objections), got = await ask("objections", { about: about(), site: JSON.stringify(figures()), asked: sent });
+      if (now() !== mine || sent !== JSON.stringify(mine.objections)) { again = true; return; }
       replies = got.replies; old = state() !== at;
       mine.answers.forEach((a, n) => { a.first ||= replies[n].flatMap((r) => r.found); });
       note([...mine.notes, figures().place ? "" : "Choose the building rules under Your project, so that the letter can be compared with them."].filter(Boolean).join(" "));
-    } catch (e) { note(e.message, true); } finally { running = false; }
+    } catch (e) { note(e.message, true); } finally { running = false; if (again) setTimeout(hold); }
     list();
     if (old) changed();
   }
@@ -49,9 +51,9 @@ function Letter({ ask, about, figures, effect, say_, zoom, made, state, act, mak
   }
 
   function read(o, n) { // what was understood, to be put right by hand
-    const again = () => { replies = null; now().answers[n].first = null; autosave(); hold(); };
+    const anew = () => { replies = null; now().answers[n].first = null; autosave(); hold(); };
     const rows = (o.asks.length ? o.asks : [{ topic: "none", need: null, have: null, unit: "", most: false, rooms: [], words: "" }]).map((a, k) => {
-      const put = (name, v) => { if (!o.asks[k]) o.asks[k] = a; a[name] = v; if (name === "topic" && v === "none") o.asks.splice(k, 1); again(); };
+      const put = (name, v) => { if (!o.asks[k]) o.asks[k] = a; a[name] = v; if (name === "topic" && v === "none") o.asks.splice(k, 1); anew(); };
       const num = (name, label) => make("label", {}, label, make("input", { type: "number", min: 0, step: "any", value: a[name] ?? "", onchange: (e) => e.target.checkValidity() && put(name, e.target.value === "" ? null : +e.target.value) }));
       return make("div", { className: "asked" },
         make("label", { className: "wide" }, "About", make("select", { onchange: (e) => put("topic", e.target.value) }, new Option("Choose", "none", false, a.topic === "none"), ...topics.topics.map(([key, title]) => new Option(title, key, false, key === a.topic)))),
@@ -109,7 +111,7 @@ function Letter({ ask, about, figures, effect, say_, zoom, made, state, act, mak
 
   el("letterfile").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) open(f); };
   el("letterread").onclick = () => { const t = el("lettertext").value.trim(); if (!t) return el("lettertext").focus(); open(null, t); };
-  el("letterdrop").onclick = () => { if (!confirm("Remove this letter and its answers? Changes of the plan stay.")) return; delete get().letter; replies = null; autosave(); list(); };
+  el("letterdrop").onclick = () => { if (!confirm("Remove this letter and its answers? Changes of the plan stay.")) return; reading += 1; delete get().letter; replies = null; autosave(); list(); };
   for (const i of el("letterhead").querySelectorAll("[data-head]")) i.onchange = () => { now().head[i.dataset.head] = i.value.trim(); autosave(); };
   for (const b of el("letterout").querySelectorAll("[data-kind]")) b.onclick = () => report(b, b.dataset.kind);
   return { changed, enter() { replies = null; list(); if (now()) hold(); } };

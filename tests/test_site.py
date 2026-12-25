@@ -293,12 +293,12 @@ def test_land_from_a_drawing(tmp_path):
 def test_detail_sheets_of_a_flat():
     plan = rooms.read(to_pdf(flat())[0], "flat.pdf")
     made = details.make(plan, details.Wish())
-    assert [d.name for d in made] == ["Toilet 1", "Toilet 2", "Kitchen", "Stair",
+    assert [d.name for d in made] == ["Toilet 2", "Toilet 1", "Kitchen", "Stair",
                                       "Electrical layout"]
     assert all(c["ok"] is not False for d in made for c in d.checks)
     stair = dict(made[3].tables[0]["rows"])
     assert (stair["Risers"], stair["Riser, mm"], stair["Tread, mm"]) == (18, 166.7, 270)
-    toilet = next(r for r in plan.rooms if r.name == "Toilet 2")
+    toilet = next(r for r in plan.rooms if r.name == "Toilet 1")
     assert abs(toilet.shape.area - 3.0) < 0.01  # 1.5 x 2.0 m
 
 
@@ -385,7 +385,7 @@ def sound(old, new) -> None:
 def test_a_good_flat_only_needs_a_fan():
     plan = rooms.read(to_pdf(flat())[0], "flat.pdf")
     issues, kept, _ = comply.check(plan, comply.Wish())
-    assert [(i.key, i.room) for i in issues] == [("vent", "Toilet 2")] and kept > 15
+    assert [(i.key, i.room) for i in issues] == [("vent", "Toilet 1")] and kept > 15
 
 
 def test_a_wrong_flat_is_found_and_corrected():
@@ -398,7 +398,7 @@ def test_a_wrong_flat_is_found_and_corrected():
     new, _, issues, marks = comply.mend(plan, comply.Wish())
     assert plan.filled.wkb == before  # the plan itself stays as it was
     assert all(i.done for i in issues) and len(marks) == 6
-    assert {(i.key, i.room) for i in comply.check(new, comply.Wish())[0]} == {("vent", "Toilet 2")}
+    assert {(i.key, i.room) for i in comply.check(new, comply.Wish())[0]} == {("vent", "Toilet 1")}
     sound(plan, new)
     room = {r.name: r.shape for r in new.rooms}
     assert abs(room["Kitchen"].area - 1.8 * 3.6) < 0.02  # was 1.65 x 3.60, wall moved by 0.15

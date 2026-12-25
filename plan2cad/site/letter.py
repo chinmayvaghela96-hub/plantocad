@@ -8,6 +8,7 @@ scanned), as offices in Gujarat write both.
 import io
 import re
 import zipfile
+import zlib
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from xml.etree import ElementTree
@@ -280,7 +281,7 @@ TOPICS: dict[str, tuple[str, str, str]] = {
         "No objection certificate",
         PAPER,
         r"clearance of (?:the )?(?:\w+ )?officer|no[ -]objection|clearance letter|"
-        r"no objection from|clearance certificate|clearance (?:from|of) (?:the )?\w+|n\.?"
+        r"no objection from|clearance certificate|clearance (?:from|of) (?:the )?(?!\d)\w+|n\.?"
         r" ?o\.? ?c\b\.?|no[ -]objection certificate|airport|aviation|environment\w* (?:clear"
         r"\w*|impact)|pollution|heritage|archaeolog\w*|railway|defen[cs]e|society permission|"
         r"consent (?:letter|of)|એન\.? ?ઓ\.? ?સી\.?|ના ?વાંધા",
@@ -534,12 +535,23 @@ def _word(content: bytes) -> list[str]:
         if b"<!DOCTYPE" in data[:2000] or b"<!ENTITY" in data:
             raise ValueError("not plain")
         root = ElementTree.fromstring(data)
-    except (KeyError, ValueError, zipfile.BadZipFile, ElementTree.ParseError) as exc:
+    except (
+        KeyError,
+        ValueError,
+        LookupError,
+        NotImplementedError,
+        RuntimeError,
+        EOFError,
+        zlib.error,
+        zipfile.BadZipFile,
+        ElementTree.ParseError,
+    ) as exc:
         raise DrawingError(
             "This file is no Word document. Use a PDF, a photo, Word or text."
         ) from exc
-    out, count = [], {}
-    for p in root.iter(tag + "p"):
+    count: dict[str, int] = {}
+
+    def said(p) -> str:
         text = "".join(
             t.text or ""
             if t.tag == tag + "t"
@@ -557,7 +569,24 @@ def _word(content: bytes) -> list[str]:
                 text = f"{count[key]}. {text}"
             else:
                 text = f"- {text}"
-        out.append(text)
+        return text
+
+    out = []
+
+    def go(node) -> None:
+        for part in node:
+            if part.tag == tag + "p":
+                out.append(said(part))
+            elif part.tag == tag + "tr":
+                cells = [[said(p) for p in c.iter(tag + "p")] for c in part.iter(tag + "tc")]
+                cells = [[t for t in c if t.strip()] for c in cells]
+                full = [c for c in cells if c]
+                # A table with one column is a frame round the letter, any other a list in rows.
+                out.extend(full[0] if len(full) == 1 else [" | ".join(" ".join(c) for c in full)])
+            else:
+                go(part)
+
+    go(root)
     return out
 
 
@@ -687,6 +716,11 @@ def _title(n: int, every: list[Objection]) -> bool:
         and (
             o.text.rstrip().endswith((":", ":-", "-"))
             or len(o.text) < 90
+            and not (
+                re.match(rf"(?:please |kindly )?{_VERB}\b", o.text, re.I)
+                and _topics(o.text)
+                and not re.search(r"follow|below|under|details|documents|papers", o.text, re.I)
+            )
             and (
                 not o.text.rstrip().endswith(".")
                 or bool(re.search(r"follow|below|under", o.text, re.I))
@@ -695,14 +729,19 @@ def _title(n: int, every: list[Objection]) -> bool:
     )
 
 
+def _numbered(text: str) -> bool:
+    return bool(re.match(rf"(?:{_LEAD})?[(\[]?\d{{1,2}}\s*[.:)\]]+\s*(?=[^\s\d])", text, re.I))
+
+
 def _without_pages(rows: list[tuple[str, float]]) -> list[tuple[str, float]]:
     """Leaves out page numbers, ruled lines and the head of the office on every new page."""
     bare = [re.sub(r"[\W\d]+", "", t.split(" | ")[0]).lower() for t, _ in rows]
-    first = next((b for b in bare if len(b) > 8), "")
+    first = next((b for b, (t, _) in zip(bare, rows) if len(b) > 8 and not _numbered(t)), "")
     seen, out = False, []
     for (text, sure), b in zip(rows, bare):
-        again = first and b.startswith(first)
-        if _RULE.match(text) or _PAGE.search(text) and len(text) < 120 or again and seen:
+        again = first and b.startswith(first) and not _numbered(text)
+        page = _PAGE.search(text) and len(text) < 120 and not _numbered(text)
+        if _RULE.match(text) or page and not _topics(_PAGE.sub("", text)) or again and seen:
             continue
         seen |= bool(again)
         out.append((text, sure))
@@ -847,10 +886,15 @@ _UNIT = (
 _FIGURE = re.compile(
     rf"(?<![\w./])(\d{{1,3}}(?:,\d{{2,3}})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*({_UNIT})?", re.I
 )
+_FEET = re.compile(
+    r"(?<![\w./])(\d{1,3}(?:\.\d+)?)\s*(?:(?:ft\.?|feet|foot|['\u2019\u2032])[\s-]*(\d{1,2}(?:\.\d+)?)"
+    r"\s*(?:inch(?:es)?\b|in\b\.?|[\"\u201d\u2033]|''|'(?!\w))|['\u2019\u2032](?![\w'\u2019]))",
+    re.I,
+)
 _CLAUSE = re.compile(
     r"(?:(?:c?gdcr|d\.?c\.?r\.?|nbc|udcpr|regulations?|reg\.?|clauses?|cl\.?|tables?|rules?|sections?|"
-    r"sec\.?|bye-?laws?|para|નિયમ|કલમ|કોષ્ટક)[ -]*(?:nos?\.? ?|2017|2016|part[ -]?[ivx\d]+"
-    r"|of|:|,|\()*\s*)+"
+    r"sec\.?|bye-?laws?|para|નિયમ|કલમ|કોષ્ટક)(?:[\s:,(-]|nos?\b\.?|201[67]\b|part[ -]?[ivx\d]+\b"
+    r"|of\b)*)+"
     r"(\d{1,2}(?!\d)(?:\.\d{1,3}){0,4}(?:[ -]?[a-z]\b)?(?:\([a-z0-9]{1,4}\))*|[ivx]{1,4}\b)",
     re.I,
 )
@@ -884,7 +928,8 @@ _MOST = re.compile(
 )
 _LEAST = re.compile(r"\b(?:not (?:be )?less than|minimum|min|at ?least)\b|ઓછામાં ઓછ", re.I)
 _AFTER = re.compile(  # what a word right behind a figure makes of it
-    r"[ ,(|]*(?:clear |wide |deep |high |long |each |in all |(?:nos?|cars?|numbers?)\.? |square )*"
+    r"[ ,(|]*(?:clear |wide |deep |high |long |each |in all |(?:nos?|cars?"
+    r"|numbers?)\.? |square |lifts? |trees? |bays? )*"
     r"(?:is |are |was |were |being )?(?:(?P<need>required|reqd|needed|necessary|permissibl"
     r"e|permitted|"
     r"admissible|allowed|minimum|maximum|min|max|or more|(?:shall|should|must|has|have) (?:to )?be "
@@ -901,7 +946,8 @@ _BEHIND = re.compile(  # Gujarati puts the word at the end
 )
 _GIVEN = re.compile(  # a condition, not a figure of the objection
     r"\b(?:for|on|upon|with|in case of|considering|having|facing|of) (?:a |an |the )?(?:\w+ ){0,2}?"
-    r"(?:buildings?|roads?|plots?|heights?|floors?|structures?|flats?)\b(?: \w+){0,4}?[ ]"
+    r"(?:buildings?|roads?|plots?|heights?|floors?|structures?|flats?)\b(?: (?!(?:is"
+    r"|are|was|were|shown|given|kept)\b)\w+){0,4}?[ ]"
     r"\d[\d.,]*\s*(?:m|mt|mtr|mtrs|metres?|meters?|sq\.? ?m\w*|ft|feet)\b\.?(?: (?:wide|hi"
     r"gh|height|"
     r"road|plot|in height|in width))?(?= the| \w+ (?:margin|width|height|parking)|,| and| margin|"
@@ -983,7 +1029,14 @@ def _figures(text: str) -> list[dict]:
         plain,
         flags=re.I,
     )
+    # The 2 of "bed room 2" is its name.
+    plain = _ROOM.sub(lambda m: re.sub(r"\d", "§", m[0]), plain)
     out, scale = [], {}
+    for m in _FEET.finditer(plain):  # 3 ft 6 in, 10'-6"
+        value = float(m[1]) * 0.3048 + float(m[2] or 0) * 0.0254
+        out.append({"value": value, "unit": "m", "from": m.start(), "to": m.end()})
+        scale[m.start()] = 0.3048
+    plain = _FEET.sub(lambda m: "§" * len(m[0]), plain)
     for m in _FIGURE.finditer(plain):
         value, unit = float(m[1].replace(",", "")), (m[2] or "").lower().replace(" ", "")
         unit = unit.replace(".", "")
@@ -1012,7 +1065,9 @@ def _figures(text: str) -> list[dict]:
         else:
             unit = ""
         scale[m.start()] = value / (float(m[1].replace(",", "")) or 1.0)
-        out.append({"value": value, "unit": unit, "from": m.start(), "to": m.end()})
+        if value < 1e7 and (value or not unit):
+            out.append({"value": value, "unit": unit, "from": m.start(), "to": m.end()})
+    out.sort(key=lambda f: f["from"])
     for a, b in zip(out, out[1:]):  # "from 1.10 to 1.50 m"
         if not a["unit"] and re.fullmatch(r"\s*to\s*", plain[a["to"] : b["from"]]):
             a["value"] *= scale.get(b["from"], 1.0)
@@ -1061,6 +1116,8 @@ def _roles(text: str, found: list[dict]) -> None:
             if (
                 before == "have"
                 and not after
+                or after
+                and after["need"]
                 or re.search(
                     r"\b(?:required|permissible|permitted|minimum|maximum|allowed)\b", lead, re.I
                 )
@@ -1131,7 +1188,15 @@ def _parts(text: str) -> list[str]:
             left, right = part[start : m.start()], part[m.end() :]
             new = _JOIN.split(right)[0]
             a, b = _main(left), _main(new)
-            if not b or a == b or not a and not _figures(left):
+            one, two = _measures(left), _measures(new)
+            apart = a == b and one and two and not one & two and _figures(left) and _figures(new)
+            if not b and two and not one & two and a and _figures(left) and _figures(new):
+                apart = True  # "stair width 1 m and riser 150 mm"
+            if not apart and (not b or a == b or not a and not _figures(left)):
+                continue
+            if apart:
+                out.append(left)
+                start = m.end()
                 continue
             sheets = bool(a) and {TOPICS[a][1], TOPICS[b][1]} <= {PAPER, SHEET}
             both = re.compile(
@@ -1162,8 +1227,34 @@ def _main(text: str) -> str:
     return min(topics, key=lambda k: (_weight(k, topics[k], figures, text), topics[k][0][0]))
 
 
+_MEASURES = {
+    "riser": r"risers?",
+    "tread": r"treads?|going",
+    "width": r"width|wide\w*|narrow\w*",
+    "area": r"area",
+    "height": r"height|high",
+    "length": r"length|depth|deep",
+}
+
+
+def _measures(text: str) -> set[str]:
+    return {k for k, p in _MEASURES.items() if re.search(rf"\b(?:{p})\b", text, re.I)}
+
+
 def _fill(a: Asked, new: Asked) -> bool:
     """Takes over what was missing. False when it says something else about the same subject."""
+    if (new.need is not None or new.have is not None) and (a.need, a.have) != (None, None):
+        one, two = _measures(a.words), _measures(new.words)
+        if one and two and not one & two:
+            return False
+        rooms = [{r.lower().rstrip("s") for r in x.rooms} for x in (a, new)]
+        if all(rooms) and not rooms[0] & rooms[1]:
+            return False
+        if any(
+            getattr(a, k) and getattr(new, k) and getattr(a, k) != getattr(new, k)
+            for k in ("side", "floor", "axis")
+        ):
+            return False
     if (
         (new.need is not None or new.have is not None)
         and (a.need, a.have) != (None, None)
@@ -1175,15 +1266,6 @@ def _fill(a: Asked, new: Asked) -> bool:
     elif new.guess and a.need is not None and a.have is None and not a.guess:
         new.have, new.need, new.guess = new.need, None, False
     if any(getattr(a, k) is not None and getattr(new, k) is not None for k in ("need", "have")):
-        return False
-    if (
-        a.rooms
-        and new.rooms
-        and a.rooms != new.rooms
-        and (a.need, a.have) != (None, None)
-        and new.need is not None
-        and new.have is not None
-    ):
         return False
     if new.need is not None:
         a.need, a.most, a.guess = new.need, new.most, new.guess
@@ -1209,7 +1291,8 @@ def understand(o: Objection) -> Objection:
     asks: list[Asked] = []
     # The first cell of a row in a table names the subject for the remark beside it.
     title = text.split(" | ")[0] if " | " in text else ""
-    row = _main(title) if title and not _figures(title) else ""
+    whole = re.match(rf"{_VERB}\b", title, re.I) and title.rstrip().endswith(".")
+    row = _main(title) if title and not whole and not _figures(title) else ""
     for part in _parts(text):
         clear = _GIVEN.sub(lambda m: " " * len(m[0]), part)
         if len(re.sub(r"\W", "", clear)) < 4 and asks:
@@ -1256,6 +1339,8 @@ def understand(o: Objection) -> Objection:
 
 def _echo(last: Asked, topic: str, text: str) -> bool:
     """A sentence that only goes on about the subject before it, though with another word in it."""
+    if last.topic == "entry" and topic == "light":
+        return not re.search(r"window|ventilat", text, re.I)
     if last.topic == "vent":
         return topic in ("light", "room")
     if topic == "colour" and re.search(r"legible|readable", text, re.I):
