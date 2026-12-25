@@ -1,7 +1,7 @@
 """Traffic simulation of one junction option with SUMO (Eclipse, EPL-2.0), run as a program.
 
-Results compare options for the entered traffic. They do not predict real delays, because the
-driving behaviour is a general setting for mixed Indian traffic and not measured on site.
+Results compare options for the entered traffic. The driving behaviour is a general setting for
+mixed Indian traffic, unless ``fit.py`` has set it from what a video of the junction shows.
 """
 
 import math
@@ -18,17 +18,30 @@ from itertools import combinations
 from pathlib import Path
 
 from ..model import DrawingError
-from .design import EXTRA_LENGTH, RING_WIDTH, TAPER, Layout, lane_turns, movements
+from . import access
+from .design import (
+    ALL_RED,
+    EXTRA_LENGTH,
+    RING_WIDTH,
+    TAPER,
+    YELLOW,
+    Layout,
+    lane_turns,
+    movements,
+)
 
 WARMUP = 240  # seconds to fill the roads before anything is counted
 COUNTED = 900
 CLEAR = 420  # time for the last counted vehicles to leave
-YELLOW, ALL_RED = 3, 2
 MIN_GREEN = 15
 FAR = 40.0  # metres of straight road added beyond the drawing
 SPEED = 13.9  # 50 km/h
 FILM = 120  # seconds recorded for the moving picture
 LOOK = 5  # seconds between looks at the queues
+RUSH = 10  # seconds in one look at how fast a road empties
+# How drivers behave: ``gap`` stretches the time they keep to the one in front, and ``speed`` is
+# what they drive on a free road, in metres a second.
+USUAL = {"gap": 1.0, "speed": SPEED}
 
 KINDS = ("two_wheeler", "auto", "car", "bus", "truck")
 # Space each takes compared with a car, for signal timing only.
@@ -37,16 +50,17 @@ SIZE = {"two_wheeler": (1.9, 0.7), "auto": (2.7, 1.35), "car": (4.0, 1.7), "bus"
         "truck": (7.5, 2.4)}
 # Following gaps (tau) are set so that a 7 m approach full of mixed traffic passes about 740 PCU an
 # hour of green per metre of width, close to the 720 published for Indian signals (1140 - 60 w).
+TAU = {"two_wheeler": 1.0, "auto": 1.25, "car": 1.4, "bus": 1.7, "truck": 1.7}
 _TYPES = {
-    "two_wheeler": 'vClass="motorcycle" accel="2.0" decel="4.5" tau="1.0" minGap="0.8" '
+    "two_wheeler": 'vClass="motorcycle" accel="2.0" decel="4.5" minGap="0.8" '
                    'minGapLat="0.25" latAlignment="arbitrary" maxSpeedLat="1.5"',
-    "auto": 'vClass="passenger" accel="1.4" decel="4.0" tau="1.25" minGap="1.0" '
+    "auto": 'vClass="passenger" accel="1.4" decel="4.0" minGap="1.0" '
             'minGapLat="0.3" latAlignment="arbitrary" maxSpeed="12.5"',
-    "car": 'vClass="passenger" accel="2.0" decel="4.5" tau="1.4" minGap="1.5" '
+    "car": 'vClass="passenger" accel="2.0" decel="4.5" minGap="1.5" '
            'minGapLat="0.4" latAlignment="center"',
-    "bus": 'vClass="bus" accel="1.0" decel="3.5" tau="1.7" minGap="2.0" minGapLat="0.5" '
+    "bus": 'vClass="bus" accel="1.0" decel="3.5" minGap="2.0" minGapLat="0.5" '
            'latAlignment="center" maxSpeed="12.5"',
-    "truck": 'vClass="truck" accel="1.0" decel="3.5" tau="1.7" minGap="2.0" minGapLat="0.5" '
+    "truck": 'vClass="truck" accel="1.0" decel="3.5" minGap="2.0" minGapLat="0.5" '
              'latAlignment="center" maxSpeed="12.5"',
 }
 
@@ -58,10 +72,12 @@ class Program:
     groups: list[list[tuple[int, str]]]  # (arm, movement) with green at the same time
     greens: list[float]
     load: float = 0.0  # share of the time that is needed as green; 1 is full
+    walk: float = 0.0  # seconds in every cycle in which all traffic stands and people walk
 
     @property
     def cycle(self) -> float:
-        return sum(self.greens) + len(self.greens) * (YELLOW + ALL_RED)
+        return (sum(self.greens) + len(self.greens) * (YELLOW + ALL_RED)
+                + (self.walk + ALL_RED if self.walk else 0))
 
 
 def tool(name: str) -> str:
@@ -112,14 +128,15 @@ def program(plan: Layout, counts: list[dict], option: dict) -> Program:
                     groups.append(group)
     groups = [list(dict.fromkeys(g)) for g in groups]
 
+    walk = float(option.get("walk") or 0)
     typed = option.get("greens")
     if typed and len(typed) == len(groups):
-        return Program(groups, [max(5.0, float(g)) for g in typed])
-    lost = len(groups) * (YELLOW + ALL_RED)
+        return Program(groups, [max(5.0, float(g)) for g in typed], walk=walk)
+    lost = len(groups) * (YELLOW + ALL_RED) + (walk + ALL_RED if walk else 0)
     if option.get("timing", "equal") == "equal":
         cycle = float(option.get("cycle", 120))
         green = max(MIN_GREEN, (cycle - lost) / len(groups))
-        return Program(groups, [round(green, 1)] * len(groups))
+        return Program(groups, [round(green, 1)] * len(groups), walk=walk)
 
     # Webster: the busiest lane of each group decides its share of the cycle.
     needs = []
@@ -145,7 +162,7 @@ def program(plan: Layout, counts: list[dict], option: dict) -> Program:
     cycle = (1.5 * lost + 5) / (1 - total) if total < 0.9 else 180
     cycle = min(180.0, max(60.0, cycle))
     greens = [max(MIN_GREEN, (cycle - lost) * n / total) for n in needs]
-    return Program(groups, [float(round(g)) for g in greens], total)
+    return Program(groups, [float(round(g)) for g in greens], total, walk)
 
 
 # --------------------------------------------------------------------------- #
@@ -186,7 +203,7 @@ def _left_path(plan: Layout, i: int, j: int, lane: int, to: int) -> str:
     return f' shape="{_shape([start, *arc, end])}"'
 
 
-def _network(plan: Layout, signal: Program | None, folder: Path) -> None:
+def _network(plan: Layout, signal: Program | None, folder: Path, speed: float = SPEED) -> None:
     nodes, edges, links = [], [], []
     moves = movements(plan)
     ring = plan.control == "roundabout"
@@ -214,7 +231,7 @@ def _network(plan: Layout, signal: Program | None, folder: Path) -> None:
         # Without a signal the smaller road gives way, as the simulator needs a rule.
         rank = {"motorway": 4, "trunk": 4, "primary": 4, "secondary": 3, "tertiary": 2}
         first = 1 if ring or signal else rank.get(arm.kind, 1)
-        lane = f'speed="{SPEED}" width="{w}" spreadType="center"'
+        lane = f'speed="{speed:.2f}" width="{w}" spreadType="center"'
         if arm.lanes_in:
             back = arm.stop + EXTRA_LENGTH + TAPER / 2 if arm.extra else near
 
@@ -305,6 +322,9 @@ def _network(plan: Layout, signal: Program | None, folder: Path) -> None:
                 for seconds, letter in ((green, "G"), (YELLOW, "y"), (ALL_RED, "r")):
                     state = "".join(letter if o in on else "r" for o in owner)
                     logic.append(f'<phase duration="{seconds}" state="{state}"/>')
+            if signal.walk:
+                logic.append(f'<phase duration="{signal.walk + ALL_RED}" '
+                             f'state="{"r" * len(owner)}"/>')
             logic.append("</tlLogic>")
             logic += [c for c in links if ' tl="J0"' in c]
 
@@ -339,9 +359,10 @@ def _run(command: list[str], folder: Path, limit: int) -> None:
 # --------------------------------------------------------------------------- #
 
 
-def _demand(plan: Layout, counts: list[dict], folder: Path) -> None:
+def _demand(plan: Layout, counts: list[dict], folder: Path, gap: float = 1.0) -> None:
     rows = [
         f'<vType id="{k}" length="{SIZE[k][0]}" width="{SIZE[k][1]}" {extra} '
+        f'tau="{TAU[k] * gap:.3f}" '
         'speedFactor="normc(0.95,0.1,0.7,1.15)" sigma="0.5" jmTimegapMinor="0.8" '
         'jmIgnoreKeepClearTime="8" impatience="0.3" lcAssertive="1.5" lcKeepRight="0"/>'
         for k, extra in _TYPES.items()
@@ -365,7 +386,25 @@ def _lengths(folder: Path) -> dict[str, float]:
     }
 
 
-def _once(source: Path, seed: int, film: bool) -> dict:
+def rush(slots: list[float]) -> float:
+    """Vehicles over the line in the busiest fifth of all ten-second looks: how fast a queue
+    drains, whatever else the road does."""
+    top = sorted(slots, reverse=True)[:max(1, round(len(slots) / 5))]
+    return statistics.fmean(top) if slots else 0.0
+
+
+def _lines(folder: Path) -> str:
+    """Counters across every road at its stop line."""
+    lanes = [lane.get("id") for _, lane in ET.iterparse(folder / "net.xml")
+             if lane.tag == "lane" and lane.get("id", "").startswith("i")]
+    last = {i.rpartition("_")[0] for i in lanes}
+    return "".join(
+        f'<e1Detector id="{i}" lane="{i}" pos="-0.5" period="{RUSH}" file="lines.xml"/>'
+        for i in lanes
+        if i.rpartition("_")[0].endswith("n") or i.rpartition("_")[0] + "n" not in last)
+
+
+def _once(source: Path, seed: int, film: bool, views: list | None = None) -> dict:
     """One run: either the counted period, or a short film of its first minutes."""
     with tempfile.TemporaryDirectory(prefix="roads-", ignore_cleanup_errors=True) as name:
         folder = Path(name)
@@ -384,14 +423,16 @@ def _once(source: Path, seed: int, film: bool) -> dict:
             "x,y,angle,type" if film else "lane,pos,speed",
         ]
         if not film:
-            command += ["--tripinfo-output", "trips.xml", "--statistic-output", "stat.xml",
+            (folder / "add.xml").write_text(f"<additional>{_lines(folder)}</additional>", "utf-8")
+            command += ["-a", "add.xml", "--tripinfo-output", "trips.xml",
+                        "--statistic-output", "stat.xml",
                         "--tripinfo-output.write-unfinished", "true",
                         "--tripinfo-output.write-undeparted", "true"]
         _run(command, folder, 400)
-        return _film(folder) if film else _measure(folder)
+        return _film(folder) if film else _measure(folder, views)
 
 
-def _measure(folder: Path) -> dict:
+def _measure(folder: Path, views: list | None = None) -> dict:
     delays, through, stuck = defaultdict(list), defaultdict(int), 0
     for _, trip in ET.iterparse(folder / "trips.xml"):
         if trip.tag != "tripinfo":
@@ -409,18 +450,34 @@ def _measure(folder: Path) -> dict:
         trip.clear()
     root = ET.parse(folder / "stat.xml").getroot()
     safety = root.find("safety")
-    return {"delays": delays, "through": through, "stuck": stuck, "queues": _queues(folder),
+    queues, standing = _queues(folder, views)
+    return {"delays": delays, "through": through, "stuck": stuck, "queues": queues,
+            "standing": standing, "rush": _rushes(folder),
             "crashes": 0 if safety is None else int(safety.get("collisions", 0)),
             "teleports": int(root.find("teleports").get("total", 0))}
 
 
-def _queues(folder: Path) -> dict[int, list[float]]:
-    """Distance from the stop line to the last vehicle of the standing queue, every few seconds.
+def _rushes(folder: Path) -> dict[int, float]:
+    """``rush`` of every road."""
+    slots: dict[int, dict[float, float]] = defaultdict(lambda: defaultdict(float))
+    for _, e in ET.iterparse(folder / "lines.xml"):
+        if e.tag == "interval":
+            begin = float(e.get("begin"))
+            if WARMUP <= begin < WARMUP + COUNTED:
+                arm = int(e.get("id").rpartition("_")[0].strip("in"))
+                slots[arm][begin] += float(e.get("nVehContrib"))
+            e.clear()
+    return {arm: rush(list(v.values())) for arm, v in slots.items()}
+
+
+def _queues(folder: Path, views: list | None = None) -> tuple[dict, dict]:
+    """Distance from the stop line to the last vehicle of the standing queue, every few seconds,
+    and how many stand. ``views`` cuts every road where a camera would stop seeing it.
 
     SUMO's own queue detector misreads two-wheelers standing side by side, so positions are used.
     """
     length = _lengths(folder)
-    queues = defaultdict(list)
+    queues, number = defaultdict(list), defaultdict(list)
     standing: dict[int, list[float]] = defaultdict(list)
     for _, e in ET.iterparse(folder / "seen.xml"):
         if e.tag == "vehicle":
@@ -433,15 +490,17 @@ def _queues(folder: Path) -> dict[int, list[float]]:
         elif e.tag == "timestep":
             if float(e.get("time")) < WARMUP + COUNTED:
                 for arm in {int(edge.strip("in")) for edge in length}:
-                    tail = 0.0
-                    for rest in sorted(standing[arm]):
+                    tail, far = 0.0, (views[arm] if views else None) or math.inf
+                    seen = sorted(rest for rest in standing[arm] if rest <= far)
+                    number[arm].append(len(seen))
+                    for rest in seen:
                         if rest - tail > 18:
                             break  # free road: whoever stands further back is another matter
                         tail = rest
                     queues[arm].append(tail)
             standing.clear()
             e.clear()
-    return queues
+    return queues, number
 
 
 def _film(folder: Path) -> dict:
@@ -464,22 +523,28 @@ def _film(folder: Path) -> dict:
 
 
 def simulate(jobs: list[tuple[Layout, list[dict], dict]], seeds: int = 3,
-             progress=None, film: bool = True) -> list[dict]:
-    """Run every option with the same random arrivals and sum up what drivers would feel."""
+             progress=None, film: bool = True, driver: dict | None = None,
+             views: list | None = None) -> list[dict]:
+    """Run every option with the same random arrivals and sum up what drivers would feel.
+
+    A job may bring its own ``driver`` as a fourth part."""
+    driver = {**USUAL, **(driver or {})}
     with tempfile.TemporaryDirectory(prefix="roads-", ignore_cleanup_errors=True) as name:
         folders, programs = [], []
-        for n, (plan, counts, option) in enumerate(jobs):
+        for n, (plan, counts, option, *own) in enumerate(jobs):
+            ways = {**driver, **(own[0] if own else {})}
             folder = Path(name) / str(n)
             folder.mkdir()
             signal = program(plan, counts, option) if plan.control == "signal" else None
-            _network(plan, signal, folder)
-            _demand(plan, counts, folder)
+            _network(plan, signal, folder, ways["speed"])
+            _demand(plan, counts, folder, ways["gap"])
             folders.append(folder)
             programs.append(signal)
         workers = max(1, min(6, (os.cpu_count() or 2) - 1))
         with ThreadPoolExecutor(workers) as pool:
             films = [pool.submit(_once, folder, 11, True) for folder in folders if film]
-            first = {pool.submit(_once, folder, 11, False): n for n, folder in enumerate(folders)}
+            first = {pool.submit(_once, folder, 11, False, views): n
+                     for n, folder in enumerate(folders)}
             waiting, runs = {*films, *first}, [[run] for run in first]
             total, ready = len(folders) * (seeds + film), 0
             while waiting:
@@ -494,7 +559,8 @@ def simulate(jobs: list[tuple[Layout, list[dict], dict]], seeds: int = 3,
                         ready += seeds - 1
                         continue
                     n = first[run]
-                    more = [pool.submit(_once, folders[n], 11 + k, False) for k in range(1, seeds)]
+                    more = [pool.submit(_once, folders[n], 11 + k, False, views)
+                            for k in range(1, seeds)]
                     runs[n] += more
                     waiting |= {*more}
                 if progress:
@@ -502,8 +568,9 @@ def simulate(jobs: list[tuple[Layout, list[dict], dict]], seeds: int = 3,
             done = [[run.result() for run in group] for group in runs]
     seen = [f.result() for f in films] or [None] * len(jobs)
     return [
-        _summary(plan, signal, results) | {"film": moving}
-        for (plan, _, _), signal, results, moving in zip(jobs, programs, done, seen)
+        _summary(plan, signal, results) | {"film": moving,
+                                           "walking": access.walking(plan, signal)}
+        for (plan, *_), signal, results, moving in zip(jobs, programs, done, seen)
     ]
 
 
@@ -528,6 +595,11 @@ def _summary(plan: Layout, signal: Program | None, runs: list[dict]) -> dict:
             "queue": round(queue),
             "beyond": queue > 0.93 * (arm.line.drawn + FAR - arm.stop),  # past the drawn road
             "through": round(mean(r["through"][i] for r in runs) * 3600 / COUNTED),
+            "rush": round(mean(r["rush"].get(i, 0) for r in runs), 2),
+            "standing": round(mean(mean(r["standing"][i]) for r in runs), 2),
+            # As in the field: the time all stood there, shared among those that got through.
+            "stopped": round(mean(mean(r["standing"][i]) * COUNTED / max(1, r["through"][i])
+                                  for r in runs), 1),
         })
     stuck = mean(r["stuck"] for r in runs)
     # Fewer vehicles leave than arrive, so queues keep growing.
@@ -545,7 +617,7 @@ def _summary(plan: Layout, signal: Program | None, runs: list[dict]) -> dict:
         "problems": {"overlaps": round(mean(r["crashes"] for r in runs)),
                      "jumps": round(mean(r["teleports"] for r in runs))},
         "signal": None if not signal else {
-            "cycle": round(signal.cycle), "greens": signal.greens,
+            "cycle": round(signal.cycle), "greens": signal.greens, "walk": signal.walk,
             "groups": [[{"arm": a, "turn": k} for a, k in g] for g in signal.groups]},
     }
 

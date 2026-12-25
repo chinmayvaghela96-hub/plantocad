@@ -9,6 +9,8 @@ let place, options = [], counts = [], isSample = true, current = 0;
 let shape = null, results = null, verdict = null, job = null, found = null, stale = false;
 let view = { x: 0, y: 0, k: 4 }, showMap = true, picking = false;
 let film = null, clock = 0, playing = false, last = 0, asked = 0, loading = 0, beat = 0, lively = null;
+let watched = null, fitted = null; // the video the counts came from, and how close the simulation is to it
+let past = [], later = [], kept = "", offer = null, answers = [];
 // A street made on the street page comes along in the address.
 const wanted = (() => {
   const q = new URLSearchParams(location.search), wide = Number(q.get("street"));
@@ -50,11 +52,12 @@ async function load(url) {
     const data = await (await call(url)).json();
     if (mine !== loading) return;
     ({ place, options, counts } = data);
-    isSample = true; current = 0; results = verdict = job = film = found = lively = null; playing = false; stale = false;
+    isSample = true; current = 0; results = verdict = job = film = found = lively = watched = fitted = null; playing = false; stale = false;
     $("filename").textContent = place.name;
     $("found").replaceChildren();
     $("warnings").replaceChildren(...place.warnings.map((w) => el("li", { textContent: w })));
     if (wanted) addStreets();
+    past = []; later = []; kept = snapshot(); drop(); steps();
     tables(); option(); showResults(); showLive(); dispatchEvent(new Event("roads-place"));
     await redraw(true);
   } catch (e) { say(e.message); } finally { if (mine === loading) $("hint").hidden = true; }
@@ -96,10 +99,11 @@ function grid(id, heads, rows) {
     el("tbody", {}, ...rows.map((r) => el("tr", {}, ...r.map((c) => el("td", {}, c))))));
 }
 
+const SIZES = [["lanes_in", "Lanes in", 0, 5, 1, "lanes"], ["lanes_out", "Lanes out", 0, 5, 1, "lanes"],
+  ["lane_width", "Lane width", 2.5, 5, 0.05, "lane width"], ["median", "Median", 0, 15, 0.1, "median"],
+  ["footpath", "Footpath", 0, 10, 0.1, "footpath"]];
 function tables() {
-  const sizes = [["lanes_in", "Lanes in", 0, 5, 1, "lanes"], ["lanes_out", "Lanes out", 0, 5, 1, "lanes"],
-    ["lane_width", "Lane width", 2.5, 5, 0.05, "lane width"], ["median", "Median", 0, 15, 0.1, "median"],
-    ["footpath", "Footpath", 0, 10, 0.1, "footpath"]];
+  const sizes = SIZES;
   grid("arms", ["Road", ...sizes.map((s) => s[1])], place.arms.map((arm, i) => [
     `${letter(i)}: ${arm.name} (${arm.side})`,
     ...sizes.map(([key, title, min, max, step, guess]) => {
@@ -123,15 +127,26 @@ function tables() {
   $("sample").hidden = !isSample;
 }
 
+// "Signal and extra lane" that becomes a roundabout is "Roundabout and extra lane"; a name that
+// does not speak of the control was given by somebody, and stays.
+const CONTROL = { signal: "Signal", roundabout: "Roundabout", none: "No control" };
+function named(o, before) {
+  if (o.control === before) return;
+  const old = o.name.toLowerCase().indexOf(CONTROL[before].toLowerCase());
+  if (old < 0) return;
+  const now = old ? CONTROL[o.control].toLowerCase() : CONTROL[o.control];
+  o.name = o.name.slice(0, old) + now + o.name.slice(old + CONTROL[before].length);
+}
+const OPTION = ["name", "control", "phases", "timing", "cycle", "walk", "island", "ring_lanes", "corner"];
 function option() {
   const o = options[current];
   $("tabs").replaceChildren(...options.map((x, i) => {
     const b = el("button", { type: "button", textContent: `${i + 1}. ${x.name}` });
     b.setAttribute("aria-pressed", i === current);
-    b.onclick = () => { current = i; option(); showResults(); redraw(); };
+    b.onclick = () => { current = i; drop(); option(); showResults(); redraw(); };
     return b;
   }));
-  for (const key of ["name", "control", "phases", "timing", "cycle", "island", "ring_lanes", "corner"]) $(key).value = o[key];
+  for (const key of OPTION) $(key).value = o[key] ?? 0;
   for (const label of document.querySelectorAll("[data-for]")) {
     const f = label.dataset.for;
     label.hidden = f === "equal" ? !(o.control === "signal" && o.timing === "equal") : f !== o.control;
@@ -158,23 +173,90 @@ function option() {
   const today = !current; // the first option is the road as it is
   grid("changes", ["Road", ...(today ? [] : ["New street, m wide"]), "Extra lane coming in", ...(signal ? ["Left turn without waiting"] : [])],
     place.arms.map((_, i) => [letter(i), ...(today ? [] : [street(i)]), tick(i, "extra", "Extra lane", 1), ...(signal ? [tick(i, "free_left", "Free left turn", true)] : [])]));
+  // A design can give a road other sizes; the ones of today stay as they are in step 2.
+  const own = (i, [key, title, min, max, step]) => {
+    const input = el("input", { type: "number", min, max, step, value: o.arms[i][key] ?? "", placeholder: +place.arms[i][key].toFixed(2), disabled: !!o.arms[i].street });
+    input.setAttribute("aria-label", `${title} in this option, road ${letter(i)}`);
+    input.onchange = () => {
+      const n = Number(input.value);
+      const v = input.value === "" || !Number.isFinite(n) ? null : Math.min(max, Math.max(min, step >= 1 ? Math.round(n) : n));
+      input.value = v ?? ""; o.arms[i][key] = v; changed();
+    };
+    return input;
+  };
+  $("own").hidden = today;
+  if (!today) grid("sizes", ["Road", ...SIZES.map((s) => s[1])], place.arms.map((_, i) => [letter(i), ...SIZES.map((s) => own(i, s))]));
 }
 
-for (const key of ["name", "control", "phases", "timing", "cycle", "island", "ring_lanes", "corner"]) {
+for (const key of OPTION) {
   $(key).onchange = () => {
     const input = $(key), o = options[current];
     if (input.type === "number") {
       const n = input.value === "" ? NaN : Number(input.value);
       if (!Number.isFinite(n)) { input.value = o[key]; return; }
       o[key] = Math.min(Number(input.max), Math.max(Number(input.min), key === "ring_lanes" ? Math.round(n) : n));
-    } else o[key] = input.value.trim() || o[key];
+    } else {
+      const before = o.control;
+      o[key] = input.value.trim() || o[key];
+      named(o, before);
+    }
     option();
-    if (key !== "name") changed(); else showResults();
+    if (key !== "name") changed(); else { remember(); showResults(); }
   };
 }
 
+// ---- steps back, and changes that are typed ----
+
+const snapshot = () => JSON.stringify([place, options, counts, isSample]);
+function steps() { $("undo").disabled = !past.length; $("redo").disabled = !later.length; }
+function remember() {
+  const now = snapshot();
+  if (now !== kept) { past.push(kept); if (past.length > 60) past.shift(); later = []; }
+  kept = now; steps();
+}
+function step(from, to) {
+  if (!from.length) return;
+  to.push(kept); kept = from.pop();
+  const [p, o, c, s] = JSON.parse(kept);
+  Object.assign(place, p); options = o; counts = c; isSample = s; current = Math.min(current, options.length - 1);
+  if (results) stale = true;
+  film = null; playing = false; drop(); tables(); option(); showResults(); redraw(); steps();
+}
+$("undo").onclick = () => step(past, later);
+$("redo").onclick = () => step(later, past);
+
+function drop() { offer = null; answers = []; $("ask").hidden = true; }
+const SAY = ["make it a roundabout with a 12 m island", "make it a signal, opposite roads together", "add a lane on road B", "free left on road A and C", "footpath 2.5 m on all roads", "widen the median on road D by 0.5 m", "give people 20 seconds to walk", "signal cycle 90 seconds", "make road B a street 24 m wide"];
+$("sayhelp").querySelector("ul").replaceChildren(...SAY.map((t) => { const b = el("button", { type: "button", textContent: t }); b.onclick = () => { $("saytext").value = t; $("say").requestSubmit(); }; return el("li", {}, b); }));
+$("saytext").oninput = () => { if (offer) { drop(); redraw(); } else drop(); };
+$("say").onsubmit = (e) => { e.preventDefault(); answers = []; typed(); };
+async function typed() {
+  const text = $("saytext").value.trim(), box = $("ask"), mine = loading;
+  if (!text || !place) return;
+  say("");
+  try {
+    const got = await (await call("/api/roads/say", { place, option: options[current], text, answers, today: !current })).json();
+    if (mine !== loading) return;
+    const had = offer; offer = got.option ? got : null;
+    box.hidden = false; box.className = got.refused ? "stop" : got.option ? "effect" : "";
+    if (got.refused) box.replaceChildren(el("p", { textContent: got.refused }));
+    else if (got.ask) box.replaceChildren(el("p", { textContent: got.ask.text }), el("ul", { className: "choices" }, ...got.ask.choices.map((c, i) => {
+      const b = el("button", { type: "button", textContent: c }); b.onclick = () => { answers = [...answers, i]; typed(); }; return el("li", {}, b);
+    })), ...(got.ask.choices.length ? [] : [el("p", { className: "note", textContent: "Add it to your sentence." })]));
+    else {
+      const yes = el("button", { type: "button", className: "primary", textContent: "Do it" }), no = el("button", { type: "button", textContent: "Cancel" });
+      yes.onclick = () => { Object.assign(place, offer.place); const before = options[current].control; options[current] = offer.option; named(offer.option, before); drop(); $("saytext").value = ""; tables(); option(); changed(); };
+      no.onclick = () => { drop(); redraw(); };
+      box.replaceChildren(el("p", { textContent: current ? `In option ${current + 1}, ${options[current].name}` : "On today's road, so in every option" }), el("ul", {}, ...got.said.map((t) => el("li", { textContent: t }))), el("p", { className: "note", textContent: "The map shows how it would look." }), el("div", { className: "row" }, yes, no));
+    }
+    if (offer || had) redraw();
+  } catch (e) { say(e.message); }
+}
+
 function changed(layout = true) {
+  if (offer) drop();
   for (const o of options) o.greens = null; // tuned for other numbers
+  remember();
   if (results) stale = true;
   film = null; playing = false; showResults();
   if (layout) redraw(); else paint();
@@ -183,7 +265,7 @@ function changed(layout = true) {
 async function redraw(fit = false) {
   const mine = ++asked;
   try {
-    const next = await (await call("/api/roads/layout", { place, option: options[current] })).json();
+    const next = await (await call("/api/roads/layout", { place: offer?.place || place, option: offer?.option || options[current] })).json();
     if (mine !== asked) return;
     shape = next; say("");
     $("streets").replaceChildren(...shape.streets.flatMap((t, i) => (t ? [el("li", { textContent: `Road ${letter(i)}, ${t}` })] : [])));
@@ -228,8 +310,8 @@ for (const id of ["years", "growth"]) $(id).onchange = () => { $(id).value = lim
 futureText();
 
 const TEST = ["compare", "improve"];
-$("compare").onclick = () => run("/api/roads/compare", () => ({ place, options, counts: grown() }), "Simulating traffic. This takes one to two minutes.");
-$("improve").onclick = () => run("/api/roads/improve", () => ({ place, today: options[0], counts: grown() }), "Testing today's junction and many new designs. This takes about three to five minutes.");
+$("compare").onclick = () => run("/api/roads/compare", () => ({ place, options, counts: grown(), video: watched?.video ?? null }), "Simulating traffic. This takes one to two minutes.");
+$("improve").onclick = () => run("/api/roads/improve", () => ({ place, today: options[0], counts: grown(), video: watched?.video ?? null, counted: counts }), "Testing today's junction and many new designs. This takes about three to five minutes.");
 
 async function run(url, body, text) {
   say(""); for (const id of TEST) $(id).disabled = true;
@@ -246,12 +328,12 @@ async function run(url, body, text) {
     } while (!state.results);
     if (from !== loading) return;
     found = state.flaws ? { flaws: state.flaws, changes: state.changes, tried: state.tried } : null;
-    if (found) { options = state.options; current = verdict0(state); option(); redraw(); }
-    results = state.results; verdict = state.verdict; job = name;
+    if (found) { options = state.options; current = verdict0(state); drop(); option(); remember(); redraw(); }
+    results = state.results; verdict = state.verdict; job = name; fitted = state.fit || null;
     stale = found ? JSON.stringify([place, grown()]) !== used : JSON.stringify([place, options, grown()]) !== before;
     showResults(); startFilm();
     $("results").scrollIntoView({ block: "start" });
-  } catch (e) { say(e.message); } finally { for (const id of TEST) $(id).disabled = false; $("running").hidden = true; }
+  } catch (e) { if (e.message.startsWith("The video is gone")) watched = null; say(e.message); } finally { for (const id of TEST) $(id).disabled = false; $("running").hidden = true; }
 }
 const verdict0 = (state) => state.verdict.best ?? Math.min(1, state.options.length - 1);
 
@@ -260,7 +342,7 @@ const metres = (r, a) => (a.beyond ? `over ${Math.floor(a.queue / 10) * 10} m` :
 
 function showResults() {
   $("report").disabled = !results || stale;
-  $("report-text").textContent = !results ? "Press Find the best design first. The report needs its results." : stale ? "You changed something. Run the test again to make the report." : "Today, what is wrong, the new design and the proof, on four pages.";
+  $("report-text").textContent = !results ? "Press Find the best design first. The report needs its results." : stale ? "You changed something. Run the test again to make the report." : "Today, what is wrong, the new design, who drives where and the proof.";
   $("results").hidden = !results;
   $("play").hidden = !results || stale;
   film = results && !stale ? results[current].film : null;
@@ -284,11 +366,24 @@ function showResults() {
     return [`${i + 1}. ${title(i)}`, seconds(r), metres(r, long), `${r.through} of ${r.wanted}`];
   }));
   if (best !== null && !stale) $("table").tBodies[0].rows[best].className = "best";
+  const extra = results.some((r) => r.reserve !== undefined && r.reserve !== null) || results.some((r) => r.walking?.length);
+  $("more").hidden = !extra;
+  if (extra) grid("more", ["Option", "Copes with more traffic", "Longest wait to walk over"], results.map((r, i) => [`${i + 1}. ${title(i)}`,
+    r.reserve === undefined || r.reserve === null ? (r.overloaded ? "no" : "not tested") : r.reserve >= 1 ? "at least 100%" : `${Math.round(r.reserve * 100)}%`,
+    !r.signal ? "until there is a gap" : !r.walking?.length || r.walking.some((w) => w.wait === null) ? "green is too short" : `${Math.max(...r.walking.map((w) => w.wait))} s`]));
   const r = results[current];
+  $("onfoot").replaceChildren(...(r.walking || []).map((w) => el("li", { textContent: `Walking over road ${letter(w.arm)}: ${w.words}.` })));
+  $("proof").hidden = !fitted;
+  if (fitted) {
+    const heads = { flow: "Vehicles an hour", rush: "In 10 s while a queue drains", stopped: "Standing time, s", queue: "Queue, m" };
+    $("proof-text").textContent = fitted.text; $("proof-text").className = fitted.good ? "" : "bad";
+    grid("proof-table", ["Road", "Figure", "Seen", "Simulated", ""], fitted.pairs.map((p) => [letter(p.arm), heads[p.what], String(p.seen), String(p.simulated), p.good ? "close" : "apart"]));
+    $("proof-notes").replaceChildren(...fitted.notes.map((n) => el("li", { textContent: n })));
+  }
   $("detail-title").textContent = `${title(current)}, road by road`;
   grid("detail", ["Road", "Average delay", "Queue"], r.arms.map((a) => [
     `${letter(a.arm)}: ${a.name} (${a.side})`, a.delay > 300 ? "over 300 s" : `${Math.round(a.delay)} s`, metres(r, a)]));
-  $("signal-text").textContent = r.signal ? `Signal cycle ${r.signal.cycle} s. ` + r.signal.groups.map((g, n) => {
+  $("signal-text").textContent = r.signal ? `Signal cycle ${r.signal.cycle} s${r.signal.walk ? `, of which ${r.signal.walk} s with all traffic standing so that people can walk` : ""}. ` + r.signal.groups.map((g, n) => {
     const who = {};
     for (const m of g) (who[m.arm] ||= []).push(m.turn === "straight" ? "ahead" : m.turn);
     return `Green ${n + 1}: ${Object.entries(who).map(([a, t]) => `${letter(+a)} ${t.join(", ")}`).join("; ")}, ${Math.round(r.signal.greens[n])} s`;
@@ -312,6 +407,10 @@ for (const kind of ["dae", "kmz"])
 
 $("xlsx").onclick = () => save($("xlsx"), "xlsx", "/api/roads/quantities", {
   place, option: options[current], today: current ? options[0] : null });
+const future = () => ({ years: growth() > 1 ? Math.round(limit("years")) : 0, growth: limit("growth") });
+$("flowdxf").onclick = () => save($("flowdxf"), "traffic.dxf", "/api/roads/movements", { place, option: options[current], counts: grown(), sample: isSample, video: watched?.video ?? null, ...future() });
+$("figures").onclick = () => save($("figures"), "figures.xlsx", "/api/roads/workbook", {
+  place, options, counts: grown(), job: stale ? null : job, video: watched?.video ?? null, sample: isSample, date: new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }), ...future() });
 $("report").onclick = () => save($("report"), "pdf", "/api/roads/report", {
   place, options, counts: grown(), job, chosen: current, sample: isSample, years: growth() > 1 ? Math.round(limit("years")) : 0, growth: limit("growth"),
   date: new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) });
@@ -371,11 +470,12 @@ const area = (rings, fill, line) => {
 function lights(time) {
   const s = results && !stale && results[current].signal;
   if (!s || !film) return null;
-  let t = time % s.greens.reduce((a, g) => a + g + 5, 0);
+  let t = time % (s.greens.reduce((a, g) => a + g + 5, 0) + (s.walk ? s.walk + 2 : 0));
   for (let n = 0; n < s.greens.length; n++) {
     if (t < s.greens[n] + 5) return { group: s.groups[n], state: t < s.greens[n] ? "G" : t < s.greens[n] + 3 ? "y" : "r" };
     t -= s.greens[n] + 5;
   }
+  return { group: [], state: "r" }; // everybody stands and people walk
 }
 
 function paint() {

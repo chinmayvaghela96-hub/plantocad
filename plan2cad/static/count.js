@@ -2,8 +2,8 @@
 // Counts the traffic of the junction in a video. Uses the place, counts and helpers of roads.js.
 {
   const box = $("film"), sheet = $("film-canvas"), pen = sheet.getContext("2d");
-  const PARTS = ["pick", "draw", "run", "done"];
-  let video = null, picture = null, lines = [], road = 0, from = null, to = null, result = null, line = 0, page = 0, turn = 0;
+  const PARTS = ["pick", "draw", "run", "done"], rule = $("film-rule"), ink = rule.getContext("2d");
+  let video = null, picture = null, lines = [], road = 0, from = null, to = null, result = null, line = 0, page = 0, turn = 0, measure = null;
 
   const part = (name) => { for (const p of PARTS) $("film-" + p).hidden = p !== name; };
   const tell = (text) => { $("film-message").textContent = text || ""; $("film-message").hidden = !text; };
@@ -13,7 +13,7 @@
   $("film-open").onclick = () => { tell(""); if (!video) part("pick"); box.showModal(); };
   $("film-close").onclick = () => box.close();
   // Another junction has other roads: what was counted does not belong to it.
-  const fresh = () => { if (video) fetch("/api/roads/video/" + video.video, { method: "DELETE" }).catch(() => {}); video = result = null; turn++; $("film-used").hidden = true; };
+  const fresh = () => { if (video) fetch("/api/roads/video/" + video.video, { method: "DELETE" }).catch(() => {}); video = result = null; turn++; $("film-used").hidden = true; if (watched) watched = null; };
 
   // ---- the file ----
 
@@ -39,7 +39,7 @@
       await image.decode();
       picture = image; lines = place.arms.map(() => null); road = 0;
       sheet.width = image.naturalWidth; sheet.height = image.naturalHeight;
-      $("film-time").textContent = video.seconds ? `Counting takes ${minutes(video.seconds * 3)}.` : "";
+      $("film-time").textContent = video.seconds ? `Counting takes ${minutes(video.seconds * ($("film-people").checked ? 4 : 3))}.` : "";
       part("draw"); draw();
     } catch (e) { tell(e.message); } finally { words.textContent = "Choose a video"; }
   }
@@ -65,7 +65,7 @@
     const left = lines.findIndex((l) => !l), drawn = lines.filter(Boolean).length;
     $("film-ask").textContent = lines[road]
       ? `Road ${name(road)} has its line. The arrow must point into the junction. Draw again to change it.`
-      : `Drag a line across road ${name(road)}, from one edge to the other, close to the junction.`;
+      : `Drag a line across road ${name(road)}, from kerb to kerb, at the stop line. The tool takes its scale from these lines, so be exact.`;
     $("film-roads").replaceChildren(...place.arms.map((_, i) => {
       const b = el("button", { type: "button", textContent: name(i) + (lines[i] ? " ✓" : "") });
       b.setAttribute("aria-pressed", i === road);
@@ -122,7 +122,7 @@
     const mine = turn, start = Date.now(), url = "/api/roads/video/" + video.video;
     try {
       const drawn = lines.map((l, arm) => l && { arm, a: l.a, b: l.b, into: into(arm) }).filter(Boolean);
-      const id = (await (await call(url + "/count", { place, lines: drawn })).json()).job;
+      const id = (await (await call(url + "/count", { place, lines: drawn, today: options[0], people: $("film-people").checked })).json()).job;
       let state, n = 0;
       do {
         await new Promise((r) => setTimeout(r, 1000));
@@ -149,8 +149,48 @@
       innerWidth < 700 ? letter(arm) : name(arm), ...Object.keys(SHORT).map((k) => String(result.counts[arm][k] ?? "–"))]));
     $("film-notes").replaceChildren(...result.notes.map((n) => el("li", { textContent: n })));
     $("film-key").replaceChildren(...kinds.flatMap((k) => { const s = el("span"); s.style.background = COLORS[k]; return [s, NAMES[k]]; }));
-    check();
+    seen(); check();
   }
+
+  // Queues, waiting, people and the signal, all from the pictures alone.
+  function seen() {
+    const w = result.watched;
+    $("film-more").hidden = !w;
+    if (!w) return;
+    const off = (v, d) => (d ? `${v} ± ${d}` : String(v));
+    grid("film-seen", ["Road", "Vehicles standing", "Longest usual queue", "Standing time each", "People walking over, an hour"], w.arms.map((arm, i) => {
+      const r = w.roads[i], p = w.people?.[i];
+      return [innerWidth < 700 ? letter(arm) : name(arm), r.standing === null ? "–" : r.standing.toFixed(1), r.queue === null ? "not known" : `${r.beyond ? "over " : ""}${Math.round(r.queue)} m`,
+        r.stopped === null ? "–" : `${Math.round(r.stopped)} s`, p ? off(p.hour, p.hour_off) : "not counted"];
+    }));
+    $("film-signal").replaceChildren(...[
+      w.signal ? `The signal repeats every ${w.signal.cycle} seconds.` : "No signal that repeats was found.",
+      w.scaled ? `Lengths come from your lines and the road sizes in step 2. They fit within ${w.off} m.` : `No lengths. ${w.why || ""}`,
+      "Vehicles hidden behind others are missing, so real queues and waits are often a little longer.",
+    ].map((t) => el("li", { textContent: t })));
+    $("film-lengths").hidden = !w.scaled;
+  }
+  $("film-lengths").ontoggle = () => { if ($("film-lengths").open) { rule.width = picture.naturalWidth; rule.height = picture.naturalHeight; measure = null; ruler(); } };
+  function ruler() {
+    ink.drawImage(picture, 0, 0);
+    if (!measure?.b) return;
+    const u = rule.width / 960, p = (q) => [q[0] * rule.width, q[1] * rule.height];
+    for (const [color, wide] of [["#fff", 7], ["#1259c3", 3.5]]) { ink.strokeStyle = color; ink.lineWidth = wide * u; ink.lineCap = "round"; ink.beginPath(); ink.moveTo(...p(measure.a)); ink.lineTo(...p(measure.b)); ink.stroke(); }
+  }
+  const at = (e) => { const r = rule.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height].map((v) => Math.min(1, Math.max(0, v))); };
+  rule.onpointerdown = (e) => { measure = { a: at(e), b: null, on: true }; rule.setPointerCapture(e.pointerId); };
+  rule.onpointermove = (e) => { if (measure?.on) { measure.b = at(e); ruler(); } };
+  rule.onpointerup = () => { if (measure?.on) { measure.on = false; if (measure.b) length(null); } };
+  rule.onpointercancel = () => { measure = null; ruler(); };
+  async function length(real) {
+    tell("");
+    try {
+      const got = await (await call(`/api/roads/video/${video.video}/length`, { a: measure.a, b: measure.b, real })).json();
+      $("film-metres").textContent = `${got.metres} m, give or take ${got.off} m`; $("film-set").disabled = false;
+      if (got.watched) { result.watched = got.watched; if (watched) watched.seen = got.watched; seen(); }
+    } catch (e) { $("film-metres").textContent = ""; $("film-set").disabled = true; tell(e.message); }
+  }
+  $("film-set").onclick = () => { const n = Number($("film-real").value); if (n > 0 && measure?.b) length(n); };
 
   function check() {
     $("film-lines").replaceChildren(...result.arms.map((arm, i) => {
@@ -171,6 +211,7 @@
     result.counts.forEach((c, i) => { if (c) Object.assign(counts[i], c); });
     const missing = place.arms.map((_, i) => i).filter((i) => !result.counts[i] && place.arms[i].lanes_in).map(letter);
     if (!missing.length) isSample = false; // a road without a count still has invented numbers
+    watched = { video: video.video, seen: result.watched };
     tables(); changed(false); box.close();
     $("film-used").textContent = `Counted from a video of ${long()}.` + (missing.length ? ` ${missing.length > 1 ? "Roads" : "Road"} ${missing.join(", ")} ${missing.length > 1 ? "were" : "was"} not in it: type those numbers yourself.` : "");
     $("film-used").hidden = false;

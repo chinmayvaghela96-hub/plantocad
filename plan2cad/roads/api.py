@@ -1,6 +1,7 @@
 """Web addresses of the road tool. Nothing is stored; finished comparisons stay in memory."""
 
 import json
+import math
 import shutil
 import tempfile
 import threading
@@ -16,7 +17,25 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .. import boq
 from ..model import DrawingError
-from . import count, design, drawing, improve, live, osm, report, solid, streets, traffic
+from . import (
+    access,
+    count,
+    design,
+    drawing,
+    fit,
+    flow,
+    ground,
+    improve,
+    live,
+    observe,
+    osm,
+    people,
+    report,
+    say,
+    solid,
+    streets,
+    traffic,
+)
 
 SAMPLE = Path(__file__).parent / "panjrapole.json"
 router = APIRouter(prefix="/api/roads")
@@ -66,6 +85,12 @@ class Change(Strict):
     extra: int = Field(0, ge=0, le=2)
     free_left: bool = False
     street: Street | None = None
+    # Sizes that this design gives the road in place of today's.
+    lanes_in: int | None = Field(None, ge=0, le=5)
+    lanes_out: int | None = Field(None, ge=0, le=5)
+    lane_width: float | None = Field(None, ge=2.5, le=5)
+    median: float | None = Field(None, ge=0, le=15)
+    footpath: float | None = Field(None, ge=0, le=10)
 
 
 class Option(Strict):
@@ -79,6 +104,7 @@ class Option(Strict):
     cycle: float = Field(120, ge=40, le=240)
     arms: list[Change] | None = Field(None, max_length=6)
     greens: list[Annotated[float, Field(ge=5, le=180)]] | None = Field(None, max_length=8)
+    walk: float = Field(0, ge=0, le=90, allow_inf_nan=False)  # all stand and people walk
 
 
 class Traffic(Strict):
@@ -101,6 +127,7 @@ class Compare(Strict):
     place: Place
     options: list[Option] = Field(min_length=1, max_length=4)
     counts: list[Traffic] = Field(min_length=3, max_length=6)
+    video: str | None = None  # a video of this junction whose drivers the simulation copies
 
 
 class Sheet(View):
@@ -232,9 +259,14 @@ def compare(body: Compare) -> dict:
     counts = _counts(body.place, body.counts)
     work = [(_layout(body.place, o), counts, _option(body.place, o)) for o in body.options]
 
+    seen = _watched(body.video, body.place)
+    known = seen and seen.get("fit")
+
     def run(tell) -> dict:
-        results = traffic.simulate(work, progress=tell)
-        return {"results": results, "verdict": traffic.verdict(results)}
+        results = traffic.simulate(work, progress=tell, driver=_driver(known))
+        _worded(results)
+        return {"results": results, "verdict": traffic.verdict(results), "fit": known,
+                "watched": seen and seen["watched"]}
 
     return _start(run)
 
@@ -243,6 +275,8 @@ class Improve(Strict):
     place: Place
     today: Option
     counts: list[Traffic] = Field(min_length=3, max_length=6)
+    video: str | None = None
+    counted: list[Traffic] | None = None  # the traffic of today, when ``counts`` is grown
 
 
 @router.post("/improve")
@@ -252,7 +286,55 @@ def better(body: Improve) -> dict:
     _layout(body.place, body.today)
     place, today = body.place.model_dump(), _option(body.place, body.today)
     today["arms"] = today["arms"] or [{"extra": 0, "free_left": False} for _ in place["arms"]]
-    return _start(lambda tell: improve.find(place, today, counts, tell))
+    seen = _watched(body.video, body.place)
+    if not seen:
+        def plain(tell) -> dict:
+            found = improve.find(place, today, counts, tell)
+            _worded(found["results"])
+            return found
+
+        return _start(plain)
+    now = _counts(body.place, body.counted or body.counts)
+    watched = seen["watched"]
+    walking: list[int | None] = [None] * len(place["arms"])
+    for arm, some in zip(watched["arms"], watched.get("people") or []):
+        walking[arm] = some["hour"]
+
+    def run(tell) -> dict:
+        got = fit.fit(place, today, now, watched, watched["arms"],
+                                    lambda p: tell(0.25 * p))
+        got["text"] = flow.verdict(got)
+        seen["fit"] = got
+        found = improve.find(place, got["option"], counts, lambda p: tell(0.25 + 0.75 * p),
+                             _driver(got), walking)
+        _worded(found["results"])
+        return found | {"fit": got, "watched": watched}
+
+    return _start(run)
+
+
+def _worded(results: list[dict]) -> None:
+    """Put every way over the road for people on foot in words."""
+    for result in results:
+        for row in result.get("walking") or []:
+            row["words"] = access.words(row, "signal" if result["signal"] else "none")
+
+
+def _watched(name: str | None, place: Place) -> dict | None:
+    """What a video of this junction showed, for the simulation."""
+    if not name:
+        return None
+    film = _FILMS.get(name)
+    if film is None or not film.get("watched"):
+        raise HTTPException(410, "The video is gone. Count it again, or go on without it.")
+    if len(place.arms) != film["roads"]:
+        raise HTTPException(422, "The video was counted for another junction.")
+    return film
+
+
+def _driver(got: dict | None) -> dict | None:
+    """The drivers of the video, if the simulation with them behaves like the road."""
+    return {"gap": got["gap"], "speed": got["speed"]} if got and got["good"] else None
 
 
 def _start(work) -> dict:
@@ -340,7 +422,7 @@ async def take_video(request: Request) -> dict:
         raise
     name = uuid.uuid4().hex
     _FILMS[name] = {"folder": folder, "file": file, "stop": False, "busy": False, "found": None,
-                    "picture": count.shown(film.first, [], [], [0, 0], 0)}
+                    "high": film.high, "picture": count.shown(film.first, [], [], [0, 0], 0)}
     film.close()
     return {"video": name, "wide": film.wide, "high": film.high, "seconds": film.seconds}
 
@@ -360,6 +442,8 @@ class Line(Strict):
 
 class Watch(Strict):
     place: Place
+    today: Option | None = None  # the junction as it is, for the scale of the picture
+    people: bool = True  # also count who walks over the roads
     lines: list[Line] = Field(min_length=1, max_length=6)
 
 
@@ -371,23 +455,32 @@ def count_video(name: str, body: Watch) -> dict:
         raise HTTPException(422, "Draw one line for each road.")
     if any(abs(n.a[0] - n.b[0]) + abs(n.a[1] - n.b[1]) < 0.02 for n in lines):
         raise HTTPException(422, "One of the lines is too short. Draw it across the whole road.")
-    plan = _layout(body.place, Option(control="none")).arms
+    layout = _layout(body.place, body.today or Option(control="none"))
+    plan = layout.arms
     turns = [["right" if i == j else design.turn(plan, i, j) for j in arms] for i in arms]
     gates = [count.Gate(n.a, n.b, n.into) for n in lines]
 
     def run(tell) -> dict:
         seen = count.Film(film["file"])
+        walkers = people.Walkers() if body.people else None
         try:
             got = count.watch(
                 seen, gates, lambda part, now: (tell(part), film.update(now=now)),
-                lambda picture: film.update(picture=picture), lambda: film["stop"])
+                lambda picture: film.update(picture=picture), lambda: film["stop"], walkers)
         finally:
             seen.close()
             film["busy"] = False
             if film["stop"]:
                 film["folder"].cleanup()
-        film["found"] = got
-        return {"results": count.hourly(got, arms, turns, len(body.place.arms))}
+        got["people"] = people.crossed(walkers.ways(), got["gates"]) if walkers else None
+        film.update(found=got, turns=turns, roads=len(body.place.arms), arms=arms, fit=None)
+        film["ground"], film["why"] = None, None
+        try:
+            film["ground"] = ground.from_lines(got["gates"], arms, layout, seen.wide)
+        except DrawingError as exc:
+            film["why"] = str(exc)
+        return {"results": count.hourly(got, arms, turns, len(body.place.arms))
+                | {"watched": _look(film)}}
 
     film["busy"] = True
     try:
@@ -395,6 +488,46 @@ def count_video(name: str, body: Watch) -> dict:
     except HTTPException:
         film["busy"] = False
         raise
+
+
+def _look(film: dict) -> dict:
+    """What the video shows beyond the count, with the scale it has now."""
+    scale = film["ground"]
+    film["watched"] = observe.whole(film["found"], film["turns"], scale) | {
+        "arms": film["arms"], "why": film["why"],
+        "off": None if scale is None else round(scale.off, 1)}
+    film["fit"] = None
+    return film["watched"]
+
+
+class Length(Strict):
+    """Two spots of the picture, in parts of its width and height."""
+
+    a: tuple[Part, Part]
+    b: tuple[Part, Part]
+    real: float | None = Field(None, gt=0.5, le=300, allow_inf_nan=False)
+
+
+@router.post("/video/{name}/length")
+def video_length(name: str, body: Length) -> dict:
+    """How long something in the picture is; with its real length the scale is set right."""
+    film = _film(name)
+    scale = film.get("ground")
+    if scale is None:
+        raise HTTPException(409, film.get("why") or "Count the video first.")
+    size = (scale.wide, film["high"])
+    a, b = ([v * s for v, s in zip(p, size)] for p in (body.a, body.b))
+    metres, off = scale.length(a, b)
+    if not (math.isfinite(metres) and math.isfinite(off)) or metres < 0.3:
+        raise HTTPException(422, "This line is too short, or it is above the road.")
+    if body.real is None:
+        return {"metres": round(metres, 1), "off": round(off, 1), "watched": None}
+    if not 0.4 < body.real / metres < 2.5:
+        raise HTTPException(422, f"The picture says {metres:.1f} m. That is too far from "
+                                 f"{body.real:g} m: check the lines and the road sizes.")
+    scale.stretch *= body.real / metres
+    return {"metres": round(body.real, 1), "off": round(off * body.real / metres, 1),
+            "watched": _look(film)}
 
 
 @router.get("/video/{name}/picture")
@@ -488,8 +621,89 @@ def client_report(body: Report) -> Response:
     flaws = improve.flaws(place, options[0], before, counts, results[0])
     content = report.build(place, options, results, flaws, changes, counts, body.chosen,
                            body.sample, body.title.strip(), body.date.strip(),
-                           body.years, body.growth)
+                           body.years, body.growth, done.get("watched"), done.get("fit"))
     return Response(content, media_type="application/pdf")
+
+
+def _source(sample: bool, watched: dict | None, years: int, growth: float) -> str:
+    """Where the traffic comes from, in a sentence that goes on every sheet."""
+    if sample:
+        return "SAMPLE TRAFFIC: invented, not counted on site."
+    text = (f"Traffic counted in {watched['seconds'] / 60:.0f} minutes of video."
+            if watched else "Traffic typed in by hand.")
+    return text + (f" Grown {growth:g}% a year for {years} years." if years else "")
+
+
+class Flow(View):
+    counts: list[Traffic] = Field(min_length=3, max_length=6)
+    sample: bool = False
+    video: str | None = None
+    years: int = Field(0, ge=0, le=30)
+    growth: float = Field(0, ge=0, le=15)
+
+
+@router.post("/movements")
+def movement_diagram(body: Flow) -> Response:
+    """The movement diagram in CAD."""
+    seen = (_FILMS.get(body.video or "") or {}).get("watched")
+    content = flow.to_dxf(body.place.model_dump(), _layout(body.place, body.option),
+                          _counts(body.place, body.counts),
+                          _source(body.sample, seen, body.years, body.growth))
+    return Response(content, media_type="application/dxf")
+
+
+class Figures(Strict):
+    place: Place
+    options: list[Option] = Field([], max_length=4)
+    counts: list[Traffic] = Field(min_length=3, max_length=6)
+    job: str | None = None
+    video: str | None = None
+    sample: bool = False
+    date: str = Field("", max_length=20)
+    years: int = Field(0, ge=0, le=30)
+    growth: float = Field(0, ge=0, le=15)
+
+
+@router.post("/workbook")
+def workbook(body: Figures) -> Response:
+    """Every figure in Excel: what was seen, what was simulated, and how close they are."""
+    done = _JOBS.get(body.job or "") or {}
+    results = done.get("results") or []
+    if not results or not isinstance(results, list) or len(results) != len(body.options):
+        results = []
+    watched = done.get("watched") if results else None
+    watched = watched or (_FILMS.get(body.video or "") or {}).get("watched")
+    if watched and max(watched["arms"]) >= len(body.place.arms):
+        raise HTTPException(422, "The video was counted for another junction.")
+    content = flow.workbook(
+        body.place.model_dump(), [_option(body.place, o) for o in body.options], results,
+        _counts(body.place, body.counts),
+        _source(body.sample, watched, body.years, body.growth), watched,
+        done.get("fit") if results else None, body.date.strip())
+    return Response(content, media_type=boq.XLSX)
+
+
+class Said(View):
+    text: str = Field(max_length=500)
+    answers: list[Annotated[int, Field(ge=0, le=20)]] = Field([], max_length=8)
+    road: int | None = Field(None, ge=0, le=5)
+    today: bool = False
+
+
+@router.post("/say")
+def typed(body: Said) -> dict:
+    """A typed change to the junction: the new state for the page to show, a question or a no."""
+    place = body.place.model_dump()
+    reply = say.understand(body.text, place, body.option.model_dump(), body.answers,
+                           body.road if body.road is None or body.road < len(place["arms"])
+                           else None, body.today)
+    if reply["option"]:  # it must also be possible to lay it out
+        try:
+            _layout(Place(**reply["place"]), Option(**reply["option"]))
+        except (HTTPException, ValueError) as exc:
+            why = exc.detail if isinstance(exc, HTTPException) else "These sizes do not fit."
+            return reply | {"place": None, "option": None, "said": [], "refused": str(why)}
+    return reply
 
 
 @router.post("/model")

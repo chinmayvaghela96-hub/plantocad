@@ -143,7 +143,7 @@ _CANON = {p: k for p, k in _PHRASES if " " not in p}
 _LONG = re.compile(r"\b(" + "|".join(re.escape(p) for p, _ in _PHRASES if " " in p) + r")\b")
 _OF_LONG = {p: k for p, k in _PHRASES if " " in p}
 _PLAIN = set("""
-sorry actually wait correction oops rather mean remaining page head foot face a an and the of in
+sorry actually wait correction oops rather mean remaining page head foot face tight light night fight sight weight might toe bed beds a an and the of in
 on at by to from for with is are be as so please can could would you i we us my our just also
 then now next after before too up off room rooms side end edge mm cm m ft feet inch inches metre
 metres meter meters about around only more much than not no or if but where which what why how
@@ -516,7 +516,12 @@ class _Parser:
             break
         text = _LONG.sub(lambda m: _OF_LONG[m[1]], text)
         text = re.sub(r"(?<![<\w])[a-z]+(?![\w>])", lambda m: self._canon(m[0]), text)
+        text = re.sub(r"\b(DOOR|WINDOW)\b([^.;,]*?) NAME (?:a |an |the )?(?=(?:DOOR|WINDOW)\b)",
+                      r"TURN \1\2 INTO a ", text)
+        text = re.sub(r"\b(?:TURN|MAKE) (SAME) NAME\b", r"NAME \1", text)
         text = re.sub(r"\bDROP\b(?=[^.;]*<l)", "MOVE DOWN", text)
+        text = re.sub(r"\bLOSE (?=(?:(?:the|a|that|THIS|ALL|SAME|LEFT|RIGHT|TOP|BOTTOM|<r\d+>) )*"
+                      r"(?:WALL|DOOR|WINDOW)\b)", "DEL ", text)
         text = re.sub(r"\bLOSE\b(?=[^.;]*<l)", "SHRINK", text)
         text = re.sub(r"\bGAIN\b(?=[^.;]*from (?:the )?<r)", "GIVE", text)
         for old, new in (("DROP", "DEL"), ("LOSE", "DEL"), ("GAIN", "GROW")):
@@ -545,7 +550,7 @@ class _Parser:
         word = r"(?:[a-z][a-z']*|\d{1,2}|<r\d+>)"
         name = rf"({word}(?: {word}){{0,5}}?)"
         stop = (r"(?= *(?:$|[.,;:?!]|(?:please|pls|plz|instead|henceforth|now|from now on|thanks|thx|"
-                r"rather)\b|and (?:<r\d+> [a-z]|(?:the|it|its|then|also|" + "|".join(sorted(
+                r"rather|too|also|as well)\b(?= *(?:$|[.,;:?!]))|and (?:<r\d+> [a-z]|(?:the|it|its|then|also|" + "|".join(sorted(
                     w for w, k in _CANON.items() if k.split()[0] in VERBS and k != "SAME")) + r")\b)))")
         room = r"(?:the )?(?:remaining |rest of the |old |current |existing )?<r(\d+)>(?: (?:room|label|name|text|title))*"
         call = r"(?:rename|relabel|retitle|call|name|label|title|change the (?:name|label) (?:of|on|for))"
@@ -609,6 +614,7 @@ class _Parser:
         # "..., move the east wall to suit" only says which side
         text = re.sub(rf"(?:,|\band\b|\bby\b) *(?:(?:MOVE|MAKE|adjust\w*|use|using|only|just)\b ?)+"
                       rf"{_THE}{_SIDE} WALL(?: only| to suit| to fit| to accommodate| accordingly|"
+                      r" to (?:get|do|achieve|reach|MAKE) (?:SAME|THIS|it|this|that|so)|"
                       r" for (?:SAME|THIS))*"
                       r"(?= ?(?:$|[.;,]))", r" on the \1 side", text)
         text = re.sub(rf"\b(?:using|via|through|with) {_THE}{_SIDE} WALL(?: only)?(?= ?(?:$|[.;,]|and\b))",
@@ -646,6 +652,9 @@ class _Parser:
             return True
         if "<q" in before and re.search(r"<r\d+>.*<q", part):
             return True
+        if re.search("CORNER", part) and re.search(_L, before) and re.search(_L, part) and not (
+                re.search("CORNER|<r", before)):
+            return False  # "a closet 1 m wide and 80 cm deep in the top left corner of the lounge"
         if re.search(_L, before) and re.search(_L, part) and re.search(
                 r"(?:MORE|GROW|SHRINK).*(?:WIDE|DEEP|LONG)", part) and re.search("WIDE|DEEP|LONG", before):
             return True  # "300 more in width and 200 more in depth"
@@ -681,6 +690,21 @@ class _Parser:
                 lines[n - 1] = lines[n - 1].but(f"{lines[n - 1].text} , {lines[n].text}")
                 del lines[n]
         for line in lines:
+            same = re.match(r"^(?:and |the |for )*(<r\d+>)(?: DOOR| WINDOW| WALL)?s?,? (?:the |is |also )*"
+                            r"(?:SAME|same|too|also|likewise|as well|ditto)$", line.text)
+            if same and out and out[-1].text.count("<r") == 1:
+                line = line.but(re.sub(r"<r\d+>", same[1], out[-1].text))  # "cabin 2 door same"
+            if out and len(out) > 1 and re.match(
+                    rf"^(?:MAKE |the |are |should |be |of |them )*BOTH\b[^<]*{_L}[^<]*$", line.text) and all(
+                    re.search("WALL|DOOR|WINDOW|MORE", o.text) and not re.search(_L, o.text)
+                    for o in out[-2:]):  # "..., another one on the right. Both 60 cm wide."
+                size = re.sub(r"\b(?:BOTH|MAKE|of|them|the|are|should|be)\b", " ", line.text)
+                out[-2:] = [o.but(f"{o.text} , {size}") for o in out[-2:]]
+                continue
+            if out and out[-1].has("WALL", "SPLIT") and re.fullmatch(
+                    r"(?:(?:ADD|MOVE|MAKE|from|the|and|SAME|to|should|go|it) )*(?:UPRIGHT|FLAT)", line.text):
+                out[-1] = out[-1].but(f"{out[-1].text} {line.text.split()[-1]}")
+                continue  # "a partition down the middle, running north to south"
             m = side.match(line.text)
             if m and out and not topics and not re.search(_L, line.text):
                 out[-1] = out[-1].but(f"{out[-1].text} on the {m[1]} side")
@@ -813,6 +837,9 @@ class _Parser:
 
     def one(self, line: _Line) -> list[dict]:
         text = line.text
+        if re.search(r"\beither\b.*\bor\b|\b(?:WIDE|DEEP|LONG|LEFT|RIGHT|TOP|BOTTOM) or (?:the |in )?"
+                     r"(?:WIDE|DEEP|LONG|LEFT|RIGHT|TOP|BOTTOM)\b", text):
+            raise _Ask("Which of the two should it be?")
         if line.has("AGAIN") or line.has("REDO"):
             if not re.search("<[rl]", text) and (line.has("REDO", "UNDO") or not re.search(
                     "WALL|DOOR|WINDOW", text)):
@@ -840,8 +867,9 @@ class _Parser:
         if self.done and "where" in self.done[-1] and re.fullmatch(
                 r"(?:(?:and|the|ALL) )*(?:WALL|DOOR|WINDOW)(?: (?:too|as well|ALL|also))+", text):
             return self.again(line)
-        if not lengths and _OTHER.search(text) or not nouns and re.search(
-                r"\b(?:print|spell|export|email|plot|desk|table|sofa|chair|pdf|dwg|share|mail|whatsapp)s?\b", text):
+        if not lengths and not line.has("HINGE") and _OTHER.search(text) or not nouns and re.search(
+                r"\b(?:print|spell|export|email|plot|desk|table|sofa|chair|pdf|dwg|share|mail|whatsapp)s?\b"
+                r"(?! room| area| shop)", text):
             return [{"do": "unknown"}]
         if not verbs and re.match(r"(?:and |then )*(?:a|an|MORE) (?:<l\d+> )?(?:WIDE )?(?:DOOR|WINDOW)\b",
                                   text):
@@ -874,7 +902,10 @@ class _Parser:
                 verb = "MOVE"
         else:
             verb = verbs[0]
-            if verb == "MAKE" and len(verbs) > 1 or verb == "ADD" and len(verbs) > 1 and re.search(
+            if verb == "WANT" and len(verbs) > 1 and re.search(
+                    rf"<r\d+>.*\bWANT (?:to |be |SAME )*{verbs[1]}\b", text):
+                verb = verbs[1]  # "the balcony door needs shifting"
+            elif verb == "MAKE" and len(verbs) > 1 or verb == "ADD" and len(verbs) > 1 and re.search(
                     rf"\bADD (?:to |be )*{verbs[1]}\b", text) and verbs[1] != "ADD":
                 verb = verbs[1]  # "to be locked", "make it open", "needs moving"
             elif verb in ("GIVE", "ADD") and "GROW" in verbs[1:] and not nouns:
@@ -908,6 +939,13 @@ class _Parser:
                     rf"(?:LEFT|RIGHT) (?:by )?{_L}|{_L} INTO {_THE}<r|INTO {_THE}<r\d+> by", plain):
             verb = "MOVE"  # "the top wall 350 down the page"
         self.verb = verb
+        if not nouns and not rooms and line.has("INNER", "OUTER") and self.last.get("what") == "wall":
+            nouns = ["WALL"]  # "and the internal ones 115"
+        if verb == "MOVE" and nouns == ["WALL"] and not rooms and line.has("SAME") and (
+                self.last.get("what") in ("door", "window")) and re.search(
+                    rf"\b(?:on|along|in|of|UP|DOWN|LEFT|RIGHT|from) {_THE}(?:{_SIDE} )?WALL\b", text):
+            # "move it 200 down the left wall": the door goes along the wall, the wall stays
+            nouns = [self.last["what"].upper()]
         what = WHAT[nouns[0]] if nouns else ""
         same = not nouns and (not rooms or line.has("SAME"))
         if verb not in ("DEL", "MOVE", "LOCK", "UNLOCK") and (got := self.new_room(line)):
@@ -970,7 +1008,7 @@ class _Parser:
     def target(self, line: _Line, what: str, same: bool) -> tuple[str, dict]:
         """What is changed and where; of the instruction before when this one does not say."""
         if same and self.last.get("what") and (not what or what == self.last["what"]) and not (
-                re.search(rf"{_SIDE} SAME", line.text)):
+                re.search(rf"{_SIDE} SAME", line.text) or line.has("INNER", "OUTER")):
             where = self.last["where"]
             if line.has("ALL") and where.keys() & {"rooms", "kind"}:
                 where = where | {"all": True}  # "remove them all"
@@ -1266,9 +1304,10 @@ class _Parser:
                 raise _Ask("Which one: " + ", ".join(self.names.rooms[n] for n in found) + "?")
             room = self.names.rooms[found[0]]
             rest = line.text.split(f"<r{rooms[0]}>", 1)[1]
-        elif self.last.get("room"):
-            room = self.last["room"]
+        elif home := self.last.get("room") or self._home():
+            room = home
             rest = re.split(r"\bSAME\b|\bNAME\b", line.text)[-1]
+            rest = re.sub(r"^\s*(?:the |that |this )?room\b(?= \S)", " ", rest)
         else:
             raise _Ask("Which room should get another name?")
         if quote:
@@ -1279,6 +1318,11 @@ class _Parser:
             raise _Ask(f"What should {room} be called?")
         self.last = {"room": room}
         return [{"do": "rename", "room": room, "name": name[:1].upper() + name[1:]}]
+
+    def _home(self) -> str:
+        """The room of the walls, doors or windows of the last change, if it is one room."""
+        rooms = self.last.get("where", {}).get("rooms", [])
+        return rooms[0] if len(rooms) == 1 else ""
 
     def _typed(self, rest: str) -> str:
         """The new name as it was typed."""
@@ -1302,9 +1346,12 @@ class _Parser:
         if not best and (m := re.search(r"\b(?:to|as|called?|into|with|by|it)\s+(?:the |a )?([^,.;?!]+)",
                                         self.typed[self._after(rest):], re.I)):
             best = m[1]
+            if said := re.search(r"\b(?:name|label|title)\b.*?\b(?:to|as)\s+(?:the |a )?(.+)$", best,
+                                 re.I):
+                best = said[1]
         best = re.sub(r"(?:^(?:and|&)\s+)|(?:\s+(?:and|&)$)", "", best.strip(" .,;:!?"), flags=re.I)
         best = re.sub(rf"^(?:{lead}\s+)+", "", best.strip(" .,;:!?'\""), flags=re.I)
-        best = re.sub(r"\s+(?:please|pls|plz|instead|now|thanks|(?:on|in) the (?:plan|drawing|sheet))$",
+        best = re.sub(r"\s+(?:please|pls|plz|instead|now|thanks|too|also|as well|(?:on|in) the (?:plan|drawing|sheet))$",
                       "", best, flags=re.I)
         return best.strip(" '\"")
 
@@ -1592,7 +1639,8 @@ class _Parser:
             if got[0]["do"] == "ask" and out and out[-1]["do"] == "ask":
                 continue
             if got[0]["do"] == "ask" and "<l" not in line.text and not re.match(
-                    r"(?:please |can |you |and |the |)*(?:" + "|".join(VERBS) + r")\b", line.text):
+                    r"(?:please |can |you |and |the |for |in |<r\d+> |, )*(?:" + "|".join(VERBS) + r")\b",
+                    line.text):
                 soft.append(got[0])  # "the kitchen feels small." may only lead up to the next one
             if out and re.search(r"\b(?:sorry|actually|wait|i mean|rather|correction)\b",
                                  f"{prior} {line.text}") and (

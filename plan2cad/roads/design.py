@@ -20,6 +20,7 @@ SETBACK = 1.0  # clear space on both sides of the crossing
 RING_WIDTH = 4.0  # one lane around the island
 EXTRA_LENGTH = 60.0  # full-width part of an added lane near the junction
 TAPER = 30.0  # length over which it opens
+YELLOW, ALL_RED = 3, 2  # seconds after every green
 
 
 @dataclass

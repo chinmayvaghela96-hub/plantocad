@@ -544,9 +544,10 @@ def shown(picture: np.ndarray, gates: list[Gate], ways: list[Way], move: np.ndar
 
 
 def watch(film: Film, gates: list[Gate], tell, show=lambda picture: None,
-          stopped=lambda: False) -> dict:
+          stopped=lambda: False, walkers=None) -> dict:
     """Look through the whole video. ``gates`` in parts of the picture; ``tell`` gets the part that
-    is done and the seconds of video behind it, ``show`` a picture now and then."""
+    is done and the seconds of video behind it, ``show`` a picture now and then. ``walkers`` also
+    follows the people on foot."""
     size = np.array([film.wide, film.high])
     gates = [Gate(tuple(np.array(g.a) * size), tuple(np.array(g.b) * size),
                   tuple(np.array(g.into) * size)) for g in gates]
@@ -569,6 +570,8 @@ def watch(film: Film, gates: list[Gate], tell, show=lambda picture: None,
             move = shake.look(picture)
             # The far roads take turns, so that it takes twice as long at most.
             boxes, scores = vehicles(picture, parts[looks % len(parts):][:1] if parts else [])
+            if walkers and looks % 2 == 0:  # people are slow: half as many pictures will do
+                walkers.add(now, picture, boxes, move)
             looks += 1
             boxes[:, :2] -= move
             follower.add(now, boxes, scores)
@@ -582,8 +585,9 @@ def watch(film: Film, gates: list[Gate], tell, show=lambda picture: None,
             column += 1 / SLIT
     if now < 5:
         raise DrawingError("This video is shorter than 5 seconds. Film at least 15 minutes.")
-    found = events(follower.ways(), gates)
-    return {"seconds": now, "found": found, "slits": slits,
+    ways = follower.ways()
+    return {"seconds": now, "found": events(ways, gates), "slits": slits, "ways": ways,
+            "gates": gates,
             "moved": shake.most / math.hypot(*size)}
 
 

@@ -216,6 +216,7 @@ body:has(#empty:not([hidden])) #open { display:none; }
 #film .away:focus-visible + ul { outline:2px solid var(--blue); }
 #film canvas, #film img { position:static; display:block; width:100%; height:auto; margin-top:10px; border-radius:6px; background:#1d2733; }
 #film canvas { cursor:crosshair; touch-action:none; }
+#film .check { display:flex; gap:8px; align-items:center; margin:10px 0; font-size:14px; } #film-real { width:90px; }
 #film .roads-row, #film-lines { display:flex; flex-wrap:wrap; gap:6px; }
 #film .roads-row button[aria-pressed=true], #film-lines button[aria-pressed=true] { background:#e5eefb; border-color:var(--blue); color:var(--ink); font-weight:600; }
 #film-key span { display:inline-block; width:10px; height:10px; border-radius:50%; margin:0 5px 0 12px; }

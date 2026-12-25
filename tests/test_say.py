@@ -117,3 +117,37 @@ def test_strange_text_never_breaks_the_reader():
              "3' 0 -5 1e9 by to from left split add undo 2 x bed room \\ [ * + ? toilet").split()
     for _ in range(400):
         assert parse(" ".join(rng.choices(words, k=rng.randint(1, 14))), ROOMS)
+
+
+def test_no_part_of_a_sentence_disappears():
+    """What is not clear in one part is asked, also when the other parts are clear."""
+    got = parse("Kitchen, reduce the window on the top wall and lock the passage door", ROOMS)
+    assert [g["do"] for g in got] == ["ask", "lock"]
+    got = parse("Kitchen, shrink the window. Rename Passage to Lobby.", ROOMS)
+    assert [g["do"] for g in got] == ["ask", "rename"]
+    got = parse("Kitchen, lose the window on the top wall and put a 900 door in the right wall",
+                ROOMS)
+    assert [(g["do"], g["what"], g["where"]["side"]) for g in got] == [
+        ("delete", "window", "top"), ("add", "door", "right")]
+
+
+def test_the_other_kind_of_wall_is_not_the_one_before():
+    got = parse("make all external walls 230 and set all the internal ones to 115", ROOMS)
+    assert [(g["thick"], g["where"]) for g in got] == [
+        (230, {"outer": True}), (115, {"inner": True})]
+
+
+def test_the_new_name_is_only_the_name():
+    got = parse("increase the depth of the kitchen by 450 mm and change its name to Pantry", ROOMS)
+    assert got[0]["by"] == 450 and got[1] == {"do": "rename", "room": "Kitchen", "name": "Pantry"}
+    assert one("change the Passage label to Foyer too")["name"] == "Foyer"
+
+
+def test_a_door_moves_along_the_wall_and_the_wall_stays():
+    got = parse("widen the kitchen door by 100 and move it 200 down the left wall", ROOMS)
+    assert [got[1][k] for k in ("do", "what", "by", "to")] == ["shift", "door", 200, "down"]
+
+
+def test_a_window_becomes_a_door():
+    got = one("kitchen window on the bottom wall becomes a door")
+    assert (got["do"], got["into"], got["where"]["side"]) == ("kind", "door", "bottom")

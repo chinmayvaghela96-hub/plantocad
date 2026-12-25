@@ -6,7 +6,7 @@ import shapely
 
 from .. import boq
 from ..pdf_writer import Page, text_width, write
-from . import design, traffic
+from . import design, flow, traffic
 
 W, H = 420.0, 297.0  # A3, millimetres
 EDGE = 14.0
@@ -117,6 +117,17 @@ def _drawing(page: Page, place: dict, plan: design.Layout, box, view) -> None:
     page.text((nx, ny + 12), "N", 3, align="center")
 
 
+def _on_foot(result: dict) -> str:
+    """The worst crossing of a design for somebody who walks."""
+    rows = result.get("walking") or []
+    if not result["signal"]:
+        return "until there is a gap"
+    if not rows or any(r["wait"] is None for r in rows):
+        return "never long enough"
+    text = str(max(r["wait"] for r in rows))
+    return text if all(r["free"] for r in rows) else text + ", with turning traffic"
+
+
 def _through(result: dict) -> str:
     """Never above what arrives: vehicles waiting from before may add a few."""
     return str(min(result["through"], result["wanted"]))
@@ -156,13 +167,15 @@ def _table(page: Page, x: float, y: float, widths: list[float], rows: list[list[
 
 def build(place: dict, options: list[dict], results: list[dict], flaws: list[str],
           changes: list[list[str]], counts: list[dict], chosen: int, sample: bool,
-          title: str = "", date: str = "", years: int = 0, growth: float = 0) -> bytes:
-    """``options[0]`` is today; ``chosen`` is the design that is proposed."""
+          title: str = "", date: str = "", years: int = 0, growth: float = 0,
+          watched: dict | None = None, fit: dict | None = None) -> bytes:
+    """``options[0]`` is today; ``chosen`` is the design that is proposed. ``watched`` is what a
+    video showed and ``fit`` how the simulation compares with it."""
     plans = [design.layout(place["arms"], o) for o in options]
     now, new = plans[0], plans[chosen]
     title = title or "Junction improvement report"
     name = place["name"] if len(place["name"]) < 70 else place["name"][:67] + "..."
-    total, side = 4, 128.0
+    total, side = 5 + bool(watched), 128.0
     # Both pictures show the same ground at the same scale.
     reach = max(a.stop for p in (now, new) for a in p.arms) + 32
     left = (EDGE, 16.0, W - 2 * EDGE - side - 8, H - 46.0)
@@ -223,6 +236,9 @@ def build(place: dict, options: list[dict], results: list[dict], flaws: list[str
             ["Longest queue, metres", *(str(r["queue"]) for r in results)],
             ["Vehicles through in an hour", *(f"{_through(r)} of {r['wanted']}" for r in results)],
             ["Too full", *("Yes" if r["overloaded"] else "No" for r in results)],
+            *([["Copes with this much more traffic", *(flow.reserve(r) for r in results)]]
+              if any("reserve" in r for r in results) else []),
+            ["Longest wait to walk over a road, seconds", *(_on_foot(r) for r in results)],
             ["New buildings touched on the map", *(str(max(0, len(design.conflicts(
                 p, place["buildings"])) - len(design.conflicts(now, place["buildings"]))))
                 for p in plans)]]
@@ -248,8 +264,68 @@ def build(place: dict, options: list[dict], results: list[dict], flaws: list[str
                    "real count before any decision.", W - 2 * EDGE, 3, (0.75, 0.2, 0.1))
     pages.append(page)
 
-    page, y = sheet(4, "Quantities of the proposed design", "For a first estimate. The Excel file "
-                    "has the same list with room for rates.")
+    page, y = sheet(4, "Who drives where", "Vehicles an hour, as the designs were tested with"
+                    + ahead + ". The width of a stream is its car units.")
+    if sample:
+        source = "SAMPLE TRAFFIC, invented."
+    elif watched:
+        source = f"Counted in {watched['seconds'] / 60:.0f} minutes of video."
+    else:
+        source = "Typed in by hand."
+    y = _paragraph(page, EDGE, y, source, W - 2 * EDGE, 3)
+    flow.diagram(page, (EDGE, 16, W - 2 * EDGE - 70, y - 18), place, new, counts)
+    for n, (turn, name_) in enumerate(flow.TURN.items()):
+        at = W - EDGE - 60, y - 10 - 8 * n
+        page.path([at, (at[0] + 12, at[1])], width=2, color=flow.COLOUR[turn])
+        page.text((at[0] + 16, at[1] - 1), name_, 3)
+    pages.append(page)
+
+    if watched:
+        page, y = sheet(5, "What the video showed", f"{watched['seconds'] / 60:.0f} minutes. "
+                        "All of this was SEEN; nothing here comes from the simulation. Vehicles "
+                        "that stood or drove hidden behind others are missing.")
+        rows = [["Road", "Came in, an hour", "Standing time, s", "Queue, m", "People walking over, "
+                 "an hour"]]
+        for n, (arm, road) in enumerate(zip(watched["arms"], watched["roads"])):
+            afoot = (watched.get("people") or [None] * 9)[n]
+            queue = "not known" if road["queue"] is None else (
+                f"more than {road['queue']:.0f}" if road["beyond"] else f"{road['queue']:.0f}")
+            rows.append([f"{chr(65 + arm)}: {place['arms'][arm]['name']}",
+                         f"{road['hour']} ± {road['hour_off']}",
+                         "-" if road["stopped"] is None else f"{road['stopped']:.0f}", queue,
+                         "not counted" if afoot is None else str(afoot["hour"])])
+        y = _table(page, EDGE, y, [110, 50, 50, 50, 70], rows) - 8
+        if watched.get("why"):
+            y = _paragraph(page, EDGE, y, "No lengths: " + watched["why"], W - 2 * EDGE, 2.5, GREY)
+        if watched.get("signal"):
+            y = _paragraph(page, EDGE, y, f"The signal repeats every "
+                           f"{watched['signal']['cycle']:g} seconds.", W - 2 * EDGE)
+        y -= 6
+        page.text((EDGE, y), "Does the simulation behave like this road?", 3.4)
+        y -= 7
+        if fit is None:
+            y = _paragraph(page, EDGE, y, "Not tested. The simulation drives as usual.",
+                           W - 2 * EDGE)
+        else:
+            y = _paragraph(page, EDGE, y, flow.verdict(fit), W - 2 * EDGE, 2.8,
+                           INK if fit["good"] else (0.75, 0.2, 0.1))
+            for note in fit["notes"]:
+                y = _paragraph(page, EDGE, y, note, W - 2 * EDGE, 2.4, GREY, "-")
+            by: dict[int, dict] = {}
+            for p in fit["pairs"]:
+                by.setdefault(p["arm"], {})[p["what"]] = p
+            heads = {"flow": "Vehicles an hour", "rush": "In 10 s while a queue drains",
+                     "stopped": "Standing time, s", "queue": "Queue, m"}
+            rows = [["Road", *(f"{h}: seen / simulated" for h in heads.values())]]
+            for arm, some in sorted(by.items()):
+                rows.append([f"{chr(65 + arm)}: {place['arms'][arm]['name']}", *(
+                    "-" if k not in some else f"{some[k]['seen']:g} / {some[k]['simulated']:g}"
+                    + ("" if some[k]["good"] else "  (apart)") for k in heads)])
+            _table(page, EDGE, y - 2, [110, 65, 72, 65, 65], rows)
+        pages.append(page)
+
+    page, y = sheet(total, "Quantities of the proposed design", "For a first estimate. The Excel "
+                    "file has the same list with room for rates.")
     made = boq.of_junction(new, now if chosen else None)
     rows = [["Item", "Quantity", "Unit"]]
     for part, lines in made["parts"]:
