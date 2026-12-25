@@ -1414,7 +1414,10 @@ def convert_dxf(
     wall_height_m: float = 3.0,
     wall_layers: list[str] | None = None,
 ) -> CadModel:
-    plan = layout_dxf(content, unit=unit, wall_layers=wall_layers)
+    return model_of(layout_dxf(content, unit=unit, wall_layers=wall_layers), wall_height_m)
+
+
+def model_of(plan: Layout, wall_height_m: float) -> CadModel:
     solids, warnings, counts = solids_of(plan, wall_height_m)
 
     min_x, min_y, max_x, max_y = plan.filled.bounds

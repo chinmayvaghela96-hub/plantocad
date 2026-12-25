@@ -110,32 +110,42 @@ def _rooms(plan: cad.Layout) -> tuple[list[Polygon], int]:
     # A break between two rooms makes them one hole; when the mended pieces fill that hole,
     # they are the rooms. Walls that stand free inside a room keep it whole.
     kept, split = [], 0
+    tree = shapely.STRtree(mended)
     for room in rooms:
         whole = room.buffer(0.01)
-        pieces = [m for m in mended if whole.contains(m)]
+        pieces = [mended[i] for i in sorted(tree.query(whole, predicate="contains"))]
         if len(pieces) > 1 and sum(m.area for m in pieces) >= 0.8 * room.area:
             kept += pieces
             split += len(pieces) - 1
         else:
             kept.append(room)
+    tree = shapely.STRtree(kept)
     extra = [
         m for m in mended
-        if not any(m.intersection(room).area > 0.2 * min(room.area, m.area) for room in kept)
+        if not any(m.intersection(kept[i]).area > 0.2 * min(kept[i].area, m.area)
+                   for i in tree.query(m, predicate="intersects"))
     ]
     # A room inside another one is counted once, and its floor is not the outer room's.
-    rooms = []
-    for room in sorted(kept + extra, key=lambda r: r.area):
-        inner = [r for r in rooms if room.intersection(r).area > 0.9 * r.area]
+    found: dict[int, Polygon] = {}
+    order = sorted(kept + extra, key=lambda r: r.area)
+    tree, parts = shapely.STRtree(order), None
+    for n, room in enumerate(order):
+        inner = [found[i] for i in sorted(tree.query(room, predicate="intersects"))
+                 if i in found and room.intersection(found[i]).area > 0.9 * found[i].area]
         if any(r.area > 0.9 * room.area for r in inner):
             continue
         if inner:
-            built = [Polygon(part.exterior) for part in cad._polygons(closed, 0)
-                     if room.contains(part)]
+            if parts is None:
+                parts = cad._polygons(closed, 0)
+                walls = shapely.STRtree(parts)
+            built = [Polygon(parts[i].exterior)
+                     for i in sorted(walls.query(room, predicate="contains"))]
             left = cad._polygons(room.difference(shapely.union_all([*inner, *built])), 0.8)
             if not left:
                 continue
             room = max(left, key=lambda r: r.area)
-        rooms.append(room)
+        found[n] = room
+    rooms = list(found.values())
     return rooms, len(extra) + split
 
 

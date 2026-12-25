@@ -334,6 +334,25 @@ def build_dxf(
     return _bytes_of(dxf_document(items, mm_per_unit, doors, marks))
 
 
+def _write(target, item: Item, layer: str, at, k: float) -> None:
+    """One line, arc or text in a CAD file."""
+    style = {"layer": layer}
+    if item.dashed:
+        style |= {"linetype": "DASHED", "ltscale": 10}
+    if item.kind == "poly" and len(item.pts) == 2:
+        target.add_line(at(item.pts[0]), at(item.pts[1]), dxfattribs=style)
+    elif item.kind == "poly":
+        target.add_lwpolyline([at(p) for p in item.pts], close=item.closed, dxfattribs=style)
+    elif item.kind == "circle":
+        target.add_circle(at(item.c), item.r * k, dxfattribs=style)
+    elif item.kind == "arc":
+        target.add_arc(at(item.c), item.r * k, item.a0, item.a1, dxfattribs=style)
+    elif item.kind == "text" and not item.outline:
+        height = max(item.h * k, 1.0)
+        target.add_text(item.text, height=height, rotation=item.rot, dxfattribs=style) \
+            .set_placement(at(item.pts[0]), align=TextEntityAlignment.LEFT)
+
+
 def dxf_document(items, mm_per_unit, doors=None, marks=None):
     doc = ezdxf.new("R2010", setup=True)
     doc.header["$INSUNITS"] = 4
@@ -357,22 +376,7 @@ def dxf_document(items, mm_per_unit, doors=None, marks=None):
             layer = re.sub(r'[<>/\\":;?*|=`,]', "_", item.src)[:200]  # keep the PDF's own name
             if layer not in doc.layers:
                 doc.layers.add(layer, color=LAYERS[OTHER])
-        style = {"layer": layer}
-        target = homes.get(item.id, space)
-        if item.dashed:
-            style |= {"linetype": "DASHED", "ltscale": 10}
-        if item.kind == "poly" and len(item.pts) == 2:
-            target.add_line(at(item.pts[0]), at(item.pts[1]), dxfattribs=style)
-        elif item.kind == "poly":
-            target.add_lwpolyline([at(p) for p in item.pts], close=item.closed, dxfattribs=style)
-        elif item.kind == "circle":
-            target.add_circle(at(item.c), item.r * mm_per_unit, dxfattribs=style)
-        elif item.kind == "arc":
-            target.add_arc(at(item.c), item.r * mm_per_unit, item.a0, item.a1, dxfattribs=style)
-        elif item.kind == "text" and not item.outline:
-            height = max(item.h * mm_per_unit, 1.0)
-            target.add_text(item.text, height=height, rotation=item.rot, dxfattribs=style) \
-                .set_placement(at(item.pts[0]), align=TextEntityAlignment.LEFT)
+        _write(homes.get(item.id, space), item, layer, at, mm_per_unit)
     if marks:
         marking.draw(doc, marks, at, mm_per_unit)
     return doc
@@ -389,7 +393,11 @@ def relayer_dxf(content: bytes, items: list[Item], marks: dict | None = None) ->
     for name, color in LAYERS.items():
         if name not in doc.layers:
             doc.layers.add(name, color=color)
-    for entity in doc.modelspace():
+    cut = getattr(items, "cut", frozenset())
+    space = doc.modelspace()
+    if cut or any(i.made for i in items):
+        _edit(doc, space, items, cut)
+    for entity in space:
         layers = wanted.get(entity.dxf.handle)
         # A block holding several kinds of things keeps its own layers.
         # Anything we did not recognise also stays on the layer the user gave it.
@@ -398,6 +406,18 @@ def relayer_dxf(content: bytes, items: list[Item], marks: dict | None = None) ->
     if marks:
         marking.draw(doc, marks, lambda p: (p[0], p[1]), 1.0)
     return _bytes_of(doc)
+
+
+def _edit(doc, space, items: list[Item], cut) -> None:
+    """Exchanges what an edit changed; every other entity of the file stays untouched."""
+    for entity in [e for e in space if e.dxf.handle in cut]:
+        space.delete_entity(entity)
+    if "DASHED" not in doc.linetypes:
+        doc.linetypes.add("DASHED", [0.75, 0.5, -0.25])
+    for item in items:
+        if item.made or item.handle in cut:
+            layer = item.layer if item.layer != OTHER or item.src not in doc.layers else item.src
+            _write(space, item, layer, lambda p: (p[0], p[1]), 1.0)
 
 
 def _door_groups(items: list[Item], mm_per_unit: float) -> list[list[Item]]:
@@ -456,12 +476,9 @@ def build_model(
     items: list[Item], mm_per_unit: float, wall_height_m: float, box: list[float] | None = None
 ):
     """3D model for SketchUp, from exactly the lines the user sees on the wall layers."""
-    flat = _plan_items(items, mm_per_unit, box)
+    plan, _, _ = layout(items, mm_per_unit, box)
     try:
-        return cad_export.convert_dxf(
-            build_dxf(flat, mm_per_unit, doors=_door_groups(flat, mm_per_unit)),
-            unit="mm", wall_height_m=wall_height_m, wall_layers=[WALL],
-        )
+        return cad_export.model_of(plan, wall_height_m)
     except cad_export.CadConversionError as exc:
         raise DrawingError(str(exc)) from exc
 
@@ -492,6 +509,11 @@ def _cast(flat: list[Item], mm_per_unit: float) -> list[list]:
 
 def layout(items: list[Item], mm_per_unit: float, box: list[float] | None = None):
     """Walls and openings in metres, where their 0,0 lies, and the items around the plan."""
+    if (model := getattr(items, "model", None)) is not None:
+        return _edited(items, model, mm_per_unit, box)
+    if any(i.made for i in items):  # never read again what an edit has settled
+        raise DrawingError("This drawing was edited, but its walls were not sent along. Open the "
+                           "edited project again.")
     flat = _plan_items(items, mm_per_unit, box)
     try:
         plan = cad_export.layout_dxf(
@@ -514,6 +536,21 @@ def layout(items: list[Item], mm_per_unit: float, box: list[float] | None = None
     _finish_rooms(plan, near, rooms, (ox, oy), k)
     _put_back(plan, waiting)
     return plan, (ox, oy), near
+
+
+def _edited(items, model, mm_per_unit: float, box):
+    """An edited plan: its walls are what the user made them."""
+    k = 1000 / mm_per_unit
+    if abs(model.per / k - 1) > 1e-6:
+        raise DrawingError("The scale was changed after the plan was edited.")
+    if box and model.box and max(abs(a - b) for a, b in zip(box, model.box)) > 0.01 * k:
+        raise DrawingError("Only the plan that was edited can be used here. Choose it on the "
+                           "sheet.")
+    plan = model.layout()
+    x0, y0, x1, y1 = plan.filled.bounds
+    ox, oy = model.origin
+    near = within(list(items), [x0 * k + ox, y0 * k + oy, x1 * k + ox, y1 * k + oy], 5 * k)
+    return plan, model.origin, near
 
 
 def _open_balconies(plan, items: list[Item], origin, k: float) -> None:

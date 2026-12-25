@@ -7,6 +7,7 @@ give the same shape, so a plan nobody has changed stays as it was drawn. All in 
 """
 
 import math
+import re
 from dataclasses import dataclass, field, replace
 
 import numpy as np
@@ -15,10 +16,12 @@ from shapely.geometry import LineString, Point, Polygon, mapping, shape
 
 from .. import cad_export as cad
 from .. import safe
+from ..model import DrawingError, Items
 
 GRID = 0.0005
 EVEN = 0.012  # faces of one wall on both sides of an opening may be this far out of line
 LEAST = 0.004  # m2; a smaller rest is the corner of a joint and belongs to its wall
+SWINGS = ("a+", "a-", "b+", "b-")
 LETTERS = {"wall": "W", "door": "D", "window": "N", "block": "C", "way": "P"}
 
 
@@ -35,6 +38,7 @@ class Element:
     why: str = ""  # what is doubtful about it
     state: str = "read"  # "read", "changed", "added" or "confirmed"
     locked: bool = False
+    swing: str = ""  # of a door: hinge at end a or b, opening to side + or - of the wall
 
     @property
     def long(self) -> float:
@@ -47,8 +51,8 @@ class Element:
     def to_dict(self) -> dict:
         out = {"id": self.id, "kind": self.kind, "a": _round(self.a), "b": _round(self.b),
                "thick": round(self.thick, 5), "sure": round(self.sure, 2), "state": self.state,
-               "shape": [[_round(p) for p in ring] for ring in mapping(self.shape)["coordinates"]]}
-        for name in ("host", "why", "locked"):
+               "shape": _rings(self.shape)}
+        for name in ("host", "why", "locked", "swing"):
             if getattr(self, name):
                 out[name] = getattr(self, name)
         return out
@@ -58,18 +62,28 @@ def _round(p) -> list[float]:
     return [round(float(p[0]), 6), round(float(p[1]), 6)]
 
 
+def _rings(ring: Polygon) -> list:
+    out = [[_round(p) for p in part] for part in mapping(ring)["coordinates"]]
+    if shape({"type": "Polygon", "coordinates": out}).is_valid:
+        return out
+    # Rounded to a micrometre a sliver can cross itself; then every digit is kept.
+    return [[[float(v) for v in p] for p in part] for part in mapping(ring)["coordinates"]]
+
+
 def element(data: dict) -> Element:
     ring = shape({"type": "Polygon", "coordinates": data["shape"]})
-    if data["kind"] not in LETTERS or not ring.is_valid or ring.is_empty:
+    known = re.fullmatch(r"[WDNCP]\d{1,7}", str(data["id"])) and data["kind"] in LETTERS
+    if not known or not ring.is_valid or ring.is_empty:
         raise ValueError("bad element")
     a, b = (tuple(float(v) for v in data[n]) for n in "ab")
     numbers = [*a, *b, float(data["thick"]), *shapely.get_coordinates(ring).ravel()]
     if len(a) != 2 or len(b) != 2 or not all(map(math.isfinite, numbers)):
         raise ValueError("bad element")
-    return Element(str(data["id"])[:12], data["kind"], ring, a, b, float(data["thick"]),
+    return Element(str(data["id"]), data["kind"], ring, a, b, float(data["thick"]),
                    str(data.get("host", ""))[:12], float(data.get("sure", 1)),
                    str(data.get("why", ""))[:200], str(data.get("state", "read"))[:12],
-                   bool(data.get("locked")))
+                   bool(data.get("locked")),
+                   data["swing"] if data.get("swing") in SWINGS else "")
 
 
 def bar(a, b, thick: float) -> Polygon:
@@ -90,6 +104,7 @@ class Model:
     box: list[float] | None = None
     warnings: list[str] = field(default_factory=list)
     count: int = 0  # the highest number given so far; numbers are never used again
+    shut: object = field(default=None, compare=False, repr=False)  # kept to find rooms quickly
 
     def fresh(self, kind: str) -> str:
         self.count += 1
@@ -139,7 +154,7 @@ class Model:
 
 def model(data: dict) -> Model:
     """From the page or a project file; raises ValueError or KeyError when it is not sound."""
-    found = [element(e) for e in data["elements"]]
+    found = sorted((element(e) for e in data["elements"]), key=lambda e: int(e.id[1:]))
     out = Model({e.id: e for e in found}, (float(data["origin"][0]), float(data["origin"][1])),
                 float(data["per"]), [float(v) for v in data["box"]] if data.get("box") else None,
                 [str(w)[:300] for w in data.get("warnings", [])][:50], int(data["count"]))
@@ -181,6 +196,17 @@ def passages(walls: list[Element], whole) -> list[cad._Gap]:
         for gap in cad._find_gaps([own], whole):
             if (gap.end <= run.start + 1e-6) == at_start:
                 out.append(gap)
+    return out
+
+
+def with_model(items: list, data: dict, cut=()) -> Items:
+    """The lines of an edited plan together with its walls."""
+    out = Items(items)
+    try:
+        out.model = model(data)
+        out.cut = frozenset(str(h)[:16] for h in cut)
+    except (KeyError, TypeError, ValueError, IndexError, AttributeError) as exc:
+        raise DrawingError("The edited plan is not valid.") from exc
     return out
 
 
@@ -273,6 +299,20 @@ def take_apart(plan: cad.Layout, origin, per: float, box=None) -> Model:
         bounds[len(taken)] = strip.bounds
         taken.append(strip)
         walls.append(Element(made.fresh("wall"), "wall", _one(real, strip), _pt(a), _pt(b), thick))
+    # Walls the reader had no pair of lines for, such as the legs of an L of concrete.
+    rest = safe.difference(whole, safe.union_all(
+        [*taken, *(o.footprint for o in plan.openings)], GRID), GRID) if taken else whole
+    for part in cad._polygons(rest, 0.02):
+        for a, b, thick in _bars(part):
+            d = (b - a) / math.dist(a, b)
+            n = np.array([-d[1], d[0]])
+            line = _Line(_pt(d), 0, thick, float(d @ a), float(d @ b))
+            start, end = _to_corners(line, whole, d, n, float(n @ a), thick)
+            a, b = d * start + n * float(n @ a), d * end + n * float(n @ a)
+            strip = bar(a, b, thick)
+            taken.append(strip)
+            walls.append(Element(made.fresh("wall"), "wall", _one(strip.intersection(whole), strip),
+                                 _pt(a), _pt(b), thick))
     openings = []
     tree = shapely.STRtree(taken) if taken else None
     for o in plan.openings:
@@ -311,6 +351,47 @@ def way(made: Model, gap: cad._Gap) -> Element:
     off = n * (gap.run.low + gap.run.high) / 2
     a, b, thick = d * gap.start + off, d * gap.end + off, gap.run.high - gap.run.low
     return Element(made.fresh("way"), "way", bar(a, b, thick), _pt(a), _pt(b), thick)
+
+
+def _bars(part: Polygon) -> list[tuple]:
+    """Straight walls in a solid piece: (a, b, thickness) of each. Columns are left out."""
+    out = []
+    todo = [part]
+    while todo and len(out) < 60:
+        piece = todo.pop()
+        best = None
+        rings = [np.array(r.coords) for r in (piece.exterior, *piece.interiors)]
+        p = np.concatenate([r[:-1] for r in rings])
+        q = np.concatenate([r[1:] for r in rings])
+        run = q - p
+        long = np.hypot(run[:, 0], run[:, 1])
+        keep = np.flatnonzero(long > 0.15)
+        if len(keep) > 200:  # no wall but a drawing of something
+            continue
+        for i in keep[np.argsort(-long[keep])]:
+            if best is not None and long[i] <= best[0]:
+                break
+            d = run[i] / long[i]
+            n = np.array([-d[1], d[0]])
+            for j in keep:
+                if d @ run[j] > -0.9999 * long[j]:
+                    continue  # a face opposite runs the other way
+                thick = abs(float(n @ (p[j] - p[i])))
+                lo = max(0.0, float(d @ (q[j] - p[i])))
+                hi = min(float(long[i]), float(d @ (p[j] - p[i])))
+                if not 0.04 <= thick <= 0.7 or hi - lo < max(0.3, 1.6 * thick) or (
+                        best is not None and hi - lo <= best[0]):
+                    continue
+                middle = p[i] + n * float(n @ (p[j] - p[i])) / 2
+                a, b = middle + d * lo, middle + d * hi
+                strip = bar(a, b, thick)
+                if strip.intersection(piece).area > 0.985 * strip.area:
+                    best = (hi - lo, a, b, thick, strip)
+        if best is None:
+            continue
+        out.append(best[1:4])
+        todo += cad._polygons(safe.difference(piece, best[4], GRID), 0.02)
+    return out
 
 
 def _pt(p) -> tuple[float, float]:

@@ -13,6 +13,8 @@ from fastapi.staticfiles import StaticFiles
 
 from . import boq, building, convert, dwg, kind, licence, working
 from .compare_api import router as comparing
+from .edit import elements
+from .edit.api import router as editing
 from .model import LAYERS, DrawingError, item_from_dict
 from .roads.api import router as roads
 from .roads.marking_api import router as lane_marking
@@ -58,6 +60,8 @@ def _parsed(data: dict):
         items = [item_from_dict(item) for item in data["items"]]
         scale = float(data.get("mm_per_unit") or 0)
         box, page = _numbers(data.get("box"), 4), _numbers(data.get("page_size"), 2)
+        if data.get("model"):
+            items = elements.with_model(items, data["model"], data.get("cut") or ())
     except (ValueError, KeyError, TypeError, IndexError, AttributeError) as exc:
         raise HTTPException(422, "The drawing data is not valid.") from exc
     except DrawingError as exc:
@@ -248,6 +252,7 @@ def marking_page() -> FileResponse:
 
 
 app.include_router(licence.router)
+app.include_router(editing)
 app.include_router(roads)
 app.include_router(comparing)
 app.include_router(updating)

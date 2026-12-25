@@ -11,6 +11,7 @@ from shapely import affinity
 from shapely.geometry import LineString, Point, Polygon, box
 
 from .. import convert, fittings, marking
+from ..edit import elements
 from ..model import DIMS, DOOR, TEXT, WALL, WINDOW, DrawingError, Item, item_from_dict
 
 KINDS = (
@@ -191,7 +192,10 @@ def of(found: dict) -> Plan:
         raise DrawingError("The size of this plan is not known. Open it in Paper or PDF to CAD "
                            "first, set one size, and bring the CAD file here.")
     items = [item_from_dict(i) for i in found["items"]]
-    items = _closed(items, k)
+    if found.get("model"):
+        items = elements.with_model(items, found["model"])
+    else:
+        items = _closed(items, k)
     areas = found["areas"]
     plan, origin, near = convert.layout(items, k, areas[0]["box"] if areas else None)
     per = 1000 / k

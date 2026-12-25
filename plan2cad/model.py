@@ -43,6 +43,7 @@ class Item:
     sure: bool = True
     handle: str = ""  # top-level DXF entity this came from
     outline: bool = False  # text already drawn as lines, or one of those lines
+    made: bool = False  # drawn by an edit here, not in the file
 
     def segments(self) -> list[tuple[Pt, Pt]]:
         if self.kind == "poly":
@@ -75,6 +76,14 @@ class Item:
 
     def to_dict(self) -> dict:
         return {**self.__dict__, "pts": list(self.pts)}
+
+
+class Items(list):
+    """The lines of a drawing. After an edit ``model`` holds the walls and openings: they are then
+    taken from there and not read from the lines again."""
+
+    model = None
+    cut: frozenset = frozenset()  # handles of the entities of the file that an edit changed
 
 
 def item_from_dict(data: dict) -> Item:
