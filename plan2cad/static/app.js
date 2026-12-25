@@ -161,7 +161,7 @@ $("units").onchange = () => askMarks();
 $("area").onchange = () => { Edit.leave(); const b = plan.areas[$("area").value].box; zoomTo(b, 0.18); askMarks(); floorList(); };
 
 function zoomTo(b, pad = 0.06) {
-  const bar = 56, w = canvas.clientWidth, h = canvas.clientHeight - bar; // keep clear of the buttons
+  const bar = Edit.on ? $("edittools").offsetHeight + 16 : 56, w = canvas.clientWidth, h = canvas.clientHeight - bar; // keep clear of the buttons
   const bw = Math.max(b[2] - b[0], 1e-6), bh = Math.max(b[3] - b[1], 1e-6);
   view.k = Math.min(w / bw, h / bh) * (1 - 2 * pad);
   view.x = (b[0] + b[2]) / 2 - w / 2 / view.k; view.y = (b[1] + b[3]) / 2 - (h / 2 + bar) / view.k;

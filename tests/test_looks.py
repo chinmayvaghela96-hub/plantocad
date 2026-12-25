@@ -2,6 +2,7 @@
 
 import json
 from dataclasses import replace
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -10,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from plan2cad import convert, server
 from plan2cad.edit import change, lines, things
+from plan2cad.edit.reread import reread
 from plan2cad.model import DIMS, WALL, WINDOW, Item, item_from_dict
 from plan2cad.site import audit, looks, spans
 from tests.plans import flat, house, to_pdf
@@ -286,3 +288,55 @@ def test_the_tool_page_takes_building_rules():
     assert plain.status_code == ruled.status_code == 200
     assert "Building rules" in ruled.text and "Building rules" not in plain.text
     assert ask(place="nowhere").status_code == 422
+
+
+def test_a_closed_corner_closes_the_room_and_undo_is_exact():
+    """The walls are read again where a single line of them was changed, and only there."""
+    content = (Path(__file__).parent.parent / "plan2cad/static/examples/flat-mistakes.pdf"
+               ).read_bytes()
+    found = convert.read(content, "p.pdf")
+    items = items_of(found)
+    state = begun(found, items)
+    listed = checked(state).json()["findings"]
+    assert any("no closed room" in f["text"] for f in listed)
+    (corner,) = [f for f in listed if "corner is open" in f["text"]]
+    change_ = json.dumps(corner["ops"])
+    tried = client.post("/api/edit/try", data={"token": state["token"], "version": 0,
+                                               "change": change_}).json()
+    got = client.post("/api/edit/apply", data={"token": state["token"], "version": 0,
+                                               "change": change_}).json()
+    assert got["ok"] and tried["step"] == got["step"]
+    before = {e["id"]: e for e in state["model"]["elements"]}
+    touched = {e["id"] for e in got["step"]["set"]} | set(got["step"]["gone"])
+    assert touched and len(touched) < len(before) / 2
+    listed = checked(state, 1).json()["findings"]
+    assert not any("no closed room" in f["text"] or "corner" in f["text"] for f in listed)
+    rooms = client.post("/api/edit/look", data={"token": state["token"], "version": 1}).json()
+    assert any("LIVING ROOM" in r["names"] for r in rooms["rooms"])
+    back = client.post("/api/edit/restore", data={"token": state["token"], "version": 1,
+                                                  "step": json.dumps(got["undo"])})
+    assert back.status_code == 200
+    from plan2cad.edit import api
+    plan = api._OPEN[state["token"]]
+    assert {i: e.to_dict() for i, e in plan.model.elements.items()} == before
+    assert {i.id: i for i in items} == plan.items
+
+
+def test_a_line_of_no_wall_reads_nothing_again(read):
+    s, items = audit.look(read), items_of(read)
+    word = next(i for i in items if i.kind == "text")
+    assert reread(s.model, items, [word]) is s.model
+
+
+def test_locks_and_names_far_away_stay(read):
+    s, items = audit.look(read), items_of(read)
+    far = max(s.model.of("wall"), key=lambda w: w.b[0] + w.b[1])
+    s.model.elements[far.id] = replace(far, locked=True)
+    line = min((i for i in items if i.layer == WALL and i.kind == "poly" and len(i.pts) == 2),
+               key=lambda i: sum(map(sum, i.pts)))
+    new = replace(line, id=9999, pts=[line.pts[0], tuple(np.add(line.pts[0], np.subtract(
+        line.pts[1], line.pts[0]) * 0.8))])
+    m = reread(s.model, [*(i for i in items if i.id != line.id), new], [line, new])
+    assert m.elements[far.id].locked and set(m.elements) & set(s.model.elements)
+    assert all(m.elements[i] == e for i, e in s.model.elements.items()
+               if i in m.elements and m.elements[i].state == "read")

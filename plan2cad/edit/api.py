@@ -10,7 +10,7 @@ import math
 import secrets
 import threading
 from collections import OrderedDict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import shapely
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
@@ -24,6 +24,7 @@ from . import change as changes
 from . import elements, lines, things
 from .doubt import doubts, weigh
 from .elements import Model
+from .reread import reread
 
 router = APIRouter(prefix="/api/edit")
 MOST_PLANS = 6
@@ -140,6 +141,12 @@ def _parted(asked: list[dict]) -> tuple[list[dict], list[dict]]:
             [c for c in asked if c.get("op") in things.KINDS])
 
 
+def _taken(rest: list[dict]) -> set[int]:
+    """The lines that such changes name."""
+    named = [n for c in rest for n in (c.get("item"), *(c.get("items") or []))]
+    return {n for n in named if isinstance(n, int)}
+
+
 def _done(plan: Plan, asked: list[dict]) -> changes.Result:
     if asked:
         return changes.apply(plan.model, asked, plan.rooms)
@@ -169,14 +176,30 @@ def attempt(token: str = Form(..., max_length=40), version: int = Form(...),
         try:
             walls, rest = _parted(asked)
             done = _done(plan, walls)
-            out = _about(plan, done)
-            if rest:
-                page = things.apply(plan.items, rest, done.model)
-                out["things"] = {"gone": page.gone,
-                                 "set": [i.to_dict() for i in page.new.values()]}
-            return out
+            if not rest:
+                return _about(plan, done)
+            page = things.apply(plan.items, rest, done.model)
+            if not walls:
+                done = _again(plan, done, plan.items, page.gone, list(page.new.values()))
+            return _about(plan, done) | {"things": {
+                "gone": page.gone, "set": [i.to_dict() for i in page.new.values()]}}
         except DrawingError as exc:
             return {"ok": False, "refused": changes.plain(str(exc)), "problems": [], "step": None}
+
+
+def _again(plan: Plan, done: changes.Result, items: dict[int, Item], gone, new: list[Item]
+           ) -> changes.Result:
+    """The walls read again where single lines of them were changed."""
+    touched = [items[n] for n in gone if n in items] + new
+    if not any(i.layer == WALL for i in touched):
+        return done
+    out = set(gone)
+    model = reread(done.model, [*(i for n, i in items.items() if n not in out), *new], touched)
+    if model is done.model:
+        return done
+    return replace(done, model=_exact(model, [i for i, e in model.elements.items()
+                                              if plan.model.elements.get(i) is not e]),
+                   rooms=changes.rooms_of(model))
 
 
 def _more(plan: Plan, drawn: lines.Redrawn, rest: list[dict], model: Model) -> lines.Redrawn:
@@ -198,6 +221,8 @@ def apply(token: str = Form(..., max_length=40), version: int = Form(...),
     """Makes the change. With ``force`` also when the check found a mistake that the user wants."""
     plan = _get(token)
     walls, rest = _parted(_asked(change))
+    if walls and any(plan.items[n].layer == WALL for n in _taken(rest) if n in plan.items):
+        raise HTTPException(422, "Change the wall and its single lines one after the other.")
     with plan.lock:
         if version != plan.version:
             raise HTTPException(409, "The plan has changed in the meantime.")
@@ -212,13 +237,15 @@ def apply(token: str = Form(..., max_length=40), version: int = Form(...),
         _exact(done.model, done.changed)
         items = list(plan.items.values())
         drawn = lines.redraw(items, plan.model, done.model, done.before, done.after)
-        out = _about(plan, done)
         if rest:
             try:
                 drawn = _more(plan, drawn, rest, done.model)
+                if not walls:
+                    done = _again(plan, done, plan.items, drawn.gone, drawn.items)
             except DrawingError as exc:
                 return {"ok": False, "refused": changes.plain(str(exc)), "problems": [],
                         "step": None}
+        out = _about(plan, done)
         out["ok"] = True
         old = {"set": [], "gone": []}  # what brings the lines back exactly
         for i in drawn.gone:
