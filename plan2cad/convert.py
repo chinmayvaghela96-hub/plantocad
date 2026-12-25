@@ -1,5 +1,6 @@
 """Whole pipeline: file in, checked and layered drawing out, plus CAD exports."""
 
+import hashlib
 import io
 import math
 import pickle
@@ -49,8 +50,21 @@ def _first_plan(content: bytes) -> int:
 
 
 def read(content: bytes, filename: str, page: int = 1) -> dict:
-    """``page`` 0 opens the first page that has a floor plan on it."""
+    """``page`` 0 opens the first page that has a floor plan on it.
+
+    One file goes through several tools, so the last ones are kept in memory.
+    """
     extension = filename.rpartition(".")[2].lower()
+    key = "file", hashlib.sha256(content).hexdigest(), extension
+    if (known := _known((*key, page))) is None:
+        known = _read(content, extension, page)
+        _remember((*key, page), known)
+        if known.get("page") and known["page"] != page:
+            _remember((*key, known["page"]), known)
+    return known
+
+
+def _read(content: bytes, extension: str, page: int) -> dict:
     if extension == "dwg":
         content, extension = dwg.to_dxf(content), "dxf"
     if extension in ("heic", "heif"):
@@ -547,16 +561,16 @@ def layout(items: list[Item], mm_per_unit: float, box: list[float] | None = None
     _finish_rooms(plan, near, rooms, (ox, oy), k)
     _put_back(plan, waiting)
     if key[0]:
-        _remember(key, (plan, bounds), (ox, oy))
+        _remember(key, ((plan, bounds), (ox, oy)))
     return plan, (ox, oy), near
 
 
-_READ: OrderedDict[tuple, bytes] = OrderedDict()  # floors read before
+_READ: OrderedDict[tuple, bytes] = OrderedDict()  # files and floors read before
 _READ_LOCK = threading.Lock()
 
 
 def _known(key: tuple):
-    """A copy of a floor read before: whoever gets it may change it."""
+    """A copy of what was read before: whoever gets it may change it."""
     with _READ_LOCK:
         found = _READ.get(key)
         if found is None:
@@ -565,11 +579,11 @@ def _known(key: tuple):
     return pickle.loads(found)
 
 
-def _remember(key: tuple, plan, origin) -> None:
-    data = pickle.dumps((plan, origin), protocol=pickle.HIGHEST_PROTOCOL)
+def _remember(key: tuple, value) -> None:
+    data = pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL)
     with _READ_LOCK:
         _READ[key] = data
-        while len(_READ) > 8 or sum(map(len, _READ.values())) > 200e6 and len(_READ) > 1:
+        while len(_READ) > 16 or sum(map(len, _READ.values())) > 200e6 and len(_READ) > 1:
             _READ.popitem(last=False)
 
 

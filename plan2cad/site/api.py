@@ -23,6 +23,7 @@ from . import (
     land,
     landuse,
     layout,
+    looks,
     parking,
     permit,
     plot,
@@ -443,14 +444,27 @@ def _place(spot: str) -> around.Place:
 def audit_tool(
     file: UploadFile = File(...), page: int = Form(0, ge=0, le=2000),
     sheet: int = Form(1, ge=1, le=9),
+    place: str = Form("", max_length=40), use: str = Form("house"),
+    tall: float = Form(3, ge=2, le=8), glass: float = Form(1.2, ge=0.3, le=3),
+    advice: bool = Form(True),
     kind: str = Form(""), title: str = Form("", max_length=80),
     date: str = Form("", max_length=20),
 ):
-    return answer(lambda: _pick(once(file, _audited, page), sheet, kind), kind, title, date)
+    asked = None
+    if place not in ("", "none"):
+        if place not in rules.PLACES or place == "own" or use not in rules.USES:
+            raise HTTPException(422, "These building rules are not known.")
+        asked = looks.Rules(place, use, tall, glass, advice)
+    return answer(lambda: _pick(once(file, _audited, page, asked), sheet, kind), kind, title, date)
 
 
-def _audited(content: bytes, name: str, page: int) -> list[Drawing]:
-    return audit.draw(audit.run(content, name, page))
+def _audited(content: bytes, name: str, page: int, asked: looks.Rules | None) -> list[Drawing]:
+    return audit.draw(audit.run(content, name, page, asked))
+
+
+@router.get("/audit/choices")
+def audit_choices() -> dict:
+    return {"place": [["none", "Leave out"], *rules_choices()["place"]]}
 
 
 @router.post("/site")

@@ -119,6 +119,7 @@ class Plan:
     origin: tuple[float, float] = (0.0, 0.0)
     per: float = 1000.0
     turn: tuple[float, float] = (1.0, 0.0)
+    flat: object = None  # the walls as they were read, not turned
 
     def at(self, p) -> tuple[float, float]:
         x, y = (p[0] - self.origin[0]) / self.per, (p[1] - self.origin[1]) / self.per
@@ -149,7 +150,11 @@ def open_corners(items: list[Item], mm: float, most: float = 26) -> list[tuple]:
         return []
     points = shapely.points([e[2] for e in ends])
     near = shapely.STRtree(lines).query(points, predicate="dwithin", distance=1.5 / mm)
-    free = np.flatnonzero(np.bincount(near[0], minlength=len(ends)) <= 1)  # only its own line
+    alone = np.bincount(near[0], minlength=len(ends)) <= 1  # only its own line
+    # The other end may touch a door or a window, as at the side of an opening.
+    wall = np.array([i.layer == WALL for i in items if i.layer in (WALL, DOOR, WINDOW)
+                     and i.kind != "text" for p in i.segments() if p[0] != p[1]])
+    free = np.flatnonzero(np.bincount(near[0][wall[near[1]]], minlength=len(ends)) <= 1)
     if not len(free):
         return []
     a, b = shapely.STRtree(points[free]).query(points[free], predicate="dwithin",
@@ -158,7 +163,7 @@ def open_corners(items: list[Item], mm: float, most: float = 26) -> list[tuple]:
     for m, n in zip(free[a], free[b]):
         (i, e, p, back), (j, f, q, behind) = ends[m], ends[n]
         gap = float(np.hypot(*(p - q)))
-        if m >= n or i == j or gap * mm < 3:
+        if m >= n or i == j or gap * mm < 3 or not (alone[m] or alone[n]):
             continue
         d, c = p - back, q - behind
         size = np.hypot(*d) * np.hypot(*c)
@@ -185,19 +190,21 @@ def _closed(items: list[Item], mm: float) -> list[Item]:
     return items
 
 
-def of(found: dict) -> Plan:
-    """The rooms of a drawing that was read already."""
+def of(found: dict, area: int = 0) -> Plan:
+    """The rooms of a drawing that was read already. ``area``: which plan of the sheet."""
     k = found["scale"]["mm_per_unit"]
     if not k:
         raise DrawingError("The size of this plan is not known. Open it in Paper or PDF to CAD "
                            "first, set one size, and bring the CAD file here.")
-    items = [item_from_dict(i) for i in found["items"]]
+    items = [i if isinstance(i, Item) else item_from_dict(i) for i in found["items"]]
     if found.get("model"):
         items = elements.with_model(items, found["model"])
+    elif getattr(found["items"], "model", None) is not None:
+        items = found["items"]
     else:
         items = _closed(items, k)
     areas = found["areas"]
-    plan, origin, near = convert.layout(items, k, areas[0]["box"] if areas else None)
+    plan, origin, near = convert.layout(items, k, areas[area]["box"] if areas else None)
     per = 1000 / k
     angle = marking._main_angle(plan.runs)
     cos, sin = math.cos(math.radians(angle)), math.sin(math.radians(angle))
@@ -274,7 +281,7 @@ def of(found: dict) -> Plan:
     if len(areas) > 1:
         notes.append(f"The sheet has {len(areas)} plans. This is the largest one.")
     return Plan(rooms, walls, filled, openings, [turned(s) for s in stairs], notes,
-                found["units"], origin, per, (cos, sin))
+                found["units"], origin, per, (cos, sin), plan)
 
 
 def typed(kind: str, wide: float, deep: float) -> Plan:

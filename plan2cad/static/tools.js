@@ -221,8 +221,14 @@ const TOOLS = {
     lead: "Open the floor plan. Sizes, rooms, doors, walls, stairs and words are checked, and everything that does not fit is marked.",
     files: [{ id: "file", label: "Open the floor plan", accept: ".dwg,.dxf,.pdf,.jpg,.jpeg,.png" }], example: { file: "flat-mistakes.pdf" },
     path: ["Open the floor plan", "Go through the marks", "Download the marked plan"],
-    doing: "Measuring every size, room, door and step.", set: "The plan", check: "What was found", kinds: ["pdf", "dwg", "dxf", "xlsx"], groups: { "AUDIT-MISTAKE": "Mistakes", "AUDIT-QUESTION": "Questions" },
-    fields: [],
+    doing: "Measuring every size, room, door and step.", set: "The plan", check: "What was found", kinds: ["pdf", "dwg", "dxf", "xlsx"], groups: { "AUDIT-MISTAKE": "Mistakes", "AUDIT-QUESTION": "Questions" }, choices: true,
+    fields: [
+      { id: "place", label: "Building rules", value: "none", options: [["none", "Leave out"]], wide: true },
+      { id: "use", label: "Building", value: "house", options: [["house", "House"], ["flats", "Flats"], ["shops", "Shops and offices"]], when: (v) => v.place !== "none" },
+      { id: "tall", label: "Floor to floor, m", value: 3, min: 2.2, max: 6, when: (v) => v.place !== "none" },
+      { id: "glass", label: "Window height, m", value: 1.2, min: 0.3, max: 3, more: true, when: (v) => v.place !== "none" },
+      { id: "advice", label: "Room sizes of the national code", value: "true", options: [["true", "Check"], ["false", "Leave out"]], more: true, when: (v) => v.place !== "none" },
+    ],
   },
   details: {
     name: "Detail sheets", heading: "Make toilet, kitchen, stair and electrical sheets",

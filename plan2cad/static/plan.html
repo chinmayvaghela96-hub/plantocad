@@ -55,6 +55,12 @@
       <div id="ask" role="alertdialog" aria-label="Check this change" hidden></div>
       <div id="chosen"></div>
       <details id="unsure" open><summary>Places to check <span id="unsurecount"></span></summary><p class="note" id="unsurenote"></p><ul id="unsurelist"></ul></details>
+      <details id="audit"><summary>Check the whole plan <span id="auditcount"></span></summary>
+        <p class="note">Sizes, rooms, doors, walls, stairs and words. Building rules only when you choose them.</p>
+        <label class="wide">Building rules<select id="auditplace"><option value="">Leave out</option></select></label>
+        <div id="auditmore" hidden><label>Building<select id="audituse"><option value="house">House</option><option value="flats">Flats</option><option value="shops">Shops and offices</option></select></label>
+        <label>Floor to floor, m<input id="audittall" type="number" value="3" min="2.2" max="6" step="any"></label></div>
+        <button id="auditgo">Check now</button><p class="note" id="auditnote" role="status"></p><ul id="auditlist"></ul></details>
       <details id="steps"><summary>History <span id="stepcount"></span></summary>
         <div class="row"><input id="versionname" maxlength="60" placeholder="Name this version" aria-label="Name this version"><button id="keepversion">Keep</button></div>
         <ol id="steplist"></ol></details>

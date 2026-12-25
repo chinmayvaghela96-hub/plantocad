@@ -7,6 +7,7 @@ const Edit = (() => {
   let on = false, tool = "select", token = "", version = 0, now = null; // now: the edited area of this page
   let chosen = null, room = null, drag = null, ghost = null, trial = null, trying = false, wanted = null;
   let start = null, over = null, rooms = [], doubts = [], pending = null, queue = Promise.resolve(), lookTimer = 0;
+  let checked = null, checkTimer = 0; // what the check of the whole plan found, and whether it still holds
   let sending = false; // the copy for the server always holds the walls once there is a history
   let project = null, saveTimer = 0, typed = { wall: 0.1, door: 0.9, window: 1.2 };
 
@@ -96,6 +97,7 @@ const Edit = (() => {
     if (chosen && !get(chosen)) chosen = null;
     room = null; panel(); draw(); askMarks(700); autosave(); $("report").textContent = ""; $("check").hidden = true;
     clearTimeout(lookTimer); lookTimer = setTimeout(look, 250);
+    if (checked) { checked.old = true; audited(); clearTimeout(checkTimer); if (checked.follow) checkTimer = setTimeout(audit, 400); }
   }
 
   // ---- the server --------------------------------------------------------
@@ -134,6 +136,34 @@ const Edit = (() => {
     } catch (e) { say(e.message); }
   }
 
+  // ---- the whole check ---------------------------------------------------
+  async function audit() {
+    const mine = now, go = $("auditgo"); go.disabled = true; $("auditnote").textContent = "Checking the plan...";
+    try {
+      await queue;
+      const got = await ask("audit", { about: JSON.stringify({ units: plan.units, type: plan.type, proven: !!plan.scale.proven, box: plan.areas[$("area").value]?.box || null }), place: $("auditplace").value, use: $("audituse").value, tall: +$("audittall").value || 3 });
+      if (mine !== now || !on) return;
+      checked = { ...got, step: now.at }; checked.old = got.version !== version; audited(); draw();
+    } catch (e) { checked = null; audited(); $("auditnote").textContent = e.message; } finally { go.disabled = false; }
+  }
+  const LEVEL = { high: "Must be put right", medium: "Look at it", low: "Tidy up" };
+  function audited() {
+    const list = $("auditlist"), found = checked?.findings || [];
+    list.replaceChildren(); $("auditcount").textContent = checked ? `(${found.length})` : ""; $("auditgo").textContent = checked ? "Check again" : "Check now";
+    if (!checked) { $("auditnote").textContent = ""; return; }
+    $("auditnote").textContent = checked.old ? "The plan has changed since this check." : (found.length ? "" : "Nothing wrong was found. Still look it over before you issue it. ") + (checked.skipped.length ? `Not checked: ${checked.skipped.join("; ")}.` : "");
+    for (const f of found.slice(0, 300)) {
+      const item = make("li", { className: f.level }, act(f.text, () => { if (!f.at) return; const m = Math.max(2.2, f.reach * 1.3), [x, y] = f.at; chosen = room = null; focus = [drawn(f.at)]; zoomTo([...drawn([x - m, y - m]), ...drawn([x + m, y + m])]); panel(); }), make("small", { textContent: `${LEVEL[f.level]}. ${f.why ? `${f.why}.` : ""}` }));
+      if (f.fix) item.append(make("small", { textContent: `${f.fix}.` }));
+      if (f.ops.length) item.append(act("Fix it", () => { checked.follow = true; change(f.ops, { text: `Fixed: ${f.text}`.slice(0, 90), choose: false }); }, { disabled: checked.old, title: checked.old ? "Check again first" : "You can undo it" }));
+      list.append(item);
+    }
+  }
+  async function books() { // the names of the rule books, once
+    if ($("auditplace").options.length > 1) return;
+    try { for (const [id, name] of (await (await fetch("/api/rules/choices")).json()).place) $("auditplace").append(new Option(name, id)); } catch { /* the check itself tells when the server is gone */ }
+  }
+
   // ---- in and out --------------------------------------------------------
   async function enter() {
     if (!plan || !mm) return say("Set the size first.");
@@ -149,6 +179,7 @@ const Edit = (() => {
         if (!had) now.model = got.model;
         now.index = null; rooms = got.rooms; doubts = got.doubts;
       } finally { hint(""); }
+      checked = null; audited(); books();
       stop(); on = true; tool = "select"; chosen = room = null; selected.clear(); focus = null;
       document.body.classList.add("editing"); $("tools").hidden = true; $("edittools").hidden = $("editor").hidden = false;
       pick("select"); panel(); $("side").scrollTop = 0; draw(); canvas.focus({ preventScroll: true });
@@ -166,7 +197,8 @@ const Edit = (() => {
     const s = steps[0], e = s.id && get(s.id), name = e ? NAMES[e.kind].toLowerCase() : "";
     const told = { move: () => `Moved a wall ${size(Math.abs(s.by))}${unit()}`, thick: () => `Wall ${size(s.thick)}${unit()} thick`, end: () => "Changed the end of a wall", slide: () => `Moved a ${name}`,
       width: () => `${NAMES[e?.kind] || "Opening"} ${size(s.width)}${unit()} wide`, kind: () => `Made it a ${s.kind}`, add_wall: () => "Added a wall", add_opening: () => `Added a ${s.kind}`, delete: () => `Deleted a ${name}`,
-      cut: () => "Took a piece out of a wall", shift: () => "Moved a solid part", swing: () => "Turned a door", lock: () => (s.on ? `Locked a ${name}` : `Unlocked a ${name}`), confirm: () => `Confirmed a ${name}`, room: () => `Room made ${size(s.size)}${unit()}` }[s.op];
+      cut: () => "Took a piece out of a wall", shift: () => "Moved a solid part", swing: () => "Turned a door", lock: () => (s.on ? `Locked a ${name}` : `Unlocked a ${name}`), confirm: () => `Confirmed a ${name}`, room: () => `Room made ${size(s.size)}${unit()}`,
+      write: () => `Wrote \u201c${s.text}\u201d`, erase: () => "Erased a line or a word", carry: () => "Moved a line or a word", join: () => "Closed a corner", stretch: () => "Made a wall longer", size: () => "Added a size", label: () => `Wrote \u201c${s.text}\u201d` }[s.op];
     return (told ? told() : "Changed the plan") + (steps.length > 1 ? ` and ${steps.length - 1} more` : "");
   };
   function change(steps, options = {}) { // one step after the other, however fast they come
@@ -541,6 +573,7 @@ const Edit = (() => {
 
   // ---- buttons and keys --------------------------------------------------
   const undo = () => now.at !== 0 && go(now.steps[now.at].from), redo = () => now.steps[now.at].next && go(now.steps[now.at].next);
+  $("auditgo").onclick = audit; $("auditplace").onchange = () => { $("auditmore").hidden = !$("auditplace").value; };
   $("edit").onclick = enter; $("editdone").onclick = leave; $("editfit").onclick = () => fit(); $("editundo").onclick = undo; $("editredo").onclick = redo;
   $("saveproject").onclick = (e) => busy(e.target, saveProject);
   $("keepversion").onclick = () => { const name = $("versionname").value.trim(); if (!name) return $("versionname").focus(); now.versions[now.at] = name; $("versionname").value = ""; panel(); autosave(); };

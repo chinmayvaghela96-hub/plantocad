@@ -119,8 +119,8 @@ def weigh(m: Model, items: list[Item]) -> None:
                                        "it is a wall.")
 
 
-def _short_walls(m: Model) -> list[Problem]:
-    """Wall ends that stop a little short of the next wall."""
+def short_walls(m: Model) -> list[tuple[Problem, float, str, tuple[float, float]]]:
+    """Wall ends that stop a little short of the next wall: how far, which end and where to."""
     shapes = [e.shape for e in m.elements.values() if e.kind != "way"]
     ids = [e.id for e in m.elements.values() if e.kind != "way"]
     tree, out, seen = STRtree(shapes), [], set()
@@ -141,8 +141,10 @@ def _short_walls(m: Model) -> list[Problem]:
             if gap < 0.003 or pair in seen:
                 continue
             seen.add(pair)
-            out.append(Problem("warn", f"This wall stops {gap * 1000:.0f} mm short of the next "
-                               "one.", (float(p[0]), float(p[1])), [w.id, ids[i]]))
+            to = p + w.way * sign * gap
+            out.append((Problem("warn", f"This wall stops {gap * 1000:.0f} mm short of the next "
+                                "one.", (float(p[0]), float(p[1])), [w.id, ids[i]]),
+                        gap, name, (float(to[0]), float(to[1]))))
     return out
 
 
@@ -178,6 +180,6 @@ def doubts(m: Model, rooms: list, items: list[Item]) -> list[Problem]:
             out.append((e.sure, Problem("warn", e.why, _spot(e), [e.id])))
     titles = [(i.text.strip(), Point(m.to_plan(i.text_center()))) for i in items
               if i.kind == "text" and i.layer == TEXT and marking.is_room(i.text)]
-    out += [(0.7, p) for p in _short_walls(m)]
+    out += [(0.7, p) for p, *_ in short_walls(m)]
     out += [(0.75, p) for p in _closed_in(m, rooms, titles)]
     return [p for _, p in sorted(out, key=lambda x: x[0])]

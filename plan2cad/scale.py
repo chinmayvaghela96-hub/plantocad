@@ -724,7 +724,12 @@ def check_dimensions(matches: list[Match], mm_per_unit: float) -> tuple[list[dic
         )
         ok = abs(length * mm_per_unit - match.value) <= max(5.0, 0.004 * match.value)
         if not ok:  # report the span the text is centred on, not the nearest-looking number
+            about = [c for c in match.lengths if abs(c[1] + c[2]) / 2 < 0.15 * match.text.h
+                     and abs(c[0] * mm_per_unit / match.value - 1) <= 0.25]
+            # Several rows share a middle: of those the one whose length is nearest was meant.
             length, start, end, ids = min(
+                about, key=lambda c: abs(math.log(c[0] * mm_per_unit / match.value))
+            ) if about else min(
                 match.lengths, key=lambda c: (abs(c[1] + c[2]) / 2 + 0.05 * c[0])
             )
         measured = length * mm_per_unit

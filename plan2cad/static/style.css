@@ -230,6 +230,9 @@ body:has(#empty:not([hidden])) #open { display:none; }
 #ask li button, #unsurelist button { width:100%; text-align:left; border:0; border-left:3px solid var(--warn); border-radius:0; background:none; margin-bottom:4px; padding:4px 10px; font-size:14px; }
 #ask li.stop button { border-color:#b3001e; } #ask li.info button, #unsurelist li.info button { border-color:var(--blue); }
 #unsurelist button:hover { background:#fbf1e8; } #unsurelist { max-height:260px; overflow-y:auto; }
+#audit label { display:flex; flex-direction:column; font-size:13px; color:var(--soft); margin-bottom:8px; } #auditmore { display:grid; grid-template-columns:1fr 1fr; gap:0 8px; } #auditmore[hidden] { display:none; }
+#auditlist { list-style:none; margin:10px 0 0; padding:0; } #auditlist li { border-left:3px solid var(--warn); padding:2px 0 8px 10px; margin-bottom:8px; } #auditlist li.high { border-color:#b3001e; } #auditlist li.low { border-color:var(--blue); }
+#auditlist li > button:first-child { width:100%; text-align:left; border:0; background:none; padding:2px 0; font-size:14px; } #auditlist li > button:first-child:hover { text-decoration:underline; } #auditlist small { display:block; color:var(--soft); margin-bottom:4px; }
 .sized { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 8px; align-items:end; margin-bottom:10px; }
 .sized label { display:flex; flex-direction:column; font-size:13px; color:var(--soft); } .sized input { color:var(--ink); width:100%; }
 .sized select, .sized small { grid-column:1/-1; } .sized small { color:var(--soft); }

@@ -6,6 +6,7 @@ and the page sends the plan again.
 """
 
 import json
+import math
 import secrets
 import threading
 from collections import OrderedDict
@@ -15,10 +16,12 @@ import shapely
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from shapely.geometry import Point
 
-from .. import convert, marking
-from ..model import TEXT, DrawingError, Item, item_from_dict
+from .. import convert, marking, scale
+from ..model import TEXT, WALL, DrawingError, Item, Items, item_from_dict
+from ..site import audit, looks, rules
+from ..site.findings import KINDS
 from . import change as changes
-from . import elements, lines
+from . import elements, lines, things
 from .doubt import doubts, weigh
 from .elements import Model
 
@@ -97,11 +100,11 @@ def _exact(model: Model, ids=None) -> Model:
 def _load(drawing: UploadFile) -> Plan:
     from ..server import _drawing
 
-    items, scale, box, _ = _drawing(drawing)
+    items, mm, box, _ = _drawing(drawing)
     model = getattr(items, "model", None)
     if model is None:
-        plan, origin, _ = convert.layout(items, scale, box)
-        model = elements.take_apart(plan, origin, 1000 / scale, box)
+        plan, origin, _ = convert.layout(items, mm, box)
+        model = elements.take_apart(plan, origin, 1000 / mm, box)
         weigh(model, items)
         model = _exact(model)
         if not model.of("wall", "block"):
@@ -126,9 +129,21 @@ def _asked(text: str) -> list[dict]:
         data = json.loads(text)
     except ValueError as exc:
         raise HTTPException(422, "The change is not valid.") from exc
-    if not isinstance(data, list):
+    if not isinstance(data, list) or not data or not all(isinstance(c, dict) for c in data):
         raise HTTPException(422, "The change is not valid.")
     return data
+
+
+def _parted(asked: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Changes of walls and openings, and changes of single lines and words."""
+    return ([c for c in asked if c.get("op") not in things.KINDS],
+            [c for c in asked if c.get("op") in things.KINDS])
+
+
+def _done(plan: Plan, asked: list[dict]) -> changes.Result:
+    if asked:
+        return changes.apply(plan.model, asked, plan.rooms)
+    return changes.Result(plan.model, [], [], [], plan.rooms, [], [])
 
 
 def _about(plan: Plan, done: changes.Result) -> dict:
@@ -152,9 +167,29 @@ def attempt(token: str = Form(..., max_length=40), version: int = Form(...),
         if version != plan.version:
             raise HTTPException(409, "The plan has changed in the meantime.")
         try:
-            return _about(plan, changes.apply(plan.model, asked, plan.rooms))
+            walls, rest = _parted(asked)
+            done = _done(plan, walls)
+            out = _about(plan, done)
+            if rest:
+                page = things.apply(plan.items, rest, done.model)
+                out["things"] = {"gone": page.gone,
+                                 "set": [i.to_dict() for i in page.new.values()]}
+            return out
         except DrawingError as exc:
             return {"ok": False, "refused": changes.plain(str(exc)), "problems": [], "step": None}
+
+
+def _more(plan: Plan, drawn: lines.Redrawn, rest: list[dict], model: Model) -> lines.Redrawn:
+    """The changes of lines and words on top of what the walls already changed."""
+    gone = set(drawn.gone)
+    here = {n: i for n, i in plan.items.items() if n not in gone}
+    here |= {i.id: i for i in drawn.items}
+    page = things.apply(here, rest, model)
+    old = [n for n in page.gone if n in plan.items]
+    fresh = [i for i in drawn.items if i.id not in set(page.gone)] + list(page.new.values())
+    handles = {plan.items[n].handle for n in old if plan.items[n].handle}
+    return lines.Redrawn(sorted(gone | set(old)), fresh, sorted({*drawn.handles, *handles}),
+                         drawn.notes)
 
 
 @router.post("/apply")
@@ -162,12 +197,14 @@ def apply(token: str = Form(..., max_length=40), version: int = Form(...),
           change: str = Form(...), force: bool = Form(False)) -> dict:
     """Makes the change. With ``force`` also when the check found a mistake that the user wants."""
     plan = _get(token)
-    asked = _asked(change)
+    walls, rest = _parted(_asked(change))
     with plan.lock:
         if version != plan.version:
             raise HTTPException(409, "The plan has changed in the meantime.")
         try:
-            done = changes.apply(plan.model, asked, plan.rooms)
+            done = _done(plan, walls)
+            if rest:  # before anything is changed
+                things.apply(plan.items, rest, done.model)
         except DrawingError as exc:
             return {"ok": False, "refused": changes.plain(str(exc)), "problems": [], "step": None}
         if not done.ok and not force:
@@ -176,6 +213,12 @@ def apply(token: str = Form(..., max_length=40), version: int = Form(...),
         items = list(plan.items.values())
         drawn = lines.redraw(items, plan.model, done.model, done.before, done.after)
         out = _about(plan, done)
+        if rest:
+            try:
+                drawn = _more(plan, drawn, rest, done.model)
+            except DrawingError as exc:
+                return {"ok": False, "refused": changes.plain(str(exc)), "problems": [],
+                        "step": None}
         out["ok"] = True
         old = {"set": [], "gone": []}  # what brings the lines back exactly
         for i in drawn.gone:
@@ -205,6 +248,69 @@ def look(token: str = Form(..., max_length=40), version: int = Form(...)) -> dic
         items = list(plan.items.values())
         return {"version": plan.version, "rooms": name_rooms(plan.rooms, items, plan.model),
                 "doubts": [d.to_dict() for d in doubts(plan.model, plan.rooms, items)]}
+
+
+@router.post("/audit")
+def check(token: str = Form(..., max_length=40), version: int = Form(...),
+          about: str = Form(..., max_length=20_000), place: str = Form("", max_length=40),
+          use: str = Form(rules.HOUSE, max_length=20), tall: float = Form(3.0, ge=2, le=8),
+          glass: float = Form(1.2, ge=0.3, le=3), advice: bool = Form(True)) -> dict:
+    """The whole drawing check of the plan as it is now. ``about``: what was read with it."""
+    plan = _get(token)
+    asked = None
+    if place:
+        if place not in rules.PLACES or place == "own" or use not in rules.USES:
+            raise HTTPException(422, "These building rules are not known.")
+        asked = looks.Rules(place, use, tall, glass, advice)
+    with plan.lock:
+        if version != plan.version:
+            raise HTTPException(409, "The plan has changed in the meantime.")
+        # Later changes make new models and new items, so the check may go on without the lock.
+        items, model = Items(plan.items.values()), plan.model
+    items.model = model
+    try:
+        s = audit.look(_as_read(items, model, about), asked=asked)
+    except DrawingError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return {"version": version, "passed": s.passed, "skipped": s.skipped,
+            "findings": [_told(s, f) for f in s.findings]}
+
+
+def _as_read(items: Items, model: Model, about: str) -> dict:
+    """The plan in the form that a file has after it was read, with the sizes matched anew."""
+    try:
+        data = json.loads(about)
+        feet, kind = data["units"] == "ft", str(data["type"])
+        proven, box = data["proven"] is True, data.get("box")
+        box = [float(v) for v in box] if box else None
+        if box and (len(box) != 4 or not all(map(math.isfinite, box))):
+            raise ValueError("bad box")
+    except (ValueError, KeyError, TypeError) as exc:
+        raise HTTPException(422, "What is known about the plan is not valid.") from exc
+    mm = 1000 / model.per
+    drawn = [i for i in items if not i.outline]
+    matches = scale.match_dimensions(drawn)
+    bare, _ = scale.bare_unit(drawn, matches, None)
+    if bare:
+        matches = scale.match_dimensions(drawn, bare)
+    dims, _ = scale.check_dimensions(matches, mm)
+    if box is None:
+        x, y = zip(*(p for i in items if i.layer == WALL for p in i.outline_points()))
+        box = [min(x), min(y), max(x), max(y)]
+    return {"items": items, "units": "ft" if feet else "mm", "type": kind, "dimensions": dims,
+            "warnings": [], "scale": {"mm_per_unit": mm, "proven": proven},
+            "areas": [{"box": box, "name": "", "openings": len(model.of("door", "window"))}]}
+
+
+def _told(s, f) -> dict:
+    out = {"kind": KINDS[f.kind], "level": f.level, "text": f.text, "why": f.why, "fix": f.fix,
+           "ops": f.ops, "count": f.count, "at": None}
+    if f.at is not None and not f.at.is_empty:
+        c = f.at.centroid
+        x0, y0, x1, y1 = f.at.bounds
+        out["at"] = [round(v, 3) for v in s.to_edit((c.x, c.y))]
+        out["reach"] = round(max(x1 - x0, y1 - y0) / 2, 2)
+    return out
 
 
 @router.post("/restore")
