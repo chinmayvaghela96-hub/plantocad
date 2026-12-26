@@ -4,8 +4,9 @@ not read back from its own drawing as it was meant."""
 import math
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
+import shapely
 from shapely.geometry import Point, Polygon
 
 from ..edit import change
@@ -79,6 +80,11 @@ def find(s: Sheet, flat: Flat, rooms: list[Polygon], redo: Callable[[list[dict]]
         offer.dropped[why] = offer.dropped.get(why, 0) + 1
         return False
 
+    shell = Polygon([s.to_edit(p) for p in free.outline.exterior.coords]).buffer(0.01)
+    # Rooms of today that go on outside the flat without a door, as to an open verandah.
+    beyond = shapely.union_all([r.difference(shell) for r in rooms
+                                if r.intersection(shell).area > 0.5]).buffer(0.03)
+
     def fits(layout) -> bool:
         if time.perf_counter() > end:
             return drop("time")
@@ -94,7 +100,9 @@ def find(s: Sheet, flat: Flat, rooms: list[Polygon], redo: Callable[[list[dict]]
         for shape in made.rooms.values():
             want = Polygon([s.to_edit(p) for p in shape.exterior.coords])
             got = max(done.rooms, key=lambda r: r.intersection(want).area, default=None)
-            if got is None or abs(got.area - want.area) > max(OFF * want.area, 0.05):
+            slack = max(OFF * want.area, 0.05)
+            if got is None or abs(got.intersection(shell).area - want.area) > slack or (
+                    got.difference(shell).difference(beyond).area > slack):
                 return drop("rooms do not close")
         try:
             sheet = redo(todo.ops)
@@ -113,6 +121,15 @@ def find(s: Sheet, flat: Flat, rooms: list[Polygon], redo: Callable[[list[dict]]
     return offer
 
 
+def _door_at(old: Sheet, new: Sheet, flat: Flat):
+    """The front door on the new drawing: it has to be where it was."""
+    c = flat.door.shape.centroid
+    at = Point(new.from_edit(old.to_edit((c.x, c.y))))
+    front = min((o for o in new.plan.openings if o.kind == "door"),
+                key=lambda o: o.shape.centroid.distance(at), default=None)
+    return front if front and front.shape.centroid.distance(at) <= 0.1 else None
+
+
 def _read_back(old: Sheet, new: Sheet, flat: Flat, free: Flat, made: place.Made, todo: Changes,
                wish: comply.Wish, wet: list[Polygon]) -> Option | None:
     if new.plan is None:
@@ -128,11 +145,12 @@ def _read_back(old: Sheet, new: Sheet, flat: Flat, free: Flat, made: place.Made,
                 p.room is got for p in places):
             return None
         places.append(Place(name, kind, got))
-    c = flat.door.shape.centroid
-    at = Point(new.from_edit(old.to_edit((c.x, c.y))))
-    front = min((o for o in new.plan.openings if o.kind == "door"),
-                key=lambda o: o.shape.centroid.distance(at), default=None)
-    if front is None or front.shape.centroid.distance(at) > 0.1:
+    if flat.door.kind == "way":
+        front = replace(flat.door, shape=Polygon([
+            new.from_edit(old.to_edit(p)) for p in flat.door.shape.exterior.coords]))
+    else:
+        front = _door_at(old, new, flat)
+    if front is None:
         return None
     moved = [Polygon([new.from_edit(old.to_edit(p)) for p in w.exterior.coords]) for w in wet]
     f = figures(new.plan, places, front, wish, moved)

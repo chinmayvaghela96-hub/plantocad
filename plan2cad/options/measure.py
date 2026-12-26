@@ -135,6 +135,9 @@ def _walks(plan: Plan, places: list[Place], front: Opening | None) -> list[float
                 free = near.difference(plan.filled.buffer(0.01))
                 if free.area > 0.05:
                     gates.append((free.representative_point(), [i, j]))
+    if front.kind == "way":  # a gap without a door
+        gates.append((front.shape.centroid, [n for n, p in enumerate(places)
+                                             if p.room.shape.distance(front.shape) < 0.05]))
     joined: list[tuple[Point, set[int]]] = []
     for at, own in gates:
         for q, rooms in joined:

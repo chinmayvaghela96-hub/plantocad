@@ -1,4 +1,4 @@
-"""What a typed sentence says besides its instructions: nothing that turns it round is passed over."""
+"""What a typed sentence says besides its instructions: nothing that turns it is passed over."""
 
 import json
 
@@ -21,7 +21,13 @@ ROOMS = ["Living room", "Kitchen", "Passage", "Bed room 1", "Bed room 2", "Toile
     "move the left wall of the kitchen up by 200", "swap kitchen and toilet 1",
     "raise the sill of the kitchen window by 300", "make the kitchen window 1500 high",
     "make the kitchen at least 3 m wide", "make the kitchen 12 sqm by moving the top wall 300",
-    "make the wall between kitchen and passage 2 mm thick"])
+    "make the wall between kitchen and passage 2 mm thick",
+    "delete the kitchen door to the passage and make the passage door to the kitchen 1050",
+    "kitchen door to passage 900, passage door into kitchen 825",
+    "move the wall between kitchen and passage 100 into the kitchen, "
+    "passage kitchen wall to move 100 into the passage",
+    "undo that one change, not the last edit", "not sure whether to undo or redo",
+    "kitchen bottom window over by 300"])
 def test_nothing_is_built_from_these(text):
     orders, _ = read(text, ROOMS)
     assert [o["do"] for o in orders] in (["ask"], ["unknown"])
@@ -29,9 +35,17 @@ def test_nothing_is_built_from_these(text):
 
 @pytest.mark.parametrize("text", [
     "maybe make the kitchen 300 wider", "make the kitchen 300 wider if possible",
-    "should we make the kitchen 300 wider?", "kitchen door is 750 now", "the kitchen door is locked",
+    "should we make the kitchen 300 wider?", "kitchen door is 750 now",
+    "the kitchen door is locked",
     "the client wants the kitchen 300 wider but i am not sure", "make the kitchen about 3 m wide",
-    "make the kitchen door 900 like in the blorp"])
+    "make the kitchen door 900 like in the blorp",
+    "unlock the doors of bed room 1 and bed room 2, then widen it by 75",
+    "remove the wall between kitchen and passage. same wall to stay as is",
+    "add a door between kitchen and passage, no openings allowed in that wall",
+    "make the kitchen 3.2 x 36 m", "remove the wall between the foyer and the living room",
+    "that 900 door into the kitchen looks a bit mean",
+    "make the living room 600 deeper, extend down by moving the top wall",
+    "lock the left wall of the kitchen and leave that same wall unlocked"])
 def test_these_have_to_be_confirmed(text):
     orders, doubts = read(text, ROOMS)
     assert orders[0]["do"] in ("ask", "unknown") or doubts
@@ -42,6 +56,9 @@ def test_these_have_to_be_confirmed(text):
     "delete the wall between kitchen and passage", "add a second window in the kitchen",
     "could you widen bed room 1 by 200 on the left", "rename kitchen to Pantry",
     "run a wall across the living room, 2.4 m up from the bottom", "undo",
+    "unlock the kitchen door and make it 900, then lock it",
+    "make the kitchen left window a door, widen it by 100 and lock it",
+    "move the kitchen left wall 200 left and then another 100 left",
     "bring the kitchen window down to 900 wide", "dont let anyone move the kitchen door"])
 def test_plain_orders_are_not_questioned(text):
     orders, doubts = read(text, ROOMS)

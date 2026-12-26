@@ -203,12 +203,15 @@ def _sizes(s: Sheet) -> None:
     good -= len(odd)
     wrong = [d for d in dims if not d["ok"] and
              abs(d["written"] - d["measured"]) > 2 + grain(d["text"], d["written"], feet) / 2]
-    misread = {id(d) for d in _misread(s, wrong, feet, own)}
+    misread = _misread(s, wrong, feet, own)
+    unsure = [d for d in misread if d["off"] <= 0.5]
+    misread = {id(d) for d in misread}
     wrong = [d for d in wrong if id(d) not in misread]
     # Many numbers wrong by the same share: a part drawn at another scale.
     shares = [d["measured"] / d["written"] for d in wrong]
     for share in shares:
-        group = [d for d, v in zip(wrong, shares) if abs(v / share - 1) < 0.006]
+        group = [d for d, v in zip(wrong, shares) if abs(v / share - 1) < 0.006
+                 and _beside(s, dims, d) < 0.5]
         if len(group) >= 3 and abs(share - 1) > 0.02:
             wrong = [d for d in wrong if d not in group]
             s.findings.append(Finding(
@@ -218,14 +221,9 @@ def _sizes(s: Sheet) -> None:
             break
     sure = s.found["scale"]["proven"] and good >= 3
     # A sheet often holds details at other scales. There the sizes beside are wrong too.
-    mid = np.array([np.mean([s.at(p) for p in d["line"]], axis=0) for d in dims])
-    bad = {id(d) for d in wrong}
     apart, alone = [], []
     for d in wrong:
-        n = next(k for k, e in enumerate(dims) if e is d)
-        near = np.argsort(np.hypot(*(mid - mid[n]).T))
-        beside = [dims[k] for k in near if k != n][:6]
-        share = sum(id(e) not in bad and e["ok"] for e in beside) / max(len(beside), 1)
+        share = _beside(s, dims, d)
         (alone if share >= 0.5 else apart).append((d, share))
     if len(apart) > 2:
         s.findings.append(Finding(
@@ -235,13 +233,62 @@ def _sizes(s: Sheet) -> None:
         alone += apart
     for d, share in alone:
         off = d["written"] - d["measured"]
+        others = d.get("others") or []
+        long = " or ".join(say(v, s) for v in [d["measured"], *others[:2]])
         s.findings.append(Finding(
-            "size", True if sure and share >= 0.66 else None,
-            f'"{d["text"]}" is written, but the line is {say(d["measured"], s)} long',
+            "size", True if sure and share >= 0.66 and not others else None,
+            f'"{d["text"]}" is written, but the line is {long} long',
+            "It has several ends there, and none is as far as written" if others else
             f"{abs(off):,.0f} mm too {'much' if off > 0 else 'little'}",
             around([s.at(p) for p in d["line"]]), **_rewrite(d, d["measured"])))
+    _loose(s, dims, own, unsure, feet)
     if good:
         s.passed.append(f"{good} written sizes fit their lines")
+
+
+def _loose(s: Sheet, dims: list[dict], own: set[int], unsure: list[dict], feet: bool) -> None:
+    """The sizes that are worth a look, in one line of the list.
+
+    A number stands in the middle of its line. Where one fits only a line beside, and stands in the
+    middle of a line of another length, it may be right all the same: people move numbers. On real
+    sheets this is so for about 6 of 100 right sizes and for 6 of 10 wrong ones that fit."""
+    texts = {i.id: i for i in s.items if i.kind == "text" and i.h > 0}
+    good = [d for d in dims if d["ok"] and d["id"] in texts and d["written"] > 300]
+    if len(good) < 12:
+        return
+    lines, unit, found = scale.lines_of([i for i in s.items if not i.outline]), 1000 * s.k, []
+    for d in good:
+        if d["off"] <= 0.1 or d["id"] in own:
+            continue
+        t, value = texts[d["id"]], d["written"]
+        slack = max(12, 0.006 * value, grain(t.text, value, feet))
+        got = scale.stretches(t, value, lines)
+        fit = min((g["off"] for g in got if abs(g["size"] * unit - value) <= slack), default=9)
+        other = min((g["off"] for g in got if abs(g["size"] * unit - value) > slack), default=9)
+        if 0.1 < fit < 9 and other < fit - 0.05:
+            found.append(d)
+    if len(found) > max(3, 0.15 * len(good)):
+        s.skipped.append("whether every number belongs to its line, because many numbers on this "
+                         "sheet do not stand in the middle")
+        found = []
+    found += [d for d in unsure if d["id"] in texts]
+    if not found:
+        return
+    n = len(found)
+    some = ", ".join(f'"{d["text"]}"' for d in found[:12]) + (" ..." if n > 12 else "")
+    s.findings.append(Finding(
+        "size", None, f"{n} size{'s are' if n > 1 else ' is'} worth a look: {some}",
+        "The number does not stand in the middle of a line that is as long as it says. It may "
+        "belong to another line, or be wrong", None, n,
+        spots=[tuple(s.at(texts[d["id"]].text_center())) for d in found]))
+
+
+def _beside(s: Sheet, dims: list[dict], d: dict) -> float:
+    """The share of the six sizes nearest to this one that fit."""
+    here = np.mean([s.at(p) for p in d["line"]], axis=0)
+    near = sorted((float(np.hypot(*(np.mean([s.at(p) for p in e["line"]], axis=0) - here))),
+                   e["ok"]) for e in dims if e is not d)[:6]
+    return sum(ok for _, ok in near) / max(len(near), 1)
 
 
 def _rewrite(d: dict, mm: float) -> dict:
@@ -265,12 +312,100 @@ def _own_stretch(s: Sheet, dims: list[dict], feet: bool) -> set[int]:
         size = p.size * unit
         fits = abs(size - d["written"]) <= max(
             12, 0.006 * d["written"], grain(d["text"], d["written"], feet))
-        if fits and d["ok"] or not fits and p.other:
+        if fits and d["ok"] or not fits and p.other and not (
+                p.sure and not d["ok"] and p.off < 0.08):
             continue
         if d["ok"] and not p.sure:
             continue
         d["ok"], d["measured"], d["line"] = fits, size, p.line
-    return set(found)
+    return set(found) | _by_middle(s, dims, set(found), feet)
+
+
+def _by_middle(s: Sheet, dims: list[dict], known: set[int], feet: bool) -> set[int]:
+    """The numbers that are wrong because they stand exactly in the middle of a stretch of
+    another length, and nothing beside them is as long as they say.
+
+    CAD programs set a size in the middle of its stretch and always as far from the line. Where
+    nearly all sizes of a sheet that fit do so, a number that stands like them is a size of that
+    very stretch, also when its end marks are drawn in a way that is not known."""
+    texts = {i.id: i for i in s.items if i.kind == "text" and i.h > 0}
+
+    def stand(d) -> float:
+        """How far the line runs from the number, in its height."""
+        t = texts[d["id"]]
+        a = math.radians(t.rot)
+        x, y = np.subtract(d["line"][0], t.text_center())
+        return float(-math.sin(a) * x + math.cos(a) * y) / t.h
+
+    good = [d for d in dims if d["ok"] and d["id"] in texts]
+    if len(good) < 12:
+        return set()
+    high = float(np.median([texts[d["id"]].h for d in good]))
+    good = [d for d in good if abs(texts[d["id"]].h / high - 1) < 0.15]
+    off = np.array([d["off"] for d in good])
+    if len(good) < 12 or np.quantile(off, 0.8) > 0.12:
+        return set()
+    near = float(np.clip(1.3 * np.quantile(off, 0.85), 0.04, 0.12))
+    places = np.array([stand(d) for d in good])
+
+    def like_them(d) -> bool:
+        t = texts[d["id"]]
+        beside = int((np.abs(places - stand(d)) < 0.08).sum())
+        return abs(t.h / high - 1) < 0.15 and beside >= max(4, 0.08 * len(good))
+
+    unit = 1000 * s.k
+    here = {d["id"] for d in dims}
+    seen = [d for d in dims if not d["ok"] and d["id"] in texts and d["id"] not in known
+            and d["off"] <= near and like_them(d)]
+    # Those that are far from every length beside them were taken for something else.
+    plain = [d["written"] / v for d in good if (v := _number(d["text"]))]
+    bare = float(np.median(plain)) if plain else None
+    turns = {round(texts[d["id"]].rot) % 180 for d in good}
+    lost = [t for t in texts.values() if t.id not in here and abs(t.h / high - 1) < 0.15
+            and round(t.rot) % 180 in turns and re.search(r"\d", t.text)]
+    if not seen and not lost:
+        return set()
+    lines = scale.lines_of([i for i in s.items if not i.outline])
+    out = set()
+    for t in lost:
+        value = scale.parse_length(t.text, bare if _number(t.text) else None)
+        # Below 300 it is mostly the thickness of a wall or a step, set beside its line.
+        if value and value >= 300 and (got := scale.stretches(t, value, lines)):
+            fit = min(got, key=lambda g: g["off"])
+            if fit["off"] <= near / 2 and 0.3 < fit["size"] * unit / value < 3:
+                d = {"text": t.text, "id": t.id, "written": round(value, 1), "ok": False,
+                     "measured": fit["size"] * unit, "line": fit["line"], "off": fit["off"],
+                     "middle": [fit["off"], fit["size"] * unit]}
+                if like_them(d):
+                    dims.append(d)
+                    seen.append(d)
+    for d in seen:
+        t, value = texts[d["id"]], d["written"]
+        slack = max(12, 0.006 * value, grain(t.text, value, feet))
+        got = scale.stretches(t, value, lines)
+        if any(abs(g["size"] * unit - value) <= slack for g in got):
+            continue  # it may belong to one beside
+        mid = [g for g in got if g["off"] <= near]
+        if not mid:
+            continue
+        # Clear width, middle of the walls, outside: often several stretches have one middle.
+        # Offices draw to whole steps, so the one that is a whole number is most likely meant.
+        step = grain(t.text, value, feet)
+        mid.sort(key=lambda g: abs(g["size"] * unit - step * round(g["size"] * unit / step)))
+        sizes = [g["size"] * unit for g in mid]
+        others = sorted({round(v) for v in sizes[1:] if abs(v - sizes[0]) > 12})
+        d["measured"], d["line"] = sizes[0], mid[0]["line"]
+        if others:
+            d["others"] = others
+        out.add(d["id"])
+    return out
+
+
+def _number(text: str) -> float | None:
+    try:
+        return float(text.strip().replace(",", "."))
+    except ValueError:
+        return None
 
 
 def _misread(s: Sheet, wrong: list[dict], feet: bool, own=frozenset()) -> list[dict]:

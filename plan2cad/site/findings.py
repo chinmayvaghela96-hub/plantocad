@@ -30,11 +30,12 @@ class Finding:
     count: int = 1
     fix: str = ""  # what would put it right
     ops: list[dict] = field(default_factory=list)  # the same as changes for the editor
+    spots: list[tuple[float, float]] = field(default_factory=list)  # many places worth a look
 
     @property
     def level(self) -> str:
         """How much it matters. A question about what is built matters more than one about words."""
-        if self.kind in ("word", "file"):
+        if self.kind in ("word", "file") or self.spots:
             return "low"
         return "high" if self.sure else "medium"
 

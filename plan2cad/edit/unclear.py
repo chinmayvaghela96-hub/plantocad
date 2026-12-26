@@ -46,6 +46,10 @@ _STOPS = (
 )
 _HEIGHT = re.compile(r"\b(?:height|heights|high|higher|taller|tall|sill|lintel|headroom|level)\b")
 
+# Undo knows no other change than the last one.
+_BACK = re.compile(r"\bnot (?:the )?(?:last|latest|this|that)\b|\bnot sure\b|\bwhether\b|\bor\b(?! so\b)|"
+                   r"\b(?:that|this) (?:one )?(?:change|edit|move)\b.*\bnot\b|\bonly the\b|\bbut (?:keep|not|leave)\b")
+
 # Reasons to have it confirmed.
 _DOUBTS = (
     (re.compile(r"\b(?:maybe|perhaps|possibl[ey]|probably|might|may|not sure|unsure|thinking|think|"
@@ -68,6 +72,13 @@ _DOUBTS = (
     (re.compile(r"\b(?:only|just) (?:one|half|part|some|a part|a few|two|three)\b|\b(?:some|few|most|"
                 r"several|any two|part) of\b|\b(?:a couple|a few)\b"),
      "“{}”: only some are meant. Check which."),
+    (re.compile(r"\b(?:to stay|stays|staying|to remain|remains?|retain\w*|untouched|unchanged|as is|as it is|"
+                r"as they are|(?:not|nothing|no \w+) allowed|(?:completely |fully )?blank|leave (?:[\w*]+ ){1,5}(?:un)?locked)\b"),
+     "“{}”: check that nothing is changed that should stay."),
+    (re.compile(rf"\b(?:that|this) {_NUM}\s*(?:mm|cm|m|ft)? (?:wide )?(?:door|window|wall|opening|partition)\b|"
+                r"\b(?:looks?|feels?|seems?) (?:a bit |a little |too |quite |very |rather )*(?:mean|tight|narrow|"
+                r"small|big|wide|large|short|odd|wrong|off|fine|ok|good)\b"),
+     "“{}” may only be a remark."),
     (re.compile(r"\b(?:first|second|third|last|other|another|next|previous|nearest|smaller|bigger|larger|"
                 r"wider|longer|biggest|smallest|widest|longest|main|middle|corner|centre|center) (?!one of)"
                 r"(?:one|door|window|wall|partition|opening|ones|doors|windows|walls)\b"),
@@ -155,14 +166,66 @@ def _kept(token: str, told: str, orders: list[dict]) -> bool:
     return True
 
 
+_SIDE = {"left": "right", "right": "left", "top": "bottom", "bottom": "top"}
+_WAY = {"LEFT": "left", "RIGHT": "right", "TOP": "top", "UP": "top", "BOTTOM": "bottom", "DOWN": "bottom"}
+# What an instruction sets. Two of the same cannot both hold for one thing.
+_SETS = {"width": "size", "thick": "size", "move": "place", "shift": "place", "lock": "lock",
+         "unlock": "lock", "rename": "name", "size": "size", "kind": "kind"}
+
+
+def _target(o: dict) -> tuple | None:
+    """What an instruction is about: the kind, the rooms in any order, and which one of them."""
+    at = o.get("where") or {}
+    if o["do"] in ("size", "rename", "grow"):
+        return "room", frozenset([o.get("room")]), None
+    if not at.get("rooms"):
+        return None
+    return (o.get("what", "wall"), frozenset(at["rooms"]),
+            repr(sorted((k, v) for k, v in at.items() if k != "rooms")))
+
+
+def _against(real: list[dict]) -> str:
+    """Two instructions that cannot both be meant, for example two widths for one door."""
+    for n, a in enumerate(real):
+        for b in real[n + 1:]:
+            one, two = _target(a), _target(b)
+            if one is None or one != two:
+                continue
+            what = "room" if one[0] == "room" else one[0]
+            if a["do"] == "delete" and b["do"] != "add":
+                return f"The same {what} is taken out and changed. Which of the two is meant?"
+            if b["do"] == "delete" and a["do"] not in ("unlock", "add"):
+                return f"The same {what} is changed and taken out. Which of the two is meant?"
+            if a["do"] == b["do"] and _SETS.get(a["do"]) in ("size", "place", "name") and a != b and (
+                    a["do"] != "size" or any(a.get(k) != b.get(k) for k in ("wide", "deep", "long")
+                                             if a.get(k) and b.get(k))):
+                if a["do"] in ("move", "shift") and a.get("to") == b.get("to"):
+                    continue  # "200 left and another 100 left"
+                return f"Two different things are said about the same {what}. Which one is meant?"
+    return ""
+
+
+def _twice(real: list[dict]) -> bool:
+    """Whether two moves may be about one wall, named in two ways."""
+    moves = [o for o in real if o["do"] == "move" and (o.get("where") or {}).get("rooms")]
+    return any(a.get("to") == b.get("to") and a.get("by") == b.get("by")
+               and set(a["where"]["rooms"]) & set(b["where"]["rooms"])
+               and len(a["where"]["rooms"]) != len(b["where"]["rooms"])
+               for n, a in enumerate(moves) for b in moves[n + 1:])
+
+
 def check(typed: str, texts: list[str], orders: list[dict], rooms: list[str], known: set,
           room_word) -> tuple[str, list[str]]:
     """(why nothing may be built, what the user has to confirm). ``texts``: the lines in the words
     of the reader; ``room_word``: tells whether a word is a kind of room."""
     real = [o for o in orders if o["do"] not in ("ask", "unknown", "undo", "redo")]
-    if not real:
-        return "", []
     text = _POLITE.sub(" ", _bare(typed, rooms))
+    if not real:
+        back = any(o["do"] in ("undo", "redo") for o in orders)
+        if back and (m := _BACK.search(text)):
+            return f"“{m[0].strip()}”: only the last change can be taken back, one after the other. " \
+                   "Use Undo, or History to go to an earlier state.", []
+        return "", []
     told = repr(real).lower()
     for pattern, why in _STOPS:
         if m := pattern.search(text):
@@ -174,11 +237,16 @@ def check(typed: str, texts: list[str], orders: list[dict], rooms: list[str], kn
     for o in real:
         if why := _too(o):
             return f"{why}. Is the unit right?", []
+        if o["do"] == "width" and re.search(rf"\bover (?:by )?{_NUM}", text) and not re.search(
+                r"\b(?:wide|width|wider)\b", text):
+            return "“Over” does not say which way. To the left, right, up or down?", []
         side, to = o.get("where", {}).get("side"), o.get("to")
         if o["do"] == "move" and side and to in ("left", "right", "up", "down") and (
                 side in ("left", "right")) != (to in ("left", "right")):
             return (f"The {side} wall can only move {'left or right' if side in ('left', 'right') else 'up or down'}"
                     f", not {to}. Which wall is meant?"), []
+    if why := _against(real):
+        return why, []
     names = {r.lower() for r in rooms}
     swapped = [o for o in real if o["do"] == "rename" and o["name"].lower() in names]
     if swapped and re.search(r"\b(?:swap|exchange|interchange|switch)\w*\b", text):
@@ -192,6 +260,20 @@ def check(typed: str, texts: list[str], orders: list[dict], rooms: list[str], kn
     if swapped:
         doubts.append(f"There is already a room called “{swapped[0]['name']}”.")
     line = " ".join(texts)
+    for o in real:
+        if o["do"] in ("size", "room") and max(o.get(k) or 0 for k in ("wide", "deep", "long")) > 25_000:
+            doubts.append("More than 25 m for a room: is the unit right?")
+        if o["do"] == "grow" and len(real) == 1 and (side := o.get("side")) in _SIDE and any(
+                _WAY[t] == _SIDE[side] for t in re.findall(r"\b(LEFT|RIGHT|TOP|UP|BOTTOM|DOWN)\b", line)):
+            doubts.append(f"The {side} wall moves, although “{_SIDE[side]}” is said too.")
+    if _twice(real):
+        doubts.append("Both may be about the same wall. It would move twice.")
+    for loose in ("foyer", "lobby", "hall", "vestibule"):  # near to the passage, but not the same
+        if re.search(rf"\b{loose}\b", text) and not any(loose in r for r in names):
+            used = next((r for o in real for r in (o.get("where") or {}).get("rooms", [o.get("room")])
+                         if r and re.search(r"passage|corridor|living|drawing", r.lower())), "")
+            if used:
+                doubts.append(f"There is no “{loose}” on this plan. {used} is taken for it.")
     left = [w for w in dict.fromkeys(re.findall(r"(?<![<\w])[a-z]{3,}(?![\w>])", line))
             if w not in told]
     strange = [w for w in left if room_word(w) and w not in _FILL]
@@ -203,13 +285,22 @@ def check(typed: str, texts: list[str], orders: list[dict], rooms: list[str], kn
     for token in dict.fromkeys(re.findall(r"\b(LEFT|RIGHT|TOP|BOTTOM|UP|DOWN|INNER|OUTER)\b", line)):
         if not _kept(token, told, real):
             doubts.append(f"Not used: “{token.lower()}”.")
-    seen: list = []
-    for o in real:  # "it" after two things
-        at = (o.get("what"), repr(o.get("where") or o.get("room")))
-        if at not in seen:
-            seen.append(at)
-    if len(seen) >= 2 and len(real) >= 3 and real[-1].get("where") and seen.index(
-            (real[-1].get("what"), repr(real[-1]["where"]))) < len(seen) and re.search(
-                r"\b(?:it|that one|this one)\b[^.;]*$", text) and len({s[0] for s in seen[-2:]}) > 1:
-        doubts.append("“it” can be more than one thing.")
+    if _which(text, real):
+        doubts.append("“It” can be more than one thing here. Check that the right one is changed.")
     return "", doubts
+
+
+def _which(text: str, real: list[dict]) -> bool:
+    """Whether "it" comes after two things of which either can be meant."""
+    if not (m := re.search(r"\b(?:it|its|that one|this one)\b", text)) or len(real) < 2:
+        return False
+    before = text[:m.start()]
+    last = real[-1]
+    if any(o["do"] == "kind" for o in real) and len({repr(o.get("where")) for o in real}) == 1:
+        return False  # the window that has become a door
+    earlier = [t for o in real[:-1] if (t := _target(o))]
+    if len(set(earlier)) >= 2:
+        return True  # "unlock the doors of A and B, then widen it"
+    # One instruction for two places at once: "the window in A and the one in B. Remove it"
+    return (len((last.get("where") or {}).get("rooms", [])) == 2 and " and " in before
+            and re.search(r"\bthe one\b|\bboth\b", before) is not None)

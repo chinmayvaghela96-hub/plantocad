@@ -156,6 +156,10 @@ const Edit = (() => {
     for (const f of found.slice(0, 300)) {
       const item = make("li", { className: f.level }, act(f.text, () => { if (!f.at) return; const m = Math.max(2.2, f.reach * 1.3), [x, y] = f.at; chosen = room = null; focus = [drawn(f.at)]; zoomTo([...drawn([x - m, y - m]), ...drawn([x + m, y + m])]); panel(); }), make("small", { textContent: `${LEVEL[f.level]}. ${f.why ? `${f.why}.` : ""}` }));
       if (f.fix) item.append(make("small", { textContent: `${f.fix}.` }));
+      if (f.spots) {  // one place after the other
+        let n = -1; const go = act("Show the first", () => { n = (n + 1) % f.spots.length; const [x, y] = f.spots[n]; chosen = room = null; focus = [drawn([x, y])]; zoomTo([...drawn([x - 2.5, y - 2.5]), ...drawn([x + 2.5, y + 2.5])]); panel(); go.textContent = f.spots.length > 1 ? `Next (${n + 1} of ${f.spots.length})` : "Show it again"; });
+        item.append(go);
+      }
       if (f.ops.length) item.append(act("Fix it", () => { checked.follow = true; change(f.ops, { text: `Fixed: ${f.text}`.slice(0, 90), choose: false }); }, { disabled: checked.old, title: checked.old ? "Check again first" : "You can undo it" }));
       list.append(item);
     }

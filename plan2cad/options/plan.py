@@ -85,18 +85,22 @@ def flats(s: Sheet, rooms: list[Polygon], kinds: dict | None = None,
             links[a] |= set(near) - {a}
     # A lobby with two homes behind it belongs to the building.
     shared = set()
+
+    def home(part: set[int]) -> bool:
+        has = {used[free[k].name] for k in part}
+        return len(part) > 2 and ("kitchen" in has or {"living", "toilet"} <= has)
+
     for n, r in enumerate(free):
         if used[r.name] == "passage" and sum(
-                any(used[free[k].name] == "kitchen" for k in part) and len(part) > 2
-                for part in _groups(links, shared | {n})) > 1 + sum(
-                    any(used[free[k].name] == "kitchen" for k in part) and len(part) > 2
-                    and not links[n] & part for part in _groups(links, shared | {n})):
+                home(part) and bool(links[n] & part)
+                for part in _groups(links, shared | {n})) > 1:
             shared.add(n)
     out = []
     for part in _groups(links, shared):
         mine = [free[n] for n in sorted(part)]
-        if len(mine) < 3:
-            continue
+        if len(mine) < 3 or sum(r.shape.area for r in mine) < 15 or not any(
+                used[r.name] in (*LIVED, "kitchen") for r in mine):
+            continue  # a block of toilets or stores is no home
         outline = _closed(mine, plan)
         if outline is None:
             continue
@@ -215,6 +219,21 @@ def _front(s: Sheet, mine: list[Room], used: dict, spot: list[float] | None) -> 
         rank += o.width + 1.2 * (used[own[0].name] in WAYS)
         if best is None or rank > best[0]:
             best = rank, o
+    if best:
+        return best[1]
+    # Many drawings leave the front door out and show only the gap in the wall.
+    for e in s.model.of("way"):
+        gap = Polygon([s.from_edit(p) for p in e.shape.exterior.coords])
+        touch = [r for r in plan.rooms if r.shape.distance(gap) < 0.05]
+        own = [r for r in touch if any(r is q for q in mine)]
+        wide = math.dist(s.from_edit(e.a), s.from_edit(e.b))
+        if len(own) != 1 or used[own[0].name] not in WAYS or not 0.7 <= wide <= 2.5:
+            continue
+        beyond = {used[r.name] for r in touch if r is not own[0]}
+        rank = (3 if beyond & {"stair", "passage"} else 1 if not beyond or "outside" in beyond
+                else -9) - abs(wide - 1.0)
+        if rank > -3 and (best is None or rank > best[0]):
+            best = rank, Opening("way", gap, wide)
     return best[1] if best else None
 
 
@@ -294,6 +313,9 @@ def brief(s: Sheet, flat: Flat, keep: set[str] = frozenset(), wishes: dict | Non
     for e in model.of("way"):
         shape = Polygon([s.from_edit(p) for p in e.shape.exterior.coords])
         line = _on(outline, shape)
+        if flat.door.kind == "way" and shape.equals(flat.door.shape):
+            door = line
+            continue
         kept = [r for r in plan.rooms if not any(r is q for q in free)
                 and r.shape.distance(shape) < 0.05]
         if line is not None and kept and line.length < 6:

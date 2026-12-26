@@ -15,7 +15,7 @@ from shapely.geometry import LineString, Point, Polygon, box
 
 from plan2cad import convert
 from plan2cad.edit import change
-from plan2cad.model import DrawingError
+from plan2cad.model import DOOR, DrawingError, Items, item_from_dict
 from plan2cad.options import place, propose
 from plan2cad.options import plan as flats
 from plan2cad.options.brief import Brief, Need, needs_of
@@ -385,3 +385,32 @@ def test_other_ways_to_divide_land_are_whole_layouts(size, wish):
         assert f"{len(m.plots)} plots" in one.checks[0]["text"]
     if "through" in ways:
         assert not ways["through"].ends and ways["most"].ends
+
+
+def without_front_leaf(drawn):
+    """The same flat, its front door drawn as a gap in the wall only."""
+    found, sheet, rooms = drawn
+    door = flats.flats(sheet, rooms)[0].door
+    near = Polygon([sheet.to_edit(p) for p in door.shape.exterior.coords]).buffer(0.15)
+    m = sheet.model
+
+    def leaf(i):
+        ends = [i.c] if i.kind == "arc" else i.pts
+        return i.layer == DOOR and any(near.contains(Point(m.to_plan(p))) for p in ends)
+
+    items = Items(i for i in map(item_from_dict, found["items"]) if not leaf(i))
+    assert 1 <= len(found["items"]) - len(items) <= 4
+    sheet = audit.unchecked({**found, "items": [i.to_dict() for i in items]})
+    return sheet, change.rooms_of(sheet.model)
+
+
+def test_a_front_door_drawn_as_a_gap_is_found(drawn):
+    _, before, rooms = drawn
+    was = flats.flats(before, rooms)[0]
+    sheet, now = without_front_leaf(drawn)
+    flat = flats.flats(sheet, now)[0]
+    assert flat.door is not None and flat.door.kind == "way"
+    assert flat.door.shape.centroid.distance(was.door.shape.centroid) < 0.1
+    brief, _ = flats.brief(sheet, flat)
+    first, _ = flats.brief(before, was)
+    assert brief.entrance.centroid.distance(first.entrance.centroid) < 0.1

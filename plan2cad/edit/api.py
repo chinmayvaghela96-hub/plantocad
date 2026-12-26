@@ -467,6 +467,8 @@ def _told(s, f) -> dict:
         x0, y0, x1, y1 = f.at.bounds
         out["at"] = [round(v, 3) for v in s.to_edit((c.x, c.y))]
         out["reach"] = round(max(x1 - x0, y1 - y0) / 2, 2)
+    if f.spots:
+        out["spots"] = [[round(float(v), 3) for v in s.to_edit(p)] for p in f.spots]
     return out
 
 

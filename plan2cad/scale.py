@@ -364,6 +364,24 @@ def _match(text: Item, value: float, lines: _Lines) -> Match | None:
     return Match(text, value, lengths, d, best_row)
 
 
+def lines_of(items: list[Item]) -> "_Lines":
+    """All lines of a sheet, ready for ``stretches``."""
+    return _Lines(items)
+
+
+def stretches(text: Item, value: float, lines: "_Lines") -> list[dict]:
+    """Every stretch between two marks of a line that this number could belong to: its length and
+    place in units of the drawing, and how far the number is from its middle, in its height."""
+    m = _match(text, value, lines)
+    if m is None:
+        return []
+    c, n = text.text_center(), (-m.d[1], m.d[0])
+    base = c[0] + m.offset * n[0], c[1] + m.offset * n[1]
+    return [{"size": size, "off": abs(a + b) / 2 / text.h, "line": [
+        (base[0] + t * m.d[0], base[1] + t * m.d[1]) for t in (a, b)]}
+        for size, a, b, _ in m.lengths]
+
+
 def _has_unit(text: str) -> bool:
     return not re.fullmatch(r"\d+(?:[.,]\d+)?", text.strip())
 

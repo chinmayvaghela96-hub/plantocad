@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from shapely import STRtree
 from shapely.geometry import LineString
 
+from plan2cad import scale
 from plan2cad.model import Item
 from plan2cad.server import app
 from plan2cad.site import audit
@@ -254,3 +255,54 @@ def test_a_number_belongs_to_a_line_with_marks_at_both_ends():
     x = 150 - 1500 / 11, 150 + 1500 / 11
     above = [((a, 114), (b, 114)) for a, b in [x]] + [((a, 109), (a, 119)) for a in x]
     assert not own(line, left, right, *above)
+
+
+def rows(last_text, last_at, ticks):
+    """Fourteen sizes of 3000 that stand right, and one more row with the given marks."""
+    items, dims = [], []
+
+    def line(*pts):
+        items.append(Item(len(items) + 1, "poly", pts=[(float(x), float(y)) for x, y in pts],
+                          layer="A-ANNO-DIMS"))
+
+    def row(y, xs, words, at):
+        line((xs[0], y), (xs[-1], y))
+        for x in xs:
+            line((x - 60, y - 60), (x + 60, y + 60))
+            line((x, y - 200), (x, y + 60))
+        w = 0.6 * 150 * len(words)
+        items.append(Item(len(items) + 1, "text", pts=[(at - w / 2, y + 60.0)], text=words, h=150.0,
+                          w=w, layer="A-ANNO-DIMS"))
+        return items[-1].id
+
+    for n in range(14):
+        row(n * 1000, (0, 3000), "3000", 1500)
+    last = row(20_000, ticks, last_text, last_at)
+
+    dims, _ = scale.check_dimensions(scale.match_dimensions(items, 1.0), 1.0)
+    sheet = audit.Sheet("rows", items, {"dimensions": dims, "units": "mm"},
+                        lambda p: np.array(p, float) / 1000, 0.001, None, [], [])
+    return sheet, dims, last
+
+
+def test_a_number_off_the_middle_is_worth_a_look():
+    sheet, dims, last = rows("3000", 1600, (0, 200, 3000))  # in the middle of 2800
+    audit._loose(sheet, dims, set(), [], False)
+    f, = sheet.findings
+    assert f.sure is None and f.level == "low" and f.count == 1 and "worth a look" in f.text
+    assert f.spots[0][0] == pytest.approx(1.6) and not f.ops
+
+
+def test_numbers_in_the_middle_are_not_worth_a_look():
+    sheet, dims, _ = rows("3000", 1500, (0, 200, 3000))
+    audit._loose(sheet, dims, set(), [], False)
+    assert sheet.findings == [] and sheet.skipped == []
+
+
+def test_a_number_in_the_middle_of_another_length_is_wrong():
+    sheet, dims, last = rows("2500", 1600, (0, 200, 3000))
+    for d in dims:
+        d.pop("own", None)
+    got = audit._by_middle(sheet, dims, set(), False)
+    d = next(d for d in dims if d["id"] == last)
+    assert got == {last} and not d["ok"] and d["measured"] == pytest.approx(2800)
