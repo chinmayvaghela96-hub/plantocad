@@ -110,7 +110,7 @@ function Marks({ source, ask, effect, change, zoom, ring, drawPicture, made, sta
 
   function list() {
     const p = now(), box = el("markslist");
-    el("marksdrop").hidden = !p; el("marksfile").disabled = busy;
+    el("marksdrop").hidden = !p; el("marksexample").hidden = !!p || busy || source()?.file.name !== "house.pdf"; el("marksfile").disabled = busy;
     if (!p) { box.replaceChildren(); el("markstop").replaceChildren(); el("markscount").textContent = ""; el("marksout").hidden = true; return; }
     const left = p.groups.filter((g) => !closed(g)).length, clear = fixes ? p.groups.map((g, n) => [g, fixes[n]]).filter(([g, f]) => steady(g, f)) : [];
     el("markscount").textContent = `(${p.groups.length - left} of ${p.groups.length} done)`;
@@ -133,6 +133,10 @@ function Marks({ source, ask, effect, change, zoom, ring, drawPicture, made, sta
     } catch (e) { note(e.message, true); } finally { button.disabled = false; }
   }
 
+  el("marksexample").onclick = async () => {
+    const got = await fetch("/static/examples/house-marked.jpg").catch(() => null);
+    if (got?.ok) open(new File([await got.blob()], "house-marked.jpg", { type: "image/jpeg" }));
+  };
   el("marksfile").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) open(f); };
   el("marksdrop").onclick = () => { if (!confirm("Remove this print and its list? Changes of the plan stay.")) return; turn += 1; delete get().print; fixes = null; spots = null; el("marksplace").hidden = true; note(""); autosave(); list(); draw(); };
   el("marks").ontoggle = () => draw();

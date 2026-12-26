@@ -351,8 +351,9 @@ person can answer. The software does not promise an approval.
 
 **Other layouts** (`options/`). For a flat, the rooms are laid out anew within the same outer walls, with front
 door, shafts and locked rooms kept. For a plot, several building shapes; for land, several ways to divide it.
-The user orders what matters: usable area, light, air, privacy, way through, cost, reach by wheelchair. Every
-layout must pass the rules and have a way to each room, or it is not shown.
+The user orders what matters: usable area, light, air, privacy, way through, cost, reach by wheelchair. A layout
+without a way to every room is not shown; rules that a layout does not keep are listed with it, beside
+those of the plan today.
 
 ## Junctions
 

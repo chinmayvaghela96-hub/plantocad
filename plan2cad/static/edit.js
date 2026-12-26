@@ -93,7 +93,7 @@ const Edit = (() => {
     after();
   }
   function after() { // the page follows a change of the plan
-    pending = null; trial = ghost = null; marks = []; $("ask").hidden = true;
+    pending = null; trial = ghost = null; numbered = []; $("ask").hidden = true;
     if (chosen && !get(chosen)) chosen = null;
     room = null; panel(); draw(); askMarks(700); autosave(); $("report").textContent = ""; $("check").hidden = true;
     clearTimeout(lookTimer); lookTimer = setTimeout(look, 250);
@@ -216,7 +216,7 @@ const Edit = (() => {
   }
 
   // ---- typed changes ------------------------------------------------------
-  let marks = []; // the numbered answers to a question, on the plan
+  let numbered = []; // the numbered answers to a question, on the plan
   let told = [], toldAt = 0; // what was typed before, for the arrow keys
   async function say_(text, answers = [], because = "") { // because: the objection it answers
     const label = because ? `${because}: ${text}` : text;
@@ -224,8 +224,8 @@ const Edit = (() => {
     box.hidden = false; box.className = "effect"; box.replaceChildren(make("p", { textContent: "Reading it..." })); $("side").scrollTop = 0;
     let got; try { await queue; got = await ask("say", { text, answers: JSON.stringify(answers), chosen: JSON.stringify(chosen ? [chosen] : []), feet: feet() }); } catch (e) { box.hidden = true; return say(e.message); }
     if (!on) return;
-    say(""); focus = null; ghost = null; marks = []; trial = got.step || null;
-    const done = () => { $("saytext").value = ""; }, close = () => { box.hidden = true; trial = focus = null; marks = []; draw(); $("saytext").focus({ preventScroll: true }); };
+    say(""); focus = null; ghost = null; numbered = []; trial = got.step || null;
+    const done = () => { $("saytext").value = ""; }, close = () => { box.hidden = true; trial = focus = null; numbered = []; draw(); $("saytext").focus({ preventScroll: true }); };
     const list = got.said.length ? make("ul", {}, ...got.said.map((t) => make("li", { textContent: t }))) : "";
     if (got.call) {
       let n = 0; while (n < got.times && (got.call === "undo" ? now.at !== 0 : now.steps[now.at].next)) { got.call === "undo" ? undo() : redo(); n++; }
@@ -237,9 +237,9 @@ const Edit = (() => {
       const choices = got.ask?.choices || [];
       box.className = got.refused ? "stop" : "warn";
       box.replaceChildren(...before, make("p", { textContent: got.refused || got.ask.text }),
-        choices.length ? make("ul", { className: "choices" }, ...choices.map((c, n) => { const at = () => { marks.forEach((m, k) => { m.on = k === n; }); draw(); }; return make("li", {}, make("button", { textContent: `${n + 1}. ${c.text}`, onmouseenter: at, onfocus: at, onclick: () => say_(text, [...answers, n], because) })); })) : make("p", { className: "note", textContent: "Change your sentence and press Enter." }),
+        choices.length ? make("ul", { className: "choices" }, ...choices.map((c, n) => { const at = () => { numbered.forEach((m, k) => { m.on = k === n; }); draw(); }; return make("li", {}, make("button", { textContent: `${n + 1}. ${c.text}`, onmouseenter: at, onfocus: at, onclick: () => say_(text, [...answers, n], because) })); })) : make("p", { className: "note", textContent: "Change your sentence and press Enter." }),
         make("div", { className: "row" }, act("Leave it", close)));
-      if (choices.length) { const all = choices.map((c) => c.at), m = 3; marks = all.map((at) => ({ at })); zoomTo([...drawn([Math.min(...all.map((p) => p[0])) - m, Math.min(...all.map((p) => p[1])) - m]), ...drawn([Math.max(...all.map((p) => p[0])) + m, Math.max(...all.map((p) => p[1])) + m])]); }
+      if (choices.length) { const all = choices.map((c) => c.at), m = 3; numbered = all.map((at) => ({ at })); zoomTo([...drawn([Math.min(...all.map((p) => p[0])) - m, Math.min(...all.map((p) => p[1])) - m]), ...drawn([Math.max(...all.map((p) => p[0])) + m, Math.max(...all.map((p) => p[1])) + m])]); }
       box.scrollIntoView({ block: "nearest" });
       return draw();
     }
@@ -262,7 +262,7 @@ const Edit = (() => {
   }
   $("say").onsubmit = (e) => { e.preventDefault(); const text = $("saytext").value.trim(); if (!text) return $("saytext").focus(); if (told.at(-1) !== text) told.push(text); toldAt = told.length; say_(text); };
   $("saytext").onkeydown = (e) => {
-    if (e.key === "Escape") { $("ask").hidden = true; trial = focus = null; marks = []; draw(); e.target.blur(); canvas.focus({ preventScroll: true }); }
+    if (e.key === "Escape") { $("ask").hidden = true; trial = focus = null; numbered = []; draw(); e.target.blur(); canvas.focus({ preventScroll: true }); }
     const step = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (!step || !told.length) return;
     e.preventDefault(); toldAt = Math.max(0, Math.min(told.length, toldAt + step)); e.target.value = told[toldAt] || "";
   };
@@ -291,7 +291,7 @@ const Edit = (() => {
   }
   function leave() {
     if (!on) return;
-    cancel(); on = false; chosen = room = null; start = null; trial = ghost = null; marks = []; pending = null;
+    cancel(); on = false; chosen = room = null; start = null; trial = ghost = null; numbered = []; pending = null;
     document.body.classList.remove("editing"); $("edittools").hidden = $("editor").hidden = true; $("tools").hidden = !plan; hint(""); draw();
   }
   function fresh() { leave(); token = ""; now = null; project = null; $("saveproject").hidden = true; }
@@ -525,8 +525,8 @@ const Edit = (() => {
     }
     ctx.lineWidth = 2;
     for (const d of doubts) { const [x, y] = screen(d.at); if (x < -20 || y < -20 || x > canvas.clientWidth + 20 || y > canvas.clientHeight + 20) continue; ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fillStyle = d.level === "info" ? "#1259c3" : "#d97706"; ctx.fill(); ctx.fillStyle = "#fff"; ctx.font = "700 12px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(d.level === "info" ? "i" : "?", x, y + 0.5); ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; }
-    if (trial) { const gone = new Set(trial.gone); for (const id of gone) if (get(id)) ring(get(id).shape, "#b3001e33", "#b3001e"); for (const e of trial.set) if (e.kind !== "way") { const was = get(e.id); if (was?.kind === "wall") ring(was.shape, "#b3001e33", "#b3001e"); ring(e.shape, "#1259c355", "#1259c3"); } }
-    marks.forEach((m, n) => label(String(n + 1), screen(m.at), m.on ? "#b34700" : "#1259c3"));
+    if (trial) changed();
+    numbered.forEach((m, n) => label(String(n + 1), screen(m.at), m.on ? "#b34700" : "#1259c3"));
     const sel = chosen && get(chosen);
     if (sel) {
       ring(sel.shape, "#1259c340", "#1259c3", 2.5);
@@ -623,6 +623,27 @@ const Edit = (() => {
   function content() { // all that is needed to go on exactly here
     const clean = (p) => ({ ...p, edits: p.edits && Object.fromEntries(Object.entries(p.edits).map(([n, e]) => [n, { ...e, index: null, model: { ...e.model, elements: e.model.elements.map(({ box, ...x }) => x) } }])) });
     return { format: "plan2cad project", version: 1, page: plan.page, area: +$("area").value || 0, units: $("units").value, height: $("height").value, typedHeight, floors: floors.map((f) => ({ ...f, plan: f.plan && clean(f.plan) })), plans: (pages().length ? pages() : [plan]).map(clean) };
+  }
+  // Colours only what truly appears (or, the other way round, goes): two pieces of one long wall
+  // often just meet at another spot.
+  const sheet = document.createElement("canvas");
+  function only(these, but, fill) {
+    if (!these.length) return;
+    sheet.width = canvas.width; sheet.height = canvas.height;
+    const c = sheet.getContext("2d"), t = ctx.getTransform();
+    const path = (shape) => { c.beginPath(); for (const r of shape) { r.forEach((p, i) => c[i ? "lineTo" : "moveTo"](...screen(p))); c.closePath(); } };
+    c.setTransform(t); c.fillStyle = fill; c.strokeStyle = fill; c.lineWidth = 1.5; c.lineJoin = "round";
+    for (const s of these) { path(s); c.fill("evenodd"); c.stroke(); }
+    c.globalCompositeOperation = "destination-out"; c.lineWidth = 3;
+    for (const s of but) { path(s); c.fill("evenodd"); c.stroke(); }
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 0.45; ctx.drawImage(sheet, 0, 0); ctx.restore();
+  }
+  function changed() {
+    const next = trial.set.filter((e) => e.kind !== "way"), was = [...trial.gone, ...next.map((e) => e.id)].map(get).filter((e) => e && e.kind !== "way");
+    for (const wall of [true, false]) {
+      const a = was.filter((e) => (e.kind === "wall") === wall).map((e) => e.shape), b = next.filter((e) => (e.kind === "wall") === wall).map((e) => e.shape);
+      only(a, b, "#b3001e"); only(b, a, "#1259c3");
+    }
   }
   function autosave() {
     if (!plan || !file) return;

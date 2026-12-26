@@ -287,7 +287,7 @@ class _Look:
                 return self.say([f"make the wall {size} thick"], [e.id], fix)
             if _THICK.search(t) is None and not alone and _MORE.search(t):
                 return Fix("stuck", why="Which room should grow?", at=fix.at)
-            if alone or size and re.search(r"\bwall\b", t):
+            if alone or size and re.search(r"\bwall\b", t) and not _WAY.search(t):
                 thick = self.say([f"make the wall {size} thick"], [e.id], Fix(at=fix.at))
                 thick = [thick] if self._thin(size) else []
                 return self.one_of(fix, "What should this size change?", thick + [

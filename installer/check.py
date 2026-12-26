@@ -86,6 +86,35 @@ def plan(name):
     return f"{len(read['items'])} parts, {model['door_count']} doors, " + ", ".join(out)
 
 
+def editor():
+    """The plan editor: a sentence, its effect, a letter, a marked print, layouts, checks."""
+    pdf = example("house.pdf")
+    read = json.loads(call("/api/read", {}, [("file", "house.pdf", pdf)]))
+    held = json.dumps({"items": read["items"], "mm_per_unit": read["scale"]["mm_per_unit"]})
+    now = json.loads(call("/api/edit/start", {}, [("drawing", "d.json", held.encode())]))
+    form = {"token": now["token"], "version": now["version"]}
+    about = json.dumps({"units": "mm", "type": "pdf", "proven": True})
+    said = json.loads(call("/api/edit/say", {**form, "text": "make the toilet door 1000 wide"}))
+    ops = json.dumps(said["steps"])
+    assert said["steps"], "the sentence was not understood"
+    effect = json.loads(call("/api/edit/impact", {**form, "change": ops, "about": about}))
+    assert effect["ok"], "no effect was measured"
+    marks = json.loads(call("/api/edit/marks", form, [
+        ("file", "house-marked.jpg", example("house-marked.jpg")),
+        ("plan_file", "house.pdf", pdf)]))
+    marks |= json.loads(call("/api/edit/marks/hold",
+                             {**form, "groups": json.dumps(marks["groups"])}))
+    good = sum(bool(f["ops"] or f["choices"]) for f in marks["fixes"])
+    assert good >= 4, f"only {good} of 6 marks were read"
+    letter = json.loads(call("/api/edit/letter", {
+        "text": "1. Side margin of 2.5 m is shown, 3.0 m is required."}))
+    assert len(letter["objections"]) == 1, "the letter was not read"
+    call("/api/edit/audit", {**form, "about": about})
+    after = json.loads(call("/api/edit/apply", {**form, "change": ops}))
+    assert after["version"] != now["version"], "the change was not made"
+    return f"{good} of 6 marks read, letter, checks and a change"
+
+
 def whole_building():
     floors = []
     for name in ("house-ground.pdf", "house-first.pdf"):
@@ -149,6 +178,7 @@ def main():
     step("pages", lambda: f"{sum(b'plan2cad' in call('/' + p) for p in pages)} of {len(pages)}")
     step("plan from PDF", lambda: plan("flat.pdf"))
     step("plan from a photo", lambda: plan("house-photo.jpg"))
+    step("plan editor", editor)
     step("whole building in 3D", whole_building)
     step("licence", lambda: "ok" if json.loads(call("/api/licence"))["ok"] else 1 / 0)
     file = "file"

@@ -266,6 +266,15 @@ def test_what_the_words_name_counts(world):
     assert bare.state == "ask" or bare.ops == [{"op": "delete", "id": door.id}]
 
 
+def test_a_written_way_says_that_the_wall_moves(world):
+    """The first word was not read, but ``up`` was."""
+    wall = next(e for e in world["m"].of("wall") if abs(e.way[0]) > 0.9 and e.long > 2)
+    at = np.add(middle(wall), 0)
+    got = meant(world, at, "Wall 150 up", "arrow", [(at + [0.2, 1]).tolist(), at.tolist()])
+    assert got.state != "ready" or got.sure <= 0.6 and got.ops[0]["op"] == "move"
+    assert not any(c["ops"][0]["op"] == "thick" for c in got.choices)
+
+
 def test_words_beside_a_door_are_about_the_door(world):
     door = between(world, "door", "KITCHEN")
     got = meant(world, middle(door), "move this door 200 right")

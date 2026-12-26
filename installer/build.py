@@ -186,7 +186,7 @@ def tools() -> None:
 
 def licences() -> None:
     papers = OUT / "licences"
-    shutil.copy(HERE / "apache-2.0.txt", papers / "Vehicle finder Apache-2.0.txt")
+    shutil.copy(HERE / "apache-2.0.txt", papers / "Vehicle and people finder Apache-2.0.txt")
     shutil.copy(OUT / "python" / "LICENSE.txt", papers / "Python.txt")
     lines = []
     for info in sorted((OUT / "lib").glob("*.dist-info"), key=lambda p: p.name.lower()):
@@ -216,6 +216,8 @@ def licences() -> None:
         "The vehicle finder is DAMO-YOLO-T of UVH-26 (AIM, Indian Institute of Science),\n"
         "changed only in its file format: model Apache-2.0, pictures CC BY 4.0.\n"
         "https://huggingface.co/iisc-aim/UVH-26\n"
+        "People in videos are found by D-FINE-S (Peng et al., Apache-2.0), trained on COCO,\n"
+        "changed only in its file format. https://github.com/Peterande/D-FINE\n"
         "Videos are read by FFmpeg (LGPL-2.1+), a separate file inside opencv-python.\n"
         "Map data (c) OpenStreetMap contributors, ODbL.\n", "utf-8")
 

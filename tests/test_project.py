@@ -96,7 +96,7 @@ def test_junction_quantities_against_today():
     assert not any("changes" in name for name, _ in same["parts"])
 
 
-def fake(jobs, seeds=3, progress=None, film=True):
+def fake(jobs, seeds=3, progress=None, film=True, driver=None, **_):
     """Signals beat everything; more green time on the road is not looked at."""
     out = []
     for plan, counts, option in jobs:
