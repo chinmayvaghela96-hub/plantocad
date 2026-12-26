@@ -4,9 +4,9 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 
 | Status | Features |
 | --- | --- |
-| Missing | 33 |
-| Partial | 22 |
-| Works, with limits | 11 |
+| Missing | 27 |
+| Partial | 20 |
+| Works, with limits | 19 |
 | Works, tested | 1 |
 | Waits for somebody outside | 0 |
 
@@ -33,7 +33,7 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 11 | Masterplan generation | Partial | Partial | Claude | 5 | 13, 15, 18, 19 | Cut land into plots and TP scheme. Missing: land use, roads and amenities together. |
 | 12 | Zoning optimisation | Missing | Missing | Claude | 5 | 13, 14 | Nothing. |
-| 13 | Population and density forecast | Missing | Missing | Astra | 1 |  | Nothing. |
+| 13 | Population and density forecast | Works, with limits | Missing | Astra | 1 |  | Hand examples to rounding; arithmetic, geometric, logistic and cohort balances against laws and second methods Limits: Births, deaths and moves are typed, not modelled; cohort and regional ratio are not on the page yet. No density norm of URDPFI is built in, it could not be verified. For review by: Town planner. |
 | 14 | Land use scenarios | Partial | Partial | Claude | 4 | 13, 15, 19 | Land use map with hectares. Missing: scenarios side by side. |
 | 15 | Public amenity demand | Missing | Missing | Claude | 2 | 13 | Nothing. |
 | 16 | Walkability | Partial | Partial | Claude | 3 | 62 | Distances to the nearest places. Missing: along the streets, score, barriers. |
@@ -54,7 +54,7 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 | 26 | Pedestrian movement simulation | Partial | Partial | Claude | 4 |  | How long people wait to cross. Missing: people moving, crowding, level of service. |
 | 27 | Public transport network simulation | Missing | Missing | Astra | 4 | 25 | Nothing. |
 | 28 | Road safety and hotspots | Missing | Missing | Astra | 2 | 62 | Nothing. Needs the accident list of the user. |
-| 29 | Swept path | Missing | Missing | Astra | 1 |  | Nothing. |
+| 29 | Swept path | Works, with limits | Missing | Astra | 1 |  | Swept ring of a steady turn against Pythagoras within 5 cm for three vehicles; mirror and limit cases Limits: Sizes of the vehicles are examples, not IRC design vehicles. Slow speed, flat ground, no slip. Trailers only in the method, not on the page. For review by: Traffic engineer, fire officer. |
 | 30 | Road alignment optimisation | Partial | Partial | Claude | 4 |  | Levels are optimised on a given line. Missing: the line itself. |
 | 31 | Multi-modal planning | Missing | Missing | Astra | 4 | 25, 27 | Nothing. |
 | 32 | Parking demand | Partial | Partial | Claude | 2 | 13 | Spaces the rules ask for. Missing: demand by use and hour, sharing. |
@@ -63,16 +63,16 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 
 | | Feature | Status | Before | Owner | Stage | Needs | What is there, proof and limits |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 33 | Room daylight | Missing | Missing | Astra | 2 |  | Window share by rule. Missing: daylight factor on a grid. |
+| 33 | Room daylight | Works, with limits | Missing | Astra | 2 |  | Closed forms and a slow second integration, see tests Limits: Window heights are typed, neighbours of a plan are not seen, reflections by the split flux method. No Indian norm is judged. Not compared with measured rooms. For review by: Lighting engineer. |
 | 34 | Natural ventilation | Partial | Partial | Claude | 2 | 35 | Opening area by rule. Missing: air changes, cross ventilation. |
 | 35 | Wind and airflow | Partial | Partial | Claude | 5 |  | Wind rose. Missing: flow between buildings. A screening tool, no certified CFD. |
 | 36 | Urban heat island | Missing | Missing | Claude | 4 | 18 | Nothing. |
-| 37 | Noise mapping | Missing | Missing | Astra | 2 | 62 | Nothing. |
+| 37 | Noise mapping | Works, with limits | Missing | Astra | 2 | 62 | Line source, doubling of traffic and screens against closed forms Limits: German RLS-90 emission: no horns, two-wheelers or autos of their own. Buildings as upright rectangles, flat ground. No Indian field data yet, so use a measured level. For review by: Acoustical engineer. |
 | 38 | Building energy | Missing | Missing | Claude | 3 | 33 | Nothing. |
 | 39 | Embodied carbon | Missing | Missing | Claude | 2 | 44 | Nothing. |
 | 40 | Flood risk | Missing | Missing | Astra | 3 | 41 | Contours and falls exist. Missing: flow paths, depth. Official flood lines need the authority. |
-| 41 | Stormwater | Partial | Partial | Astra | 2 |  | Recharge pit by rule. Missing: runoff, drain sizes, storage. |
-| 42 | Solar potential | Partial | Partial | Astra | 2 |  | Sun and shadows on a site. Missing: energy on roofs, panels, pay back. |
+| 41 | Stormwater | Works, with limits | Partial | Astra | 2 |  | Rational method and storage by hand, Manning against closed forms, water balance Limits: Runoff shares and soil are typed assumptions. No rain table of Indian stations is built in. No backwater from the outfall. For review by: Drainage engineer. |
+| 42 | Solar potential | Works, with limits | Partial | Astra | 2 |  | Sun and split of light against published formulas; 1,709 kWh/kWp for Ahmedabad is inside the 1,500-1,850 expected Limits: One typical day a month; sun from satellites (NASA POWER, coarse grid). No prices or subsidy rates built in. Not compared with a real plant. For review by: Electrical and structural engineer. |
 | 43 | Water demand | Works, with limits | Missing | Claude | 1 |  | Gives every figure of the worked example of the official handbook SP 35:1987 (D-6). The balance agrees with a tank filled minute by minute in 40 random cases. Limits: IS 1172:1993 and SP 35:1987 are the editions read; newer codes may ask for other figures. Fire water has to be typed. No gardens, pools or cooling towers. People in a home and the share of sewage are assumptions the user can change. The number of homes comes from the project, not yet from the open plan. For review by: A public health engineer checks the demand, a structural engineer designs the tanks. |
 
 ## Construction and cost
@@ -84,8 +84,8 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 | 46 | Material cost optimisation | Missing | Missing | Claude | 3 | 44, 51 | Nothing. |
 | 47 | Budget-based design | Missing | Missing | Claude | 5 | 1, 44 | Nothing. |
 | 48 | Infrastructure cost | Missing | Missing | Claude | 3 | 19, 44 | Road earthwork and marking amounts only. |
-| 49 | Construction schedule | Missing | Missing | Astra | 2 | 44 | Nothing. |
-| 50 | Phasing and cash flow | Missing | Missing | Astra | 3 | 49 | Nothing. |
+| 49 | Construction schedule | Works, with limits | Missing | Astra | 2 | 44 | Hand networks and a slow second method Limits: The list of works comes from the user; durations are not yet derived from the cost estimate. Levelling gives a good plan, not the best one. Not opened in MS Project itself. For review by: Site or project engineer. |
+| 50 | Phasing and cash flow | Works, with limits | Missing | Astra | 3 | 49 | Sums balance to the paisa, hand cases Limits: Bills equal cost: no margin, tax or interest. No phases of several buildings yet. For review by: Accountant or contract administrator. |
 | 51 | Material wastage | Works, with limits | Missing | Claude | 2 | 44 | Cement is the official consumption for each item of the rate book. Mortar share of a wall from cement (0.24) agrees with that from the brick size (0.23). Tile counts equal counts done by hand. Limits: No paint, stone slabs, timber, steel or concrete. Site losses are usual allowances, not measured. For review by: A quantity surveyor. |
 
 ## Regulation and approval

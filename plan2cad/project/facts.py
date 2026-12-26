@@ -45,6 +45,18 @@ FACTS = [
          scale="floor"),
     Fact("cost.gst", "GST", "%", low=0, high=50, digits=1),
     Fact("cost.building", "The same for all floors, with tax", "₹"),
+    Fact("people.forecast", "People in the last year looked at", "people", low=0, high=1e12,
+         scale="city"),
+    Fact("people.year", "That year", low=1, high=9999, scale="city"),
+    Fact("people.homes", "Homes they need", "homes", scale="city"),
+    Fact("storm.peak", "Rain that runs off at most", "litres/s", digits=1, scale="plot"),
+    Fact("storm.tank", "Rain to hold back", "cu m", digits=1, scale="plot"),
+    Fact("solar.panels", "Solar panels", low=0, high=100_000),
+    Fact("solar.watts", "Power of a panel", "W", low=1, high=100_000),
+    Fact("solar.yield", "Units a year for each kWp", "kWh", low=0, high=10_000),
+    Fact("solar.kwp", "Solar power", "kWp", digits=2),
+    Fact("solar.kwh", "Solar electricity in a year", "kWh"),
+    Fact("schedule.days", "Days to build, by the calendar", "days", low=1, high=100_000),
 ]
 
 
@@ -127,6 +139,21 @@ def _cost(v: dict) -> dict:
         "plumbing" + ("" if "cost.gst" in v else ". GST of 18% assumed"))}
 
 
+def _homes(v: dict) -> dict:
+    size = v.get("people.home", 5.0)
+    return {"people.homes": (math.ceil(v["people.forecast"] / size), "One home for each family" + (
+        "" if "people.home" in v else " of 5, assumed"))}
+
+
+def _solar(v: dict) -> dict:
+    if v["solar.panels"] != int(v["solar.panels"]):
+        raise DrawingError("Type a whole number of panels.")
+    kwp = v["solar.panels"] * v["solar.watts"] / 1000
+    return {"solar.kwp": kwp, "solar.kwh": (
+        kwp * v["solar.yield"], "Lay the panels out again when their place or number changes: "
+        "shadows are other ones then")}
+
+
 MODULES = [
     Module("rules", "Building rules", ("plot.place", "plot.area", "plot.road"),
            ("rules.fsi", "rules.fsi_most", "rules.floor_area", "rules.height"), _rules,
@@ -149,6 +176,10 @@ MODULES = [
            "A public health engineer"),
     Module("cost", "Cost of all floors", ("cost.floor", "building.floors"), ("cost.building",),
            _cost, ("cost.gst",), "", "A quantity surveyor"),
+    Module("homes", "Homes for the people to come", ("people.forecast",), ("people.homes",),
+           _homes, ("people.home",), "", "A town planner"),
+    Module("solar", "Solar panels", ("solar.panels", "solar.watts", "solar.yield"),
+           ("solar.kwp", "solar.kwh"), _solar, (), "", "An electrical and a structural engineer"),
 ]
 BOOK = Book(FACTS, MODULES)
 NAMES = {"plot.place": {k: rules.PLACES[k].name for k in PLACES}, "building.use": rules.USES,

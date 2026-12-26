@@ -45,6 +45,7 @@ from .drawing import Drawing
 MAX_BYTES = 50 * 1024 * 1024
 KINDS = {"pdf": "application/pdf", "dxf": "application/dxf", "dwg": "application/acad",
          "xlsx": boq.XLSX, "dae": "model/vnd.collada+xml", "portal": "application/zip",
+         "xml": "application/xml", "ics": "text/calendar", "csv": "text/csv",
          **maps.SAVED}
 router = APIRouter(prefix="/api")
 _LOCK = threading.Lock()

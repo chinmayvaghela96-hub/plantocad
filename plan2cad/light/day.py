@@ -842,7 +842,8 @@ def draw(found: Found) -> Drawing:
             out.notes.append(f"{f.best.name} gives the largest increase in average daylight.")
         out.table("One change at a time", ["Change", "Mean %", "Gain, points"],
                   [[c.name, f"{c.average:.2f}", f"{c.gain:+.2f}"] for c in f.changes])
-    out.check(None, f"Target {w.target:g}% supplied by designer", "No statutory test applied")
+    out.check(f.share >= 0.5, f"{f.share * 100:.0f}% of the floor gets {w.target:g}% daylight "
+              f"or more", "The factor is typed, and half the floor is a usual aim, no rule of law")
     out.notes.extend(f.notes)
     out.table("Grid", ["X m", "Y m", "Area m2", "Sky %", "Ext %", "Int %", "DF %", "Lux"],
               [[float(x), float(y), float(a), float(s), float(e), float(f.components.internal),

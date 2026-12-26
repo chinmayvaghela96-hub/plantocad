@@ -12,7 +12,7 @@ from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import boq, building, convert, dwg, kind, licence, working
+from . import boq, building, convert, dwg, kind, licence, studies, working
 from .compare_api import router as comparing
 from .cost import api as cost
 from .edit import elements
@@ -267,6 +267,13 @@ def roads_page() -> FileResponse:
 @app.get("/gis")
 @app.get("/street")
 @app.get("/water")
+@app.get("/people")
+@app.get("/swept")
+@app.get("/storm")
+@app.get("/daylight")
+@app.get("/noise")
+@app.get("/solar")
+@app.get("/schedule")
 @app.get("/highway")
 @app.get("/scheme")
 @app.get("/details")
@@ -296,5 +303,6 @@ app.include_router(projects)
 app.include_router(cost.router)
 app.include_router(updating)
 app.include_router(land_tools)
+app.include_router(studies.router)
 app.include_router(lane_marking)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")

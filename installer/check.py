@@ -180,7 +180,8 @@ def video():
 def main():
     pages = ("", "plan", "roads", "compare", "plot", "parking", "landuse", "layout", "survey",
              "street", "highway", "scheme", "details", "audit", "update", "approval", "rules",
-             "site", "marking", "water", "gis")
+             "site", "marking", "water", "gis", "people", "swept", "storm", "daylight", "noise",
+             "solar", "schedule")
     for _ in range(60):  # it may just be starting
         try:
             call("/", limit=2)
@@ -207,6 +208,15 @@ def main():
     step("cost of a floor", cost)
     step("one project for all tools", project)
     step("water and tanks", lambda: tool("/api/water", [], ("pdf", "dxf"), homes=8))
+    step("people", lambda: tool("/api/people", [(file, "census.csv")], ("pdf", "xlsx"), area=25))
+    step("swept path", lambda: tool("/api/swept", [(file, "yard.dxf")], ("pdf", "dxf"),
+                                    vehicle="refuse"))
+    step("storm water", lambda: tool("/api/storm", [(file, "drains.xlsx")], ("pdf", "dxf", "xlsx")))
+    step("daylight", lambda: tool("/api/daylight", [(file, "flat.pdf")], ("pdf", "dxf")))
+    step("noise", lambda: tool("/api/noise", [(file, "street-noise.dxf")], ("pdf", "dxf"), wall=3))
+    step("solar panels", lambda: tool("/api/solar", [], ("pdf", "dxf", "xlsx")))
+    step("schedule", lambda: tool("/api/schedule", [(file, "programme.xlsx")],
+                                  ("pdf", "xlsx", "xml", "ics"), crews="Masons, 2"))
     step("map files", lambda: tool("/api/gis", [(file, "plots.geojson")],
                                    ("pdf", "dxf", "xlsx", "geojson", "shp", "gpkg")))
     step("plot", lambda: tool("/api/plot", [], ("pdf", "dxf")))

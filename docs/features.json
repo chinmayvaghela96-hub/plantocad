@@ -251,18 +251,25 @@
   "group": "Urban design and town planning",
   "name": "Population and density forecast",
   "before": "missing",
-  "status": "missing",
+  "status": "limited",
   "owner": "astra",
   "stage": 1,
   "scale": "city",
   "needs": [],
-  "today": "Nothing",
+  "today": "Nine methods, each tried on the known counts by holding the later ones back; range, density by ward, homes needed",
   "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "code": [
+   "plan2cad/urban/people.py",
+   "plan2cad/studies.py",
+   "plan2cad/static/tools.js"
+  ],
+  "tests": [
+   "tests/test_people.py",
+   "tests/test_studies.py"
+  ],
+  "proof": "Hand examples to rounding; arithmetic, geometric, logistic and cohort balances against laws and second methods",
+  "limits": "Births, deaths and moves are typed, not modelled; cohort and regional ratio are not on the page yet. No density norm of URDPFI is built in, it could not be verified.",
+  "review": "Town planner"
  },
  {
   "n": 14,
@@ -569,18 +576,26 @@
   "group": "Transportation and traffic engineering",
   "name": "Swept path",
   "before": "missing",
-  "status": "missing",
+  "status": "limited",
   "owner": "astra",
   "stage": 1,
   "scale": "site",
   "needs": [],
-  "today": "Nothing",
+  "today": "Any vehicle round a corner or along a CAD line; best line of up to 125, kerb radius needed, clearances",
   "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "code": [
+   "plan2cad/roads/swept.py",
+   "plan2cad/roads/corner.py",
+   "plan2cad/studies.py",
+   "plan2cad/static/tools.js"
+  ],
+  "tests": [
+   "tests/test_swept.py",
+   "tests/test_studies.py"
+  ],
+  "proof": "Swept ring of a steady turn against Pythagoras within 5 cm for three vehicles; mirror and limit cases",
+  "limits": "Sizes of the vehicles are examples, not IRC design vehicles. Slow speed, flat ground, no slip. Trailers only in the method, not on the page.",
+  "review": "Traffic engineer, fire officer"
  },
  {
   "n": 30,
@@ -646,18 +661,25 @@
   "group": "Environment and sustainability",
   "name": "Room daylight",
   "before": "missing",
-  "status": "missing",
+  "status": "limited",
   "owner": "astra",
   "stage": 2,
   "scale": "room",
   "needs": [],
-  "today": "Window share by rule. Missing: daylight factor on a grid",
+  "today": "Daylight factor on a grid for every room of a plan or a typed one; section, sunshades, block opposite, what helps most",
   "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "code": [
+   "plan2cad/light/day.py",
+   "plan2cad/studies.py",
+   "plan2cad/static/tools.js"
+  ],
+  "tests": [
+   "tests/test_daylight.py",
+   "tests/test_studies.py"
+  ],
+  "proof": "Closed forms and a slow second integration, see tests",
+  "limits": "Window heights are typed, neighbours of a plan are not seen, reflections by the split flux method. No Indian norm is judged. Not compared with measured rooms.",
+  "review": "Lighting engineer"
  },
  {
   "n": 34,
@@ -722,20 +744,27 @@
   "group": "Environment and sustainability",
   "name": "Noise mapping",
   "before": "missing",
-  "status": "missing",
+  "status": "limited",
   "owner": "astra",
   "stage": 2,
   "scale": "near",
   "needs": [
    62
   ],
-  "today": "Nothing",
+  "today": "Road noise on a map and at every facade, homes above the limits, trial wall; from typed sizes or CAD",
   "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "code": [
+   "plan2cad/noise/road.py",
+   "plan2cad/studies.py",
+   "plan2cad/static/tools.js"
+  ],
+  "tests": [
+   "tests/test_noise.py",
+   "tests/test_studies.py"
+  ],
+  "proof": "Line source, doubling of traffic and screens against closed forms",
+  "limits": "German RLS-90 emission: no horns, two-wheelers or autos of their own. Buildings as upright rectangles, flat ground. No Indian field data yet, so use a measured level.",
+  "review": "Acoustical engineer"
  },
  {
   "n": 38,
@@ -802,36 +831,52 @@
   "group": "Environment and sustainability",
   "name": "Stormwater",
   "before": "partial",
-  "status": "partial",
+  "status": "limited",
   "owner": "astra",
   "stage": 2,
   "scale": "site",
   "needs": [],
-  "today": "Recharge pit by rule. Missing: runoff, drain sizes, storage",
+  "today": "Runoff before and after, tank, trench, drains sized from an Excel list with plan and long sections",
   "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "code": [
+   "plan2cad/water/storm.py",
+   "plan2cad/water/terrain.py",
+   "plan2cad/studies.py",
+   "plan2cad/static/tools.js"
+  ],
+  "tests": [
+   "tests/test_storm.py",
+   "tests/test_studies.py"
+  ],
+  "proof": "Rational method and storage by hand, Manning against closed forms, water balance",
+  "limits": "Runoff shares and soil are typed assumptions. No rain table of Indian stations is built in. No backwater from the outfall.",
+  "review": "Drainage engineer"
  },
  {
   "n": 42,
   "group": "Environment and sustainability",
   "name": "Solar potential",
   "before": "partial",
-  "status": "partial",
+  "status": "limited",
   "owner": "astra",
   "stage": 2,
   "scale": "building",
   "needs": [],
-  "today": "Sun and shadows on a site. Missing: energy on roofs, panels, pay back",
+  "today": "Panels on a typed or CAD roof with shadows, units a month, pay back; sun of 24 Indian towns",
   "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "code": [
+   "plan2cad/sun/solar.py",
+   "plan2cad/sun/places.json",
+   "plan2cad/studies.py",
+   "plan2cad/static/tools.js"
+  ],
+  "tests": [
+   "tests/test_solar.py",
+   "tests/test_studies.py"
+  ],
+  "proof": "Sun and split of light against published formulas; 1,709 kWh/kWp for Ahmedabad is inside the 1,500-1,850 expected",
+  "limits": "One typical day a month; sun from satellites (NASA POWER, coarse grid). No prices or subsidy rates built in. Not compared with a real plant.",
+  "review": "Electrical and structural engineer"
  },
  {
   "n": 43,
@@ -971,40 +1016,54 @@
   "group": "Construction and cost",
   "name": "Construction schedule",
   "before": "missing",
-  "status": "missing",
+  "status": "limited",
   "owner": "astra",
   "stage": 2,
   "scale": "building",
   "needs": [
    44
   ],
-  "today": "Nothing",
+  "today": "Critical path, floats, monsoon, holidays, crews, luck and bad luck; MS Project, calendar, Excel",
   "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "code": [
+   "plan2cad/works/schedule.py",
+   "plan2cad/studies.py",
+   "plan2cad/static/tools.js"
+  ],
+  "tests": [
+   "tests/test_schedule.py",
+   "tests/test_studies.py"
+  ],
+  "proof": "Hand networks and a slow second method",
+  "limits": "The list of works comes from the user; durations are not yet derived from the cost estimate. Levelling gives a good plan, not the best one. Not opened in MS Project itself.",
+  "review": "Site or project engineer"
  },
  {
   "n": 50,
   "group": "Construction and cost",
   "name": "Phasing and cash flow",
   "before": "missing",
-  "status": "missing",
+  "status": "limited",
   "owner": "astra",
   "stage": 3,
   "scale": "building",
   "needs": [
    49
   ],
-  "today": "Nothing",
+  "today": "Costs by day, running bills, advance, money kept back, most money needed and when",
   "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "code": [
+   "plan2cad/works/cash.py",
+   "plan2cad/studies.py",
+   "plan2cad/static/tools.js"
+  ],
+  "tests": [
+   "tests/test_schedule.py",
+   "tests/test_studies.py"
+  ],
+  "proof": "Sums balance to the paisa, hand cases",
+  "limits": "Bills equal cost: no margin, tax or interest. No phases of several buildings yet.",
+  "review": "Accountant or contract administrator"
  },
  {
   "n": 51,

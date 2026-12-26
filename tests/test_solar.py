@@ -10,8 +10,9 @@ import pytest
 from shapely.geometry import Polygon, box
 
 from plan2cad.model import DrawingError
-from plan2cad.project.core import Book, Project
-from plan2cad.sun import FACTS, MODULE, solar
+from plan2cad.project.core import Project
+from plan2cad.project.facts import BOOK
+from plan2cad.sun import solar
 from plan2cad.sun.solar import Box, Losses, Panel, Prices, Sun, Wish
 
 PANEL = Panel(1, 2, 400, 0, 180)
@@ -183,12 +184,11 @@ def test_measured_case():
     print(f"Study {len(f.layout.panels)} panels {f.kwh:.2f} kWh in {perf_counter()-start:.4f} s")
     assert f.money and f.money.saving == pytest.approx(f.kwh*6)
     project = Project("1", "Roof")
-    book = Book(FACTS, [MODULE])
-    project.change(book, solar.project_values(f))
-    assert project.get("solar.kwh") == pytest.approx(f.kwh)
-    project.change(book, {"solar.watts": 200})
+    project.change(BOOK, solar.project_values(f))
+    assert project.get("solar.kwh") == pytest.approx(f.kwh, rel=1e-5)
+    project.change(BOOK, {"solar.watts": 200})
     assert project.get("solar.kwp") == pytest.approx(f.kwp/2)
-    assert project.get("solar.kwh") == pytest.approx(f.kwh/2)
+    assert project.get("solar.kwh") == pytest.approx(f.kwh/2, rel=1e-5)
 
 
 def test_drawings_and_exports():

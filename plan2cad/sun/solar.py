@@ -776,13 +776,9 @@ def solve(wish: Wish) -> Found:
 
 
 def project_values(found: Found) -> dict:
-    """Inputs for plan2cad.sun.MODULE, including the calculated monthly specific yields."""
-    return {
-        "solar.panels": len(found.layout.panels),
-        "solar.watts": found.layout.panel.watts,
-        "solar.monthly": [{"month": name, "yield": m.kwh/found.kwp}
-                          for name, m in zip(MONTHS, found.months)],
-    }
+    """The figures that a project keeps."""
+    return {"solar.panels": len(found.layout.panels), "solar.watts": found.layout.panel.watts,
+            "solar.yield": round(found.kwh / found.kwp, 2)}
 
 
 def _roof(f: Found) -> Drawing:

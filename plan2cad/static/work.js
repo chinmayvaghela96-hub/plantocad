@@ -31,6 +31,13 @@ const Work = (() => {
     amounts: { label: "Cost", name: "Cost, quantities and areas (Excel)", page: "/plan", icon: "amounts", text: "Priced by the official rate book of Gujarat or your own rates.", words: "boq rate price rupees money sor bill quantity excel cost estimate" },
     details: { label: "Details", name: "Toilet, kitchen, stair, electrical and pipe details", page: "/details", icon: "details", pic: "details", text: "A detail sheet for every room, from your floor plan.", words: "enlarged bathroom electrical plumbing drainage pipes stack water" },
     water: { label: "Water", name: "Water and tanks", page: "/water", icon: "water", text: "The water of a day, and both tanks drawn to scale.", words: "demand tank underground overhead litres sewage pump plumbing" },
+    people: { label: "People", name: "Population and density", page: "/people", icon: "people", text: "How many people will live here, by nine methods tried on past counts.", words: "population forecast census density households projection" },
+    swept: { label: "Turning", name: "Swept path of a vehicle", page: "/swept", icon: "turning", text: "Does the fire engine get round the corner? The kerb it needs.", words: "swept path turning radius fire tender truck refuse vehicle kerb" },
+    storm: { label: "Rain", name: "Storm water, drains and recharge", page: "/storm", icon: "rain", text: "Rain that runs off, the tank that holds it back, every drain sized.", words: "stormwater runoff drainage detention harvesting recharge pipe rational" },
+    daylight: { label: "Daylight", name: "Daylight in a room", page: "/daylight", icon: "daylight", text: "Where a room is bright and dark, and which window helps most.", words: "daylight factor lux window sky light" },
+    noise: { label: "Noise", name: "Road noise map", page: "/noise", icon: "noise", text: "How loud it is at every building, and what a wall would change.", words: "noise sound decibel barrier traffic acoustic" },
+    solar: { label: "Solar", name: "Solar panels on the roof", page: "/solar", icon: "solar", text: "Panels, shadows, units a month and pay back.", words: "solar pv photovoltaic rooftop energy electricity" },
+    schedule: { label: "Schedule", name: "Construction schedule and cash flow", page: "/schedule", icon: "bars", text: "Days, critical works, monsoon, crews and the money by month.", words: "gantt cpm programme critical path project planning cash flow bar chart" },
     approval: { label: "Approval", name: "Approval drawings with Form 6A", page: "/approval", icon: "stamp", pic: "approval", text: "The whole set for the building permission.", words: "permission submission municipal auda amc form" },
     marks: { label: "Marked print", name: "Take over a marked print", page: "/plan", icon: "pen", text: "A photo of a print with corrections becomes changes you look at first.", words: "redline handwritten corrections markup comments" },
     letter: { label: "Letter", name: "Answer an objection letter", page: "/plan", icon: "letter", text: "Every objection is measured on this plan. You decide each answer.", words: "rejection query government scrutiny reply" },
@@ -55,15 +62,18 @@ const Work = (() => {
   // From the city to the room: seven scales, and at each one the tools that belong to it. The first ones
   // stand in the bar; all of them are in the list of the scale. ratio: where the scale begins on the rule.
   const SCALES = [
-    { id: "city", name: "City", line: "Who owns what, and which street goes where", ratio: 60000, tools: ["scheme", "landuse", "highway", "gis"] },
-    { id: "near", name: "Neighbourhood", line: "Sun, wind, ground and what stands round the plot", ratio: 4000, tools: ["site", "landuse", "layout", "survey", "scheme", "gis"] },
-    { id: "site", name: "Site", line: "Junctions, streets and the lines on them", ratio: 600, tools: ["junction", "count", "report", "street", "highway", "marking", "survey"] },
-    { id: "plot", name: "Plot", line: "What the rules allow, and where the building stands", ratio: 220, tools: ["plot", "parking", "layout", "approval", "survey"] },
-    { id: "building", name: "Building", line: "All floors, one over the other", ratio: 140, tools: ["three", "floors", "lift", "cut", "model", "sheets", "amounts", "water", "compare", "update", "approval"] },
+    { id: "city", name: "City", line: "Who owns what, and which street goes where", ratio: 60000, tools: ["scheme", "landuse", "people", "highway", "gis"] },
+    { id: "near", name: "Neighbourhood", line: "Sun, wind, ground and what stands round the plot", ratio: 4000, tools: ["site", "landuse", "layout", "survey", "noise", "people", "scheme", "gis"] },
+    { id: "site", name: "Site", line: "Junctions, streets and the lines on them", ratio: 600, tools: ["junction", "count", "report", "street", "swept", "highway", "marking", "storm", "noise", "survey"] },
+    { id: "plot", name: "Plot", line: "What the rules allow, and where the building stands", ratio: 220, tools: ["plot", "parking", "storm", "swept", "layout", "approval", "survey"] },
+    { id: "building", name: "Building", line: "All floors, one over the other", ratio: 140, tools: ["three", "floors", "lift", "cut", "model", "sheets", "amounts", "schedule", "water", "solar", "compare", "update", "approval"] },
     { id: "floor", name: "Floor", line: "Drawn to the millimetre", ratio: 90, tools: ["open", "select", "wall", "door", "window", "check", "options", "sizes", "marks", "letter", "type", "doubts", "figures", "size", "lines", "versions", "rules", "mistakes", "cad", "details", "recent"] },
-    { id: "room", name: "Room", line: "One room, and all that is in it", ratio: 35, tools: ["room", "select", "wall", "door", "window", "sizes", "cut", "details", "figures"] },
+    { id: "room", name: "Room", line: "One room, and all that is in it", ratio: 35, tools: ["room", "select", "wall", "door", "window", "sizes", "cut", "daylight", "details", "figures"] },
   ];
   const ICONS = {
+    people: "M12 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM1 21c0-5 3-7 7-7s7 2 7 7M16 4.500a4 4 0 0 1 0 7M18 14.500c3 .5 5 2.500 5 6.500", turning: "M5 22v-8a7 7 0 0 1 7-7h9M16 2l5 5-5 5M11 22v-6a3 3 0 0 1 3-3h7",
+    rain: "M7 14a5 5 0 0 1 0-10 6 6 0 0 1 11 2 4 4 0 0 1 0 8ZM8 17l-1 4m6-4-1 4m6-4-1 4", daylight: "M3 3h8v18H3zM3 12h8M14 7l7-3M14 12h8M14 17l7 3", noise: "M3 9v6h4l5 5V4L7 9ZM16 9a4 4 0 0 1 0 6M19 6a9 9 0 0 1 0 12",
+    solar: "M6 10h15l-3 11H3ZM11 10 8.500 21M16 10l-2.500 11M4.500 15.500h15M5 2v3M1 4l2 2M9 4 7 6", bars: "M3 5h8M7 12h9M12 19h9M3 2v20",
     water: "M12 2C8 8 5 11.500 5 15a7 7 0 0 0 14 0C19 11.500 16 8 12 2ZM9 16a3 3 0 0 0 3 3",
     down: "M6 9l6 6 6-6", next: "M9 5l7 7-7 7", close: "M5 5l14 14M19 5 5 19", search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6",
     sun: "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2", moon: "M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z",

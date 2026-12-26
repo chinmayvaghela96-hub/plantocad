@@ -8,9 +8,12 @@ const Project = (() => {
     "/approval": { place: "plot.place", zone: "plot.zone", use: "building.use", road: "plot.road", floors: "building.floors", tall: "building.storey" },
     "/rules": { place: "plot.place", zone: "plot.zone", use: "building.use", road: "plot.road", floors: "building.floors" },
     "/details": { floors: "building.floors", tall: "building.storey" },
+    "/people": { family: "people.home" },
+    "/storm": { roof: "building.floor_area" },
+    "/noise": { floors: "building.floors", storey: "building.storey", family: "people.home" },
     "/water": { homes: "building.homes", people: "people.home", town: "people.town", toilets: "building.toilets" },
   };
-  const SCALES = [["plot", "Plot"], ["building", "Building"], ["floor", "Floor"]];
+  const SCALES = [["city", "Town"], ["plot", "Plot"], ["building", "Building"], ["floor", "Floor"]];
   let now = null, box = null, linked = false; const heard = [];
   const ask = async (path = "", body) => {
     let r; try { r = await fetch(`/api/project${path}`, body && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); } catch { throw new Error("The server does not answer. Start it and try again."); }

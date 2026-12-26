@@ -4,7 +4,7 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, more = {}, ...inside) => { const e = Object.assign(document.createElement(tag), more); e.append(...inside); return e; };
 const CAD = ".dwg,.dxf,.pdf";
 const PLAN = ".dwg,.dxf,.ifc,.pdf,.jpg,.jpeg,.png";
-const NAMES = { dwg: "AutoCAD (DWG)", dxf: "Other CAD (DXF)", pdf: "PDF sheet", xlsx: "Excel table", dae: "SketchUp (DAE)", portal: "For the online portal (ZIP)", zip: "The whole set (ZIP)", geojson: "GeoJSON", shp: "Shapefile (ZIP)", gpkg: "GeoPackage" };
+const NAMES = { dwg: "AutoCAD (DWG)", dxf: "Other CAD (DXF)", pdf: "PDF sheet", xlsx: "Excel table", dae: "SketchUp (DAE)", portal: "For the online portal (ZIP)", zip: "The whole set (ZIP)", geojson: "GeoJSON", shp: "Shapefile (ZIP)", gpkg: "GeoPackage", xml: "MS Project (XML)", ics: "Calendar (ICS)", csv: "Schedule (CSV)" };
 
 const USES_OF_WATER = [["", "None"], ["office", "Offices"], ["canteen", "Offices with a canteen"], ["school", "Day school"], ["boarding", "Boarding school"], ["hostel", "Hostel"], ["hotel", "Hotel"], ["restaurant", "Restaurant"], ["cinema", "Cinema, hall"], ["hospital", "Hospital with laundry"], ["nurses", "Nurses' home, medical quarters"], ["factory", "Factory without bathrooms"], ["bathing", "Factory with bathrooms"]];
 const TOOLS = {
@@ -280,6 +280,137 @@ const TOOLS = {
       { id: "sewage", label: "Leaves as sewage, %", value: 80, min: 1, max: 100, more: true }, { id: "depth_below", label: "Water in lower tank, m deep", value: 2, min: 0.5, max: 6, more: true }, { id: "depth_above", label: "Water in upper tank, m deep", value: 1.2, min: 0.3, max: 5, more: true },
     ],
   },
+  people: {
+    name: "People", heading: "How many people will live here?",
+    lead: "Give the counts of past censuses. Every method is tried on the years that are known, and the best one looks ahead.",
+    files: [{ id: "file", label: "Open the census list", hint: "Year and people, Excel or CSV", accept: ".xlsx,.csv", optional: true }], typed: "Type the counts", example: { file: "census.csv" }, preset: { area: 25, family: 4.6 },
+    path: ["Give the counts", "Set the area and the years", "Compare the methods and download"],
+    doing: "Trying every method on the past counts.", set: "The place", check: "The forecast", kinds: ["pdf", "dxf", "xlsx"], choices: true,
+    fields: [
+      { id: "counts", label: "Census year and people, one a line", type: "area", wide: true, slow: true, value: "1991, 58200\n2001, 79400\n2011, 104900", when: noFile },
+      { id: "years", label: "Look ahead to", type: "text", value: "2031, 2041", slow: true }, { id: "method", label: "Method", value: "auto", wide: true },
+      { id: "area", label: "Area, sq km", value: 25, min: 0.001, max: 100000 }, { id: "net", label: "Of it for homes and what serves them, %", value: 60, min: 1, max: 100 },
+      { id: "family", label: "People in a home", value: "", hint: "to count homes", min: 1, max: 20 }, { id: "homes", label: "Homes lived in today", value: "", hint: "if known", min: 0, step: 1, when: (v) => v.family },
+      { id: "today", label: "Today, year", value: "", hint: "last census", min: 1800, max: 9999, step: 1, more: true }, { id: "most", label: "Never more people than", value: "", hint: "no limit", min: 0, step: 1, more: true },
+      { id: "wards", label: "Wards: name, people, hectares, one a line", type: "area", wide: true, slow: true, value: "", hint: "West, 48200, 1100", more: true },
+    ],
+  },
+  swept: {
+    name: "Swept path", heading: "Does the vehicle get round?",
+    lead: "A fire engine, a refuse truck or your own vehicle at a corner, or along a line in your drawing.",
+    files: [{ id: "file", label: "Open the drawing", hint: "with the way as one line on its own layer", accept: ".dwg,.dxf", optional: true }], typed: "Type a corner", example: { file: "yard.dxf" }, preset: { vehicle: "refuse" },
+    path: ["Choose the vehicle", "Type the corner or open the drawing", "Check the kerbs and download"],
+    doing: "Driving every possible line.", set: "The vehicle", check: "What it needs", kinds: ["pdf", "dwg", "dxf", "xlsx"],
+    fields: [
+      { id: "vehicle", label: "Vehicle", value: "fire", wide: true, options: [["fire", "Fire engine, 8.5 m"], ["refuse", "Refuse truck, 7.5 m"], ["car", "Car, 4.5 m"], ["own", "Own vehicle"]] },
+      { id: "length", label: "Length, m", value: 8.5, min: 1, max: 30, when: own2 }, { id: "width", label: "Width, m", value: 2.5, min: 0.5, max: 5, when: own2 },
+      { id: "base", label: "Between the axles, m", value: 4.5, min: 0.5, max: 20, when: own2 }, { id: "front", label: "In front of the axle, m", value: 1.5, min: 0, max: 6, when: own2 },
+      { id: "track", label: "Between the wheels, m", value: 2, min: 0.3, max: 4, when: own2 }, { id: "lock", label: "Wheel turns, degrees", value: 40, min: 5, max: 70, when: own2 },
+      { id: "wide_in", label: "Street it comes from, m", value: 9, min: 2, max: 60, when: noFile }, { id: "wide_out", label: "Street it goes to, m", value: 9, min: 2, max: 60, when: noFile },
+      { id: "side", label: "Turns", value: "left", options: [["left", "Left"], ["right", "Right"]], when: noFile }, { id: "angle", label: "By, degrees", value: 90, min: 20, max: 135, when: noFile },
+      { id: "kerb", label: "Kerb radius, m", value: 3, min: 0, max: 30, when: noFile }, { id: "crossing", label: "The streets", value: "false", options: [["false", "End here, a bend"], ["true", "Go on, a crossing"]], when: noFile },
+      { id: "whole", label: "It may use", value: "false", options: [["false", "Its own half"], ["true", "The whole street"]], when: noFile },
+      { id: "layer", label: "Layer of the way", type: "text", value: "path", slow: true, when: hasFile }, { id: "back", label: "It drives", value: "false", options: [["false", "Forward"], ["true", "Backward"]], when: hasFile },
+      { id: "axle", label: "The line is the way of the", value: "front", options: [["front", "Front axle"], ["rear", "Rear axle"]], when: hasFile },
+      { id: "clear", label: "Keep free, m", value: 0.3, min: 0, max: 5 }, { id: "ease", label: "Way to turn the wheel, m", value: 4, min: 0.5, max: 30, more: true, when: noFile },
+    ],
+    tip: "The sizes of the vehicles are examples. Check them with the data sheet, and the fire engine with your fire officer.",
+  },
+  storm: {
+    name: "Storm water", heading: "Where does the rain go?",
+    lead: "Type the areas of a site. You get the rain that runs off, the tank that holds it back and, from a list, every drain with its size.",
+    files: [{ id: "file", label: "Add the list of drains", hint: "Excel with places and drains", accept: ".xlsx", optional: true }], typed: "Type the areas", example: { file: "drains.xlsx" },
+    path: ["Type the areas and the rain", "Add the drains if there are any", "Check and download"],
+    doing: "Letting it rain.", set: "The site", check: "The water", kinds: ["pdf", "dwg", "dxf", "xlsx"],
+    fields: [
+      { id: "roof", label: "Roofs, sq m", value: 600, min: 0 }, { id: "paved", label: "Paving, sq m", value: 500, min: 0 },
+      { id: "loose", label: "Loose stone, sq m", value: 0, min: 0 }, { id: "green", label: "Green, sq m", value: 900, min: 0 },
+      { id: "rain", label: "The rain", value: "daily", wide: true, options: [["daily", "Heaviest day, mm"], ["idf", "Formula of the rain station"]] },
+      { id: "mm", label: "In 24 hours, mm", value: 150, min: 1, max: 2000, when: (v) => v.rain === "daily" }, { id: "years", label: "Comes once in, years", value: 5, min: 1, max: 1000 },
+      { id: "a", label: "a, in a T^m / (t + b)^n", value: 1000, min: 0.001, when: idf }, { id: "m", label: "m", value: 0.2, min: 0, max: 2, when: idf }, { id: "b", label: "b, minutes", value: 10, min: 0, max: 500, when: idf }, { id: "n", label: "n", value: 0.8, min: 0.01, max: 3, when: idf },
+      { id: "allowed", label: "May leave, litres a second", type: "text", value: "", hint: "as before building", slow: true }, { id: "soil", label: "Soil takes in, mm an hour", value: 25, min: 0.01, max: 5000 },
+      { id: "c_roof", label: "Runs off roofs, share", value: 0.9, min: 0.01, max: 1, more: true }, { id: "c_paved", label: "Off paving", value: 0.8, min: 0.01, max: 1, more: true }, { id: "c_loose", label: "Off loose stone", value: 0.5, min: 0.01, max: 1, more: true },
+      { id: "c_green", label: "Off green", value: 0.25, min: 0.01, max: 1, more: true }, { id: "c_before", label: "Before building", value: 0.3, min: 0.01, max: 1, more: true },
+      { id: "tc", label: "Minutes to the drain", value: 10, min: 5, max: 600, more: true }, { id: "tc_before", label: "Minutes before building", value: 15, min: 5, max: 600, more: true },
+      { id: "deep", label: "Water in the tank, m deep", value: 1.5, min: 0.2, max: 10, more: true }, { id: "pit_wide", label: "Trench, m wide", value: 2, min: 0.1, max: 100, more: true }, { id: "pit_deep", label: "Trench, m deep", value: 3, min: 0.1, max: 30, more: true },
+      { id: "voids", label: "Gaps in the stone, %", value: 40, min: 1, max: 100, more: true }, { id: "hours", label: "Empty after, hours", value: 48, min: 1, max: 1000, more: true },
+      { id: "slow", label: "Drains, least m/s", value: 0.6, min: 0.01, max: 5, more: true, when: hasFile }, { id: "fast", label: "Drains, most m/s", value: 3, min: 0.1, max: 20, more: true, when: hasFile },
+      { id: "cover", label: "Earth over pipes, m", value: 0.9, min: 0, max: 10, more: true, when: hasFile }, { id: "rough", label: "Roughness of pipes", value: 0.013, min: 0.005, max: 0.1, more: true, when: hasFile },
+    ],
+  },
+  daylight: {
+    name: "Daylight", heading: "How much daylight does a room get?",
+    lead: "From your floor plan or a typed room. You see where it is bright, where it is dark, and which window helps most.",
+    files: [{ id: "file", label: "Open the floor plan", accept: PLAN, optional: true }], typed: "Type one room", example: { file: "flat.pdf" },
+    path: ["Open the plan or type a room", "Set the windows", "Check every room and download"],
+    doing: "Measuring the sky that every point can see.", set: "The room", check: "The light", kinds: ["pdf", "dwg", "dxf", "xlsx"],
+    fields: [
+      { id: "width", label: "Room, m wide", value: 4, min: 1, max: 60, when: noFile }, { id: "depth", label: "Room, m deep", value: 5, min: 1, max: 60, when: noFile },
+      { id: "windows", label: "Windows in the front wall", value: 1, min: 1, max: 12, step: 1, when: noFile }, { id: "wide", label: "Width of a window, m", value: 1.8, min: 0.2, max: 30, when: noFile },
+      { id: "sill", label: "Sill, m high", value: 0.9, min: 0, max: 8 }, { id: "head", label: "Top of the window, m", value: 2.1, min: 0.3, max: 12 }, { id: "tall", label: "Ceiling, m high", value: 3, min: 2, max: 12 },
+      { id: "chajja", label: "Sunshade, m deep", value: 0.6, min: 0, max: 6 }, { id: "block", label: "Building opposite, m high", value: 0, min: 0, max: 500, when: noFile }, { id: "away", label: "How far away, m", value: 9, min: 0.5, max: 500, when: (v) => noFile() && +v.block },
+      { id: "target", label: "Wished daylight factor, %", value: 2, min: 0, max: 50 }, { id: "lux", label: "Light outside, lux", value: 8000, min: 100, max: 100000, more: true },
+      { id: "plane", label: "Table height, m", value: 0.8, min: 0, max: 3, more: true }, { id: "glass", label: "Glass lets through, %", value: 75, min: 1, max: 100, more: true },
+    ],
+    tip: "The wished factor is your choice. Ask for the figure of the code that applies to you.",
+  },
+  noise: {
+    name: "Noise", heading: "How loud is the road?",
+    lead: "Road noise around buildings, by day and by night, and what a wall would change.",
+    files: [{ id: "file", label: "Open the drawing", hint: "buildings closed, roads as lines on their own layer", accept: ".dwg,.dxf", optional: true }], typed: "Type a road", example: { file: "street-noise.dxf" },
+    path: ["Type the traffic", "Set the buildings or open them", "Try a wall and download"],
+    doing: "Following the sound.", set: "The road", check: "The noise", kinds: ["pdf", "dwg", "dxf", "xlsx"],
+    fields: [
+      { id: "day_flow", label: "Vehicles an hour by day", value: 1200, min: 1, max: 20000 }, { id: "night_flow", label: "By night", value: 250, min: 1, max: 20000 },
+      { id: "heavy", label: "Trucks and buses, %", value: 8, min: 0, max: 100 }, { id: "speed", label: "Speed, km/h", value: 50, min: 30, max: 130 },
+      { id: "layer", label: "Layer of the roads", type: "text", value: "road", slow: true, when: hasFile },
+      { id: "away", label: "Road to buildings, m", value: 15, min: 1, max: 1000, when: noFile }, { id: "blocks", label: "Buildings", value: 4, min: 0, max: 60, step: 1, when: noFile },
+      { id: "wide", label: "A building, m wide", value: 20, min: 3, max: 300, when: noFile }, { id: "deep", label: "A building, m deep", value: 12, min: 3, max: 300, when: noFile }, { id: "gap", label: "Between them, m", value: 9, min: 0, max: 300, when: noFile }, { id: "long", label: "Stretch, m", value: 200, min: 20, max: 5000, when: noFile },
+      { id: "floors", label: "Floors", value: 4, min: 1, max: 100, step: 1 }, { id: "homes", label: "Homes on a floor", value: 4, min: 0, max: 1000, step: 1 },
+      { id: "zone", label: "Zone", value: "residential", options: [["residential", "Homes"], ["commercial", "Shops and offices"], ["industrial", "Industry"], ["silence", "Silence zone"]] },
+      { id: "metric", label: "Show", value: "day", options: [["day", "Day"], ["night", "Night"], ["leq", "24 hours"], ["ldn", "Day and night, night counts more"]] },
+      { id: "wall", label: "Try a wall, m high", value: 0, min: 0, max: 20 }, { id: "wall_away", label: "Road to wall, m", value: 6, min: 0.5, max: 1000, when: (v) => +v.wall },
+      { id: "met_day", label: "Measured by day, dB(A)", type: "text", value: "", hint: "if known", slow: true, more: true }, { id: "met_night", label: "Measured by night, dB(A)", type: "text", value: "", hint: "if known", slow: true, more: true }, { id: "met_at", label: "Meter to road, m", value: 15, min: 1, max: 500, more: true, when: (v) => v.met_day || v.met_night },
+      { id: "heavy_speed", label: "Speed of trucks, km/h", value: 40, min: 30, max: 80, more: true }, { id: "storey", label: "Floor to floor, m", value: 3, min: 2, max: 10, more: true }, { id: "family", label: "People in a home", value: 4.5, min: 0, max: 30, more: true },
+      { id: "porous", label: "Ground", value: "false", options: [["false", "Hard"], ["true", "Soft, grass"]], more: true },
+    ],
+    tip: "The formula was made for German roads and knows no horns. A reading from your road makes the map much better.",
+  },
+  solar: {
+    name: "Solar panels", heading: "What can the sun give on this roof?",
+    lead: "Panels are laid out on the roof, shadows counted, and the electricity worked out month by month.",
+    files: [{ id: "file", label: "Open the roof (CAD or PDF)", hint: "outline closed, tanks and rooms inside it", accept: CAD, optional: true }], typed: "Type the size",
+    path: ["Open or type the roof", "Choose the town and the panel", "Check and download"],
+    doing: "Laying the panels and following the sun.", set: "The roof", check: "The panels", kinds: ["pdf", "dwg", "dxf", "xlsx"], choices: true,
+    fields: [
+      { id: "width", label: "Roof, m east to west", value: 12, min: 1, max: 1000, when: noFile }, { id: "depth", label: "Roof, m north to south", value: 15, min: 1, max: 1000, when: noFile },
+      { id: "place", label: "Town", value: "Ahmedabad", wide: true }, { id: "lat", label: "Latitude", value: 23, min: -66, max: 66, when: own },
+      { id: "sun", label: "Sun on level ground, kWh a sq m a day, 12 months", type: "text", value: "", wide: true, slow: true, when: own }, { id: "air", label: "Air by day, °C, 12 months", type: "text", value: "", wide: true, slow: true, when: own },
+      { id: "watts", label: "A panel, watts", value: 550, min: 10, max: 1000 }, { id: "tilt", label: "Tilt, degrees", type: "text", value: "", hint: "as the latitude", slow: true },
+      { id: "faces", label: "Faces, degrees from north", value: 180, min: 0, max: 360 }, { id: "edge", label: "Free at the edge, m", value: 0.6, min: 0, max: 20 },
+      { id: "things", label: "On the roof: x, y, width, depth, height, one a line", type: "area", wide: true, slow: true, value: "", hint: "2, 2, 3, 3, 2.5", when: noFile }, { id: "tall", label: "Things on the roof, m high", value: 3, min: 0.1, max: 60, when: hasFile },
+      { id: "cost", label: "Cost, ₹", value: 0, min: 0 }, { id: "tariff", label: "Price of a unit, ₹", value: 0, min: 0, max: 100, when: priced },
+      { id: "subsidy", label: "Subsidy, ₹", value: 0, min: 0, when: priced }, { id: "export", label: "Paid for a unit you give, ₹", value: 0, min: 0, max: 100, when: priced }, { id: "used", label: "Used in the house, %", value: 70, min: 0, max: 100, when: priced }, { id: "interest", label: "Interest, %", value: 8, min: 0, max: 50, when: priced }, { id: "life", label: "Years", value: 25, min: 1, max: 40, step: 1, when: priced },
+      { id: "short", label: "Panel, short side, m", value: 1.134, min: 0.2, max: 3, more: true }, { id: "long", label: "Panel, long side, m", value: 2.278, min: 0.2, max: 4, more: true }, { id: "turn", label: "Roof turned, degrees", value: 0, min: -360, max: 360, more: true, when: noFile },
+      { id: "dirt", label: "Lost by dust, %", value: 4, min: 0, max: 60, more: true }, { id: "warmer", label: "Day warmer than the mean, °C", value: 4, min: 0, max: 15, more: true }, { id: "noct", label: "Working heat of the cell, °C", value: 45, min: 25, max: 80, more: true }, { id: "heat", label: "Lost by heat, % a degree", value: -0.35, min: -1, max: 0, more: true },
+    ],
+    tip: "Sun and air of the towns come from NASA POWER. A structural engineer must check the roof, an electrical engineer the system.",
+  },
+  schedule: {
+    name: "Schedule", heading: "Plan the days and the money",
+    lead: "Open a list of works with their days and what comes before. You get the bars, the works that must not slip, and the money by month.",
+    files: [{ id: "file", label: "Open the list of works", hint: "Excel or CSV with Code, Work, Days, After", accept: ".xlsx,.csv" }], example: { file: "programme.xlsx" }, preset: { crews: "Masons, 2" },
+    path: ["Open the list", "Set the start, holidays and crews", "Check and download"],
+    doing: "Putting the works in order.", set: "The dates", check: "The plan", kinds: ["pdf", "xlsx", "xml", "ics", "dwg", "dxf", "csv"],
+    fields: [
+      { id: "start", label: "Start", type: "date", value: "", slow: true }, { id: "week", label: "Working days", value: "6", options: [["6", "Monday to Saturday"], ["5", "Monday to Friday"], ["7", "Every day"]] },
+      { id: "monsoon", label: "Monsoon", type: "text", value: "", hint: "2027-06-15 to 2027-09-30", wide: true, slow: true }, { id: "wet", label: "Digging in the rain, % of a dry day", value: 40, min: 1, max: 99, when: (v) => v.monsoon },
+      { id: "holidays", label: "Holidays", type: "text", value: "", hint: "2027-01-26, 2027-11-08 to 2027-11-10", wide: true, slow: true },
+      { id: "crews", label: "Crews there are, one a line", type: "area", value: "", hint: "Masons, 2", wide: true, slow: true },
+      { id: "advance", label: "Advance, %", value: 10, min: 0, max: 100 }, { id: "kept", label: "Kept back, %", value: 5, min: 0, max: 100 }, { id: "every", label: "A bill every, days", value: 30, min: 1, max: 365, step: 1 }, { id: "wait", label: "Paid after, days", value: 30, min: 0, max: 365, step: 1 },
+      { id: "release", label: "Kept money paid after, days", value: 180, min: 0, max: 2000, step: 1, more: true }, { id: "runs", label: "Tries with luck and bad luck", value: 300, min: 0, max: 2000, step: 1, more: true },
+    ],
+  },
   street: {
     name: "Street design", heading: "Design a street for its width",
     lead: "Type the width. Footpaths, cycle tracks, trees and lanes are fitted by the Indian road codes.",
@@ -296,6 +427,10 @@ const TOOLS = {
 };
 function shownValues() { return Object.fromEntries((tool.fields || []).filter((f) => !f.hidden && !(f.when && !f.when(values))).map((f) => [f.id, values[f.id]])); }
 function noFile() { return !chosen.file; }
+function hasFile() { return !!chosen.file; }
+function own2(v) { return v.vehicle === "own"; }
+function idf(v) { return v.rain === "idf"; }
+function priced(v) { return +v.cost > 0; }
 function own(v) { return v.place === "own"; }
 
 const tool = TOOLS[location.pathname.slice(1)], base = `/api${location.pathname}`;
