@@ -11,6 +11,7 @@ const Project = (() => {
     "/people": { family: "people.home" },
     "/needs": { people: "people.forecast" },
     "/storm": { roof: "building.floor_area" },
+    "/air": { tall: "building.storey" },
     "/noise": { floors: "building.floors", storey: "building.storey", family: "people.home" },
     "/water": { homes: "building.homes", people: "people.home", town: "people.town", toilets: "building.toilets" },
   };

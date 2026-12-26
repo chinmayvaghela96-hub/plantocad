@@ -15,11 +15,11 @@ import shapely
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from shapely.geometry import LineString, Polygon, box
 
-from .light import day
+from .light import air, day
 from .model import DrawingError
 from .noise import road as noise
 from .roads import corner, swept
-from .site import land, lists, rooms
+from .site import demand, land, lists, rooms
 from .site.api import _File, _kept, _pick, answer, once
 from .site.drawing import Drawing
 from .sun import solar
@@ -142,6 +142,91 @@ def needs_tool(
                              "town.waste": _ha(s.waste[1]), "town.beds": math.ceil(s.beds)}
         if group == "all":
             out.more["facts"]["town.services"] = _ha(found.land()[1])
+        return out
+
+    return answer(make, kind, title, date)
+
+
+# -- parking of several uses together -- #
+
+def _uses(text: str) -> list[demand.Use]:
+    """Lines of name, floor and, for a use without a rate of its own, spaces for 100 sq m."""
+    out = []
+    for line in filter(None, (t.strip() for t in re.split(r"[\n;]", text))):
+        try:
+            (name, floor, rate), = lists.typed(line, ("=Name", "Floor", "Spaces for 100 sq m"))
+        except DrawingError:
+            (name, floor), = lists.typed(line, ("=Name", "Floor"))
+            rate = demand.rate(name)
+        out.append(demand.Use(" ".join(name.split()), floor, rate))
+    return out
+
+
+@router.get("/spaces/choices")
+def spaces_choices() -> dict:
+    return {"where": [[k, name] for k, (name, _) in demand.SPACES.items()]}
+
+
+@router.post("/spaces")
+@router.post("/spaces/export")
+def spaces_tool(
+    uses: str = Form("", max_length=4000), hours: str = Form("", max_length=8000),
+    weekend: str = Form("", max_length=8000), free: float = Form(10, ge=0, le=50),
+    bikes: float = Form(0, ge=0, le=100), where: str = Form("open"),
+    there: int = Form(-1, ge=-1, le=10**6), kind: str = Form(""),
+    title: str = _WORDS["title"], date: str = _WORDS["date"],
+):
+    if where not in demand.SPACES:
+        raise HTTPException(422, "Choose from the lists.")
+
+    def times(text: str) -> list[demand.Hours]:
+        columns = ("=Name", "From hour", "To hour", "Filled, %")
+        return [demand.Hours(*v) for v in lists.typed(text, columns)] if text.strip() else []
+
+    def make() -> Drawing:
+        found = demand.solve(_uses(uses), times(hours), times(weekend), free=free, bikes=bikes,
+                             where=where, there=None if there < 0 else there)
+        return demand.draw(found)
+
+    return answer(make, kind, title, date)
+
+
+# -- wind through the rooms -- #
+
+@router.get("/air/choices")
+def air_choices() -> dict:
+    return {"terrain": [[k, v[0]] for k, v in air.TERRAIN.items()],
+            "around": [[k, v[0]] for k, v in air.AROUND.items()],
+            "main": [[k, v.capitalize()] for k, v in air.FULL.items()]}
+
+
+@router.post("/air")
+@router.post("/air/export")
+def air_tool(
+    file: UploadFile | None = File(None), page: int = Form(0, ge=0, le=2000),
+    width: float = Form(3.6, ge=1, le=60), depth: float = Form(4.5, ge=1, le=60),
+    front: float = Form(1.8, gt=0, le=300), back: float = Form(0, ge=0, le=300),
+    tall: float = Form(3, ge=2, le=12), opens: float = Form(50, ge=5, le=100),
+    doors: bool = Form(True), north: float = Form(0, ge=-360, le=360), main: str = Form("SW"),
+    met: float = Form(2, ge=0.1, le=30), height: float = Form(4.5, ge=0.5, le=30),
+    terrain: str = Form("city"), around: str = Form("some"), kind: str = Form(""),
+    title: str = _WORDS["title"], date: str = _WORDS["date"],
+):
+    if terrain not in air.TERRAIN or around not in air.AROUND or main not in air.WINDS:
+        raise HTTPException(422, "Choose from the lists.")
+    set_ = {"met": met, "main": main, "height": height, "terrain": terrain, "around": around}
+
+    def make() -> Drawing:
+        if not file:
+            room = air.one_room(width, depth, tall, front * opens / 100, back * opens / 100)
+            return air.draw(air.solve(*room, north=north, **set_), size=(width, depth))
+        plan = once(file, rooms.read, page)
+        spaces, holes, size, notes = air.of_plan(plan, tall, opens / 100, doors)
+        # North is typed for the drawing as it was opened; the plan was turned upright.
+        turned = north + math.degrees(math.atan2(plan.turn[1], plan.turn[0]))
+        out = air.draw(air.solve(spaces, holes, size, north=turned, **set_), plan)
+        out.notes[:0] = [*notes, "Heights of windows are the usual ones, not read from the plan.",
+                         *plan.notes[:3]]
         return out
 
     return answer(make, kind, title, date)

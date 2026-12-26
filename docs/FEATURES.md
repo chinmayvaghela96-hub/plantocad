@@ -5,8 +5,8 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 | Status | Features |
 | --- | --- |
 | Missing | 24 |
-| Partial | 20 |
-| Works, with limits | 22 |
+| Partial | 18 |
+| Works, with limits | 24 |
 | Works, tested | 1 |
 | Waits for somebody outside | 0 |
 
@@ -57,14 +57,14 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 | 29 | Swept path | Works, with limits | Missing | Astra | 1 |  | Swept ring of a steady turn against Pythagoras within 5 cm for three vehicles; mirror and limit cases Limits: Sizes of the vehicles are examples, not IRC design vehicles. Slow speed, flat ground, no slip. Trailers only in the method, not on the page. For review by: Traffic engineer, fire officer. |
 | 30 | Road alignment optimisation | Partial | Partial | Claude | 4 |  | Levels are optimised on a given line. Missing: the line itself. |
 | 31 | Multi-modal planning | Missing | Missing | Astra | 4 | 25, 27 | Nothing. |
-| 32 | Parking demand | Partial | Partial | Claude | 2 | 13 | Spaces the rules ask for. Missing: demand by use and hour, sharing. |
+| 32 | Parking demand | Works, with limits | Partial | Claude | 2 | 13 | Hourly sums, busiest hour, spaces and land of worked cases checked by hand; space sizes and equivalents from the printed guidelines Limits: No Indian hourly profile was found, so the hours of a count must be typed; an hour left out counts as full. For review by: Traffic engineer. |
 
 ## Environment and sustainability
 
 | | Feature | Status | Before | Owner | Stage | Needs | What is there, proof and limits |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 33 | Room daylight | Works, with limits | Missing | Astra | 2 |  | Closed forms and a slow second integration, see tests Limits: Window heights are typed, neighbours of a plan are not seen, reflections by the split flux method. No Indian norm is judged. Not compared with measured rooms. For review by: Lighting engineer. |
-| 34 | Natural ventilation | Partial | Partial | Claude | 2 | 35 | Opening area by rule. Missing: air changes, cross ventilation. |
+| 34 | Natural ventilation | Works, with limits | Partial | Claude | 2 | 35 | Eleven wall pressures and three airflow results printed in FSEC-CR-163-86 reproduced; 11% below to 1% above what was measured in that house Limits: Steady wind, box-shaped building up to three floors, no warm air rising, shafts count as shut, window heights are assumed. Measured data of one house only. For review by: Building services engineer. |
 | 35 | Wind and airflow | Partial | Partial | Claude | 5 |  | Wind rose. Missing: flow between buildings. A screening tool, no certified CFD. |
 | 36 | Urban heat island | Missing | Missing | Claude | 4 | 18 | Nothing. |
 | 37 | Noise mapping | Works, with limits | Missing | Astra | 2 | 62 | Line source, doubling of traffic and screens against closed forms Limits: German RLS-90 emission: no horns, two-wheelers or autos of their own. Buildings as upright rectangles, flat ground. No Indian field data yet, so use a measured level. For review by: Acoustical engineer. |

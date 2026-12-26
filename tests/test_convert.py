@@ -179,7 +179,7 @@ def test_parse_room_size():
 
 @pytest.mark.parametrize(("name", "content", "message"), [
     ("a.dwg", b"x", "not a DWG"), ("a.jpg", b"x", "Save it as JPG or PNG"),
-    ("a.txt", b"x", "DWG, DXF or PDF"), ("a.pdf", b"x", "read as a PDF"),
+    ("a.txt", b"x", "DWG, DXF, IFC or PDF"), ("a.pdf", b"x", "read as a PDF"),
     ("a.dxf", b"x", "read as a DXF"),
 ])
 def test_bad_files(name, content, message):

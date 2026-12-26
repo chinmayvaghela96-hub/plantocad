@@ -843,7 +843,8 @@ def _tag(d: Drawing, shape, n: int, color: str, layer: str) -> None:
     d.text(at, str(n), layer, 2.2, color="#ffffff", bold=True)
 
 
-def _sheet(plan: Plan, name: str, under=()) -> Drawing:
+def _sheet(plan: Plan, name: str, under=(), says=None) -> Drawing:
+    """``says``: words under the name of a room in place of its area, by ``id`` of the room."""
     whole = shapely.union_all([plan.filled, *(o.swing for o in plan.openings
                                               if o.swing is not None)])
     x0, y0, x1, y1 = whole.bounds
@@ -856,10 +857,10 @@ def _sheet(plan: Plan, name: str, under=()) -> Drawing:
     for room in plan.rooms:
         for line in room.lines:
             d.line(line.coords, "A-FIXT", "#9aa5b1", 0.13)
-        if room.name.startswith("Room"):
-            rows = [(f"{room.shape.area:.2f} sq m", 2.0, False)]
-        else:
-            rows = [(room.name.upper(), 2.4, False), (f"{room.shape.area:.2f} sq m", 2.0, False)]
+        told = (says or {}).get(id(room), f"{room.shape.area:.2f} sq m")
+        rows = [(told, 2.0, says is not None)]
+        if not room.name.startswith("Room"):
+            rows.insert(0, (room.name.upper(), 2.4, False))
         d.label(room.shape, rows, "TEXT")
     for stair in plan.stairs:
         middle = []

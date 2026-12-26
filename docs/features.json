@@ -657,20 +657,26 @@
   "group": "Transportation and traffic engineering",
   "name": "Parking demand",
   "before": "partial",
-  "status": "partial",
+  "status": "limited",
   "owner": "claude",
   "stage": 2,
   "scale": "plot",
   "needs": [
    13
   ],
-  "today": "Spaces the rules ask for. Missing: demand by use and hour, sharing",
+  "today": "Spaces for several uses hour by hour, weekday and weekend, against the sum of each use alone; ECS for two-wheelers, land, what is missing",
   "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "code": [
+   "plan2cad/site/demand.py",
+   "plan2cad/studies.py",
+   "plan2cad/static/tools.js"
+  ],
+  "tests": [
+   "tests/test_demand.py"
+  ],
+  "proof": "Hourly sums, busiest hour, spaces and land of worked cases checked by hand; space sizes and equivalents from the printed guidelines",
+  "limits": "No Indian hourly profile was found, so the hours of a count must be typed; an hour left out counts as full.",
+  "review": "Traffic engineer"
  },
  {
   "n": 33,
@@ -702,20 +708,26 @@
   "group": "Environment and sustainability",
   "name": "Natural ventilation",
   "before": "partial",
-  "status": "partial",
+  "status": "limited",
   "owner": "claude",
   "stage": 2,
   "scale": "floor",
   "needs": [
    35
   ],
-  "today": "Opening area by rule. Missing: air changes, cross ventilation",
+  "today": "Air changes of every room of a read plan for wind from eight sides, through windows and open doors, against IS 3362",
   "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "code": [
+   "plan2cad/light/air.py",
+   "plan2cad/studies.py",
+   "plan2cad/static/tools.js"
+  ],
+  "tests": [
+   "tests/test_air.py"
+  ],
+  "proof": "Eleven wall pressures and three airflow results printed in FSEC-CR-163-86 reproduced; 11% below to 1% above what was measured in that house",
+  "limits": "Steady wind, box-shaped building up to three floors, no warm air rising, shafts count as shut, window heights are assumed. Measured data of one house only.",
+  "review": "Building services engineer"
  },
  {
   "n": 35,
