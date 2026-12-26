@@ -6,6 +6,7 @@ const CAD = ".dwg,.dxf,.pdf";
 const PLAN = ".dwg,.dxf,.pdf,.jpg,.jpeg,.png";
 const NAMES = { dwg: "AutoCAD (DWG)", dxf: "Other CAD (DXF)", pdf: "PDF sheet", xlsx: "Excel table", dae: "SketchUp (DAE)", portal: "For the online portal (ZIP)", zip: "The whole set (ZIP)" };
 
+const USES_OF_WATER = [["", "None"], ["office", "Offices"], ["canteen", "Offices with a canteen"], ["school", "Day school"], ["boarding", "Boarding school"], ["hostel", "Hostel"], ["hotel", "Hotel"], ["restaurant", "Restaurant"], ["cinema", "Cinema, hall"], ["hospital", "Hospital with laundry"], ["nurses", "Nurses' home, medical quarters"], ["factory", "Factory without bathrooms"], ["bathing", "Factory with bathrooms"]];
 const TOOLS = {
   compare: {
     name: "Compare drawings", heading: "What changed in the drawing?",
@@ -246,6 +247,23 @@ const TOOLS = {
       { id: "use", label: "Stair rules for", value: "house", options: [["house", "A house"], ["flats", "Flats"], ["other", "Shops, offices, others"]] },
       { id: "tall", label: "Floor to floor, m", value: 3, min: 2.4, max: 6 }, { id: "worktop", label: "Worktop height, m", value: 0.8, min: 0.6, max: 1.1, more: true },
       { id: "tile", label: "Toilet tiles up to, m", value: 2.1, min: 0, max: 4, more: true }, { id: "sunk", label: "Toilet slab lower by, m", value: 0.3, min: 0, max: 0.6, more: true },
+    ],
+  },
+  water: {
+    name: "Water and tanks", heading: "Work out the water and both tanks",
+    lead: "Type the homes, or the people of another use. You get the water of a day and both tanks, drawn to scale.",
+    typed: "Work out the water", path: ["Type homes or people", "Set the hours of the town water", "Check the tanks and download the sheets"],
+    doing: "Working out the tanks.", set: "The building", check: "The tanks", kinds: ["pdf", "dwg", "dxf", "xlsx"],
+    fields: [
+      { id: "homes", label: "Homes", value: 20, min: 0, max: 1000000, step: 1 }, { id: "people", label: "People in a home", value: 5, min: 0.5, max: 50 },
+      { id: "town", label: "Town", value: "large", wide: true, options: [["large", "Above 1 lakh people, with flushing"], ["middle", "20,000 to 1 lakh, with flushing"], ["small", "Up to 20,000, without flushing"], ["ews", "LIG or EWS homes in a large town"]] },
+      { id: "toilets", label: "Toilets in a home", value: 2, min: 1, max: 20, step: 1 }, { id: "litres", label: "Litres a person", value: "", hint: "by the standard", min: 1, max: 1000 },
+      { id: "other", label: "Also in the building", value: "", options: USES_OF_WATER }, { id: "count", label: "Its people, seats or beds", value: 100, min: 0, max: 1000000, step: 1, when: (v) => v.other },
+      { id: "another", label: "And also", value: "", options: USES_OF_WATER, when: (v) => v.other }, { id: "more", label: "Its people, seats or beds", value: 100, min: 0, max: 1000000, step: 1, when: (v) => v.other && v.another },
+      { id: "supply", label: "Town water, hours", type: "text", value: "6-8", slow: true }, { id: "pumping", label: "Pumping, hours", type: "text", value: "6-10, 14-18", slow: true },
+      { id: "reuse", label: "Flush with treated water", value: "false", options: [["false", "No"], ["true", "Yes"]] },
+      { id: "days", label: "Days of water below", value: 1, min: 0, max: 15, more: true }, { id: "fire", label: "Kept for fire, litres", value: 0, min: 0, max: 5000000, more: true },
+      { id: "sewage", label: "Leaves as sewage, %", value: 80, min: 1, max: 100, more: true }, { id: "depth_below", label: "Water in lower tank, m deep", value: 2, min: 0.5, max: 6, more: true }, { id: "depth_above", label: "Water in upper tank, m deep", value: 1.2, min: 0.3, max: 5, more: true },
     ],
   },
   street: {

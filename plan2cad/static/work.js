@@ -29,6 +29,7 @@ const Work = (() => {
     sheets: { label: "Sheets", name: "Working drawings: plan, elevations, sections", page: "/plan", icon: "sheets", text: "Plan, four elevations and two sections on sheets.", words: "elevation section pdf print" },
     amounts: { label: "Cost", name: "Cost, quantities and areas (Excel)", page: "/plan", icon: "amounts", text: "Priced by the official rate book of Gujarat or your own rates.", words: "boq rate price rupees money sor bill quantity excel cost estimate" },
     details: { label: "Details", name: "Toilet, kitchen, stair, electrical details", page: "/details", icon: "details", pic: "details", text: "A detail sheet for every room, from your floor plan.", words: "enlarged bathroom electrical" },
+    water: { label: "Water", name: "Water and tanks", page: "/water", icon: "water", text: "The water of a day, and both tanks drawn to scale.", words: "demand tank underground overhead litres sewage pump plumbing" },
     approval: { label: "Approval", name: "Approval drawings with Form 6A", page: "/approval", icon: "stamp", pic: "approval", text: "The whole set for the building permission.", words: "permission submission municipal auda amc form" },
     marks: { label: "Marked print", name: "Take over a marked print", page: "/plan", icon: "pen", text: "A photo of a print with corrections becomes changes you look at first.", words: "redline handwritten corrections markup comments" },
     letter: { label: "Letter", name: "Answer an objection letter", page: "/plan", icon: "letter", text: "Every objection is measured on this plan. You decide each answer.", words: "rejection query government scrutiny reply" },
@@ -57,11 +58,12 @@ const Work = (() => {
     { id: "near", name: "Neighbourhood", line: "Sun, wind, ground and what stands round the plot", ratio: 4000, tools: ["site", "landuse", "layout", "survey", "scheme"] },
     { id: "site", name: "Site", line: "Junctions, streets and the lines on them", ratio: 600, tools: ["junction", "count", "report", "street", "highway", "marking", "survey"] },
     { id: "plot", name: "Plot", line: "What the rules allow, and where the building stands", ratio: 220, tools: ["plot", "parking", "layout", "approval", "survey"] },
-    { id: "building", name: "Building", line: "All floors, one over the other", ratio: 140, tools: ["three", "floors", "lift", "cut", "model", "sheets", "amounts", "compare", "update", "approval"] },
+    { id: "building", name: "Building", line: "All floors, one over the other", ratio: 140, tools: ["three", "floors", "lift", "cut", "model", "sheets", "amounts", "water", "compare", "update", "approval"] },
     { id: "floor", name: "Floor", line: "Drawn to the millimetre", ratio: 90, tools: ["open", "select", "wall", "door", "window", "check", "options", "sizes", "marks", "letter", "type", "doubts", "figures", "size", "lines", "versions", "rules", "mistakes", "cad", "details", "recent"] },
     { id: "room", name: "Room", line: "One room, and all that is in it", ratio: 35, tools: ["room", "select", "wall", "door", "window", "sizes", "cut", "details", "figures"] },
   ];
   const ICONS = {
+    water: "M12 2C8 8 5 11.500 5 15a7 7 0 0 0 14 0C19 11.500 16 8 12 2ZM9 16a3 3 0 0 0 3 3",
     down: "M6 9l6 6 6-6", next: "M9 5l7 7-7 7", close: "M5 5l14 14M19 5 5 19", search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6",
     sun: "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2", moon: "M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z",
     issue: "M6 18 19 5M7 5h12v12", undo: "M8 5 2 11l6 6M3 11h11a7 7 0 0 1 7 7", redo: "M16 5l6 6-6 6m5-6H10a7 7 0 0 0-7 7",

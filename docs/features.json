@@ -827,18 +827,23 @@
   "group": "Environment and sustainability",
   "name": "Water demand",
   "before": "missing",
-  "status": "missing",
+  "status": "limited",
   "owner": "claude",
   "stage": 1,
   "scale": "building",
   "needs": [],
-  "today": "Nothing",
+  "today": "Water of a day for homes and twelve other uses, both tanks with the balance hour by hour, pump, sewage, reuse for flushing; tanks drawn to scale",
   "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "code": [
+   "plan2cad/site/water.py",
+   "plan2cad/site/api.py"
+  ],
+  "tests": [
+   "tests/test_water.py"
+  ],
+  "proof": "Gives every figure of the worked example of the official handbook SP 35:1987 (D-6). The balance agrees with a tank filled minute by minute in 40 random cases.",
+  "limits": "IS 1172:1993 and SP 35:1987 are the editions read; newer codes may ask for other figures. Fire water has to be typed. No gardens, pools or cooling towers. People in a home and the share of sewage are assumptions the user can change. Not yet fed from the open plan.",
+  "review": "A public health engineer checks the demand, a structural engineer designs the tanks"
  },
  {
   "n": 44,

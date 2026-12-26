@@ -35,6 +35,7 @@ from . import (
     street,
     survey,
     uses,
+    water,
 )
 from .curves import KINDS as ROADS
 from .curves import LAND
@@ -551,6 +552,27 @@ def details_tool(
         return _pick(made, sheet, kind)
 
     return answer(make, kind, title, date)
+
+
+@router.post("/water")
+@router.post("/water/export")
+def water_tool(
+    homes: int = Form(0, ge=0, le=water.MOST), people: float = Form(5, ge=0.5, le=50),
+    town: str = Form("large"), litres: float = Form(0, ge=0, le=1000),
+    toilets: int = Form(1, ge=1, le=20), other: str = Form(""),
+    count: int = Form(0, ge=0, le=water.MOST), another: str = Form(""),
+    more: int = Form(0, ge=0, le=water.MOST), supply: str = Form("0-24", max_length=120),
+    pumping: str = Form("6-10, 14-18", max_length=120), days: float = Form(1, ge=0, le=15),
+    fire: float = Form(0, ge=0, le=5_000_000), reuse: bool = Form(False),
+    sewage: float = Form(80, ge=1, le=100), depth_below: float = Form(2, ge=0.5, le=6),
+    depth_above: float = Form(1.2, ge=0.3, le=5), sheet: int = Form(1, ge=1, le=2),
+    kind: str = Form(""), title: str = Form("", max_length=80),
+    date: str = Form("", max_length=20),
+):
+    others = [(k, n) for k, n in ((other, count), (another, more)) if k]
+    wish = water.Wish(homes, people, town, litres, toilets, others, supply, pumping, days, fire,
+                      reuse, sewage, depth_below, depth_above)
+    return answer(lambda: _pick(water.make(wish), sheet, kind), kind, title, date)
 
 
 @router.post("/street")

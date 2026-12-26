@@ -4,9 +4,9 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 
 | Status | Features |
 | --- | --- |
-| Missing | 37 |
+| Missing | 36 |
 | Partial | 25 |
-| Works, with limits | 4 |
+| Works, with limits | 5 |
 | Works, tested | 1 |
 | Waits for somebody outside | 0 |
 
@@ -73,7 +73,7 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 | 40 | Flood risk | Missing | Missing | Astra | 3 | 41 | Contours and falls exist. Missing: flow paths, depth. Official flood lines need the authority. |
 | 41 | Stormwater | Partial | Partial | Astra | 2 |  | Recharge pit by rule. Missing: runoff, drain sizes, storage. |
 | 42 | Solar potential | Partial | Partial | Astra | 2 |  | Sun and shadows on a site. Missing: energy on roofs, panels, pay back. |
-| 43 | Water demand | Missing | Missing | Claude | 1 |  | Nothing. |
+| 43 | Water demand | Works, with limits | Missing | Claude | 1 |  | Gives every figure of the worked example of the official handbook SP 35:1987 (D-6). The balance agrees with a tank filled minute by minute in 40 random cases. Limits: IS 1172:1993 and SP 35:1987 are the editions read; newer codes may ask for other figures. Fire water has to be typed. No gardens, pools or cooling towers. People in a home and the share of sewage are assumptions the user can change. Not yet fed from the open plan. For review by: A public health engineer checks the demand, a structural engineer designs the tanks. |
 
 ## Construction and cost
 
