@@ -43,18 +43,23 @@
   "group": "Architecture and building design",
   "name": "Plumbing and drainage",
   "before": "partial",
-  "status": "partial",
+  "status": "limited",
   "owner": "claude",
   "stage": 2,
   "scale": "floor",
   "needs": [],
-  "today": "Drain on the approval site plan only. Missing: fixture units, pipe sizes, routes, falls, stacks",
+  "today": "A sheet for every floor plan: stacks at a shaft or outer wall, soil, waste and cold water pipes to every fitting, sizes by fixture units, falls, building drain; an inner toilet drains through the one beside it",
   "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "code": [
+   "plan2cad/site/plumbing.py",
+   "plan2cad/site/details.py"
+  ],
+  "tests": [
+   "tests/test_plumbing.py"
+  ],
+  "proof": "Gives both flows that the handbook SP 35:1987 works out (26 units: 68 litres a minute; 104 units: 165). On random rooms every pipe starts at its fitting, ends at its stack and never gets thinner.",
+  "limits": "SP 35:1987 is the edition read. No pressure at the taps, no hot water, no vents of long branches, no route of the building drain outside. Speed in the pipes and filling are assumptions.",
+  "review": "A licensed plumber or public health engineer"
  },
  {
   "n": 4,

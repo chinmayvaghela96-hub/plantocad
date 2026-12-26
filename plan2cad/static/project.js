@@ -7,6 +7,7 @@ const Project = (() => {
     "/plot": { place: "plot.place", zone: "plot.zone", use: "building.use", road: "plot.road", floor: "building.storey" },
     "/approval": { place: "plot.place", zone: "plot.zone", use: "building.use", road: "plot.road", floors: "building.floors", tall: "building.storey" },
     "/rules": { place: "plot.place", zone: "plot.zone", use: "building.use", road: "plot.road", floors: "building.floors" },
+    "/details": { floors: "building.floors", tall: "building.storey" },
     "/water": { homes: "building.homes", people: "people.home", town: "people.town", toilets: "building.toilets" },
   };
   const SCALES = [["plot", "Plot"], ["building", "Building"], ["floor", "Floor"]];

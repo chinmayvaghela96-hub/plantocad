@@ -536,6 +536,7 @@ def details_tool(
     depth: float = Form(2.4, ge=0.8, le=12), tall: float = Form(3.0, ge=2.4, le=6),
     tile: float = Form(2.1, ge=0, le=4), sunk: float = Form(0.3, ge=0, le=0.6),
     worktop: float = Form(0.8, ge=0.6, le=1.1), fresh: bool = Form(False),
+    floors: int = Form(1, ge=1, le=60),
     use: str = Form("house"), sheet: int = Form(1, ge=1, le=500),
     kind: str = Form(""), title: str = Form("", max_length=80),
     date: str = Form("", max_length=20),
@@ -544,7 +545,8 @@ def details_tool(
         raise HTTPException(422, "Choose from the lists.")
 
     def make() -> Drawing:
-        wish = details.Wish(tall, tile=tile, sunk=sunk, worktop=worktop, fresh=fresh, use=use)
+        wish = details.Wish(tall, tile=tile, sunk=sunk, worktop=worktop, fresh=fresh, use=use,
+                            floors=floors)
         plan = once(file, rooms.read, page) if file else None
         key = hash(plan.filled.wkb) if plan else (room, width, depth)
         made = _kept(("details", key, repr(wish)), lambda: details.make(plan, wish) if plan

@@ -67,6 +67,7 @@ class Room:
     shape: Polygon
     openings: list[Opening] = field(default_factory=list)
     lines: list[LineString] = field(default_factory=list)  # what the plan shows inside
+    placed: dict = field(default_factory=dict, repr=False, compare=False)  # by fitout.py
 
     @property
     def sides(self) -> list[tuple[np.ndarray, np.ndarray, float]]:

@@ -1,5 +1,7 @@
 """Where the fittings of a toilet and a kitchen go. Every free place along the walls is tried."""
 
+import functools
+
 import numpy as np
 import shapely
 from shapely.geometry import Point, Polygon, box
@@ -63,6 +65,22 @@ def _apart(p: list, q: list, shared=False) -> np.ndarray:
         shapely.area(shapely.intersection(b if shared else f, c)) < 1e-4)
 
 
+def _once(place):
+    """The same room is asked for by several sheets. Its shape and doors are part of the key."""
+    @functools.wraps(place)
+    def kept(room: Room, *more):
+        key = (place.__name__, more, room.shape.wkb, len(room.lines), tuple(
+            (o.kind, o.shape.wkb, o.swing.wkb if o.swing is not None else b"")
+            for o in room.openings))
+        if key not in room.placed:
+            room.placed[key] = place(room, *more)
+        fits, notes = room.placed[key]
+        return list(fits), list(notes)
+
+    return kept
+
+
+@_once
 def toilet(room: Room, wanted=("wc", "basin", "shower")) -> tuple[list[Fit], list[str]]:
     """The best places, and what did not fit."""
     door = door_at(room)
@@ -135,6 +153,7 @@ def _choose(lists: list, worth: list, shared=False):
     return best and best[1]
 
 
+@_once
 def kitchen(room: Room) -> tuple[list[Fit], list[str]]:
     """A worktop along one wall, an L or a U: the longest that leaves room to stand."""
     taken, sides = blocked(room, 0.75), room.sides

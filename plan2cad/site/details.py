@@ -11,7 +11,7 @@ from shapely.geometry import LineString, Point, Polygon, box
 
 from .. import fittings
 from ..model import DrawingError
-from . import fitout, wiring
+from . import fitout, plumbing, wiring
 from .drawing import INK, SOFT, Drawing, H, W
 from .drawing import SIDE as PANEL
 from .rooms import Fit, Plan, Room, typed
@@ -36,7 +36,8 @@ class Wish:
     worktop: float = 0.8
     fresh: bool = False  # new fittings even where the plan shows some
     use: str = "house"  # house, flats or other: for the stair rules
-    sheets: tuple[str, ...] = ("toilet", "kitchen", "stair", "wiring")
+    sheets: tuple[str, ...] = ("toilet", "kitchen", "stair", "wiring", "plumbing")
+    floors: int = 1  # of the same kind, one over the other, for the stacks
 
 
 @dataclass
@@ -93,6 +94,9 @@ def make(plan: Plan, wish: Wish) -> list[Drawing]:
             out.append(stair_sheet(plan, stair, name, wish))
     if "wiring" in wish.sheets and plan.rooms:
         out.append(wiring.sheet(plan, compose, Pane))
+    if "plumbing" in wish.sheets and plan.rooms:
+        pipes = plumbing.sheet(plan, compose, Pane, wish.floors, wish.sunk)
+        out += [pipes] if pipes else []
     if not out:
         raise DrawingError("No toilet, kitchen or stair was found. Rooms need their names on the "
                            "plan, such as TOILET or KITCHEN. Or type the size of one room.")
