@@ -274,6 +274,7 @@ def draw(plot: Polygon, wish: Wish, notes: list[str] | None = None) -> Drawing:
                     out.dim(a, a - face * wide, 0.0)
                     break
     out.more["sides"] = ends
+    out.more["facts"] = {"plot.area": round(r["area"], 1)}
     _judge(out, r)
     _tables(out, r)
     if wish.compare:

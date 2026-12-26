@@ -280,6 +280,7 @@ const TOOLS = {
     ],
   },
 };
+function shownValues() { return Object.fromEntries((tool.fields || []).filter((f) => !f.hidden && !(f.when && !f.when(values))).map((f) => [f.id, values[f.id]])); }
 function noFile() { return !chosen.file; }
 function own(v) { return v.place === "own"; }
 
@@ -453,6 +454,8 @@ function show() {
     $("next").hidden = !go; Object.assign($("next").firstElementChild, { textContent: text, href: go });
   }
   if (made.view && !$("solid").hidden) solid?.set(made.view); else if (!made.view) flat();
+  const measured = Object.fromEntries(Object.entries(made.facts || {})), typed = values.place === "own" ? {} : Project.typed(shownValues());
+  if (Object.keys(measured).length || Object.keys(typed).length) Project.offer($("found"), { typed, measured, source: tool.name });
   $("swipe").hidden = !tool.swipe; Studio.hand(); Studio.title(); remember();
   for (const f of tool.fields || []) if (made.used?.[f.id] !== undefined && !values[f.id]) f.box.querySelector("input").placeholder = made.used[f.id];
 }
@@ -577,6 +580,7 @@ Studio.wheel($("canvas"), () => bar().filter((t) => !t.off)); Studio.wheel($("so
     try { lists = await (await fetch(`${base}/choices`)).json(); } catch { say("The server does not answer. Start it and try again."); }
     for (const f of tool.fields) if (!f.by && Array.isArray(lists[f.id])) f.options = lists[f.id];
   }
+  await Project.ready; for (const [id, v] of Object.entries(Project.settings())) { const f = (tool.fields || []).find((x) => x.id === id), list = f?.by ? null : f?.options; if (f && (!list?.length || list.some(([k]) => k === v))) values[id] = v; }
   fields();
   const old = await Studio.asked();
   if (old) { Object.assign(chosen, old.chosen); Object.assign(values, old.values); $("title").value = old.title || ""; for (const f of tool.files || []) f.show?.(); called(old.name); fields(); return run(); }

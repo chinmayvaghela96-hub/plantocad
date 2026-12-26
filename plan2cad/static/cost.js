@@ -44,6 +44,7 @@ const Cost = (() => {
     const was = [...$("costs").querySelectorAll("details")].map((d) => d.open);
     $("costs").replaceChildren(...out); [...$("costs").querySelectorAll("details")].forEach((d, n) => { d.open = !!was[n]; });
     before = e.total;
+    Project.offer($("costs"), { measured: { "building.floor_area": Math.round(e.floor_area * 10) / 10, "cost.floor": e.net }, typed: { "cost.gst": e.gst }, source: "Floor plan" });
   }
   function form(kind = "") {
     const f = drawing();

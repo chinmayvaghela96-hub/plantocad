@@ -842,7 +842,7 @@
    "tests/test_water.py"
   ],
   "proof": "Gives every figure of the worked example of the official handbook SP 35:1987 (D-6). The balance agrees with a tank filled minute by minute in 40 random cases.",
-  "limits": "IS 1172:1993 and SP 35:1987 are the editions read; newer codes may ask for other figures. Fire water has to be typed. No gardens, pools or cooling towers. People in a home and the share of sewage are assumptions the user can change. Not yet fed from the open plan.",
+  "limits": "IS 1172:1993 and SP 35:1987 are the editions read; newer codes may ask for other figures. Fire water has to be typed. No gardens, pools or cooling towers. People in a home and the share of sewage are assumptions the user can change. The number of homes comes from the project, not yet from the open plan.",
   "review": "A public health engineer checks the demand, a structural engineer designs the tanks"
  },
  {
@@ -855,7 +855,7 @@
   "stage": 1,
   "scale": "building",
   "needs": [],
-  "today": "Every wall, finish, floor, door and window of a floor is measured and priced: on the page after every change, and in Excel where one changed rate updates the whole estimate. Own rates can be typed or read from Excel",
+  "today": "Every wall, finish, floor, door and window of a floor is measured and priced: on the page after every change, and in Excel where one changed rate updates the whole estimate. Own rates can be typed or read from Excel. The cost and area of a floor go into the shared project",
   "outside": "",
   "code": [
    "plan2cad/cost/book.py",

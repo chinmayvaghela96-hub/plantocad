@@ -21,6 +21,7 @@ from .edit.letters import router as answering
 from .edit.marked import router as marking_up
 from .edit.options import router as laying
 from .model import LAYERS, DrawingError, Items, item_from_dict
+from .project.api import router as projects
 from .roads.api import router as roads
 from .roads.marking_api import router as lane_marking
 from .site.api import router as land_tools
@@ -290,6 +291,7 @@ app.include_router(marking_up)
 app.include_router(laying)
 app.include_router(roads)
 app.include_router(comparing)
+app.include_router(projects)
 app.include_router(cost.router)
 app.include_router(updating)
 app.include_router(land_tools)

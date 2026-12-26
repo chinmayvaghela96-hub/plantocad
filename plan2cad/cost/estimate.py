@@ -87,7 +87,8 @@ class Estimate:
 
     def outline(self) -> dict:
         """For the page."""
-        return {"net": self.net, "gst": self.gst, "total": self.total,
+        return {"net": self.net, "floor_area": self.floor_area, "gst": self.gst,
+                "total": self.total,
                 "each": self.net / self.floor_area if self.floor_area else None,
                 "book": self.book.name, "tax": self.book.tax, "publisher": self.book.publisher,
                 "not_in": self.not_in, "notes": self.notes, "without": self.without,
