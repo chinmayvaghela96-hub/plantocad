@@ -156,7 +156,7 @@ def test_the_page_and_the_excel_say_the_same(client):
     assert shown["gst"] == 12 and any("Kota" in x["text"] for x in shown["lines"])
     file = client.post("/api/cost/floor", files=sent(plan), data=form | {"kind": "xlsx"})
     book = openpyxl.load_workbook(io.BytesIO(file.content))
-    assert book.sheetnames == ["Estimate", "Rates", "Quantities", "Areas"]
+    assert book.sheetnames == ["Estimate", "Rates", "Materials", "Quantities", "Areas"]
     page = book["Estimate"]
     last = next(r for r in range(1, 200) if page[f"B{r}"].value == "Total with GST")
     assert worked_out(page, f"F{last}", book) == pytest.approx(shown["total"], abs=0.5)

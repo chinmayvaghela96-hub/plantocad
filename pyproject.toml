@@ -1,6 +1,6 @@
 [project]
 name = "plan2cad"
-version = "0.1.0"
+version = "0.2.0"
 description = "Turn PDF floor plans into layered CAD drawings and SketchUp models, and compare road junction layouts."
 requires-python = ">=3.11"
 # PDF parsing uses pdfminer.six (MIT) on purpose: PyMuPDF is AGPL, which would force

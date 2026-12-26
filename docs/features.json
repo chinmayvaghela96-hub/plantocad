@@ -1011,20 +1011,24 @@
   "group": "Construction and cost",
   "name": "Material wastage",
   "before": "missing",
-  "status": "missing",
+  "status": "limited",
   "owner": "claude",
   "stage": 2,
   "scale": "building",
   "needs": [
    44
   ],
-  "today": "Nothing",
+  "today": "Cement, sand, bricks and tiles to buy for a floor, in the cost panel and in Excel; tiles are laid out room by room with offcuts used again; the losses on the site can be changed",
   "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "code": [
+   "plan2cad/cost/materials.py"
+  ],
+  "tests": [
+   "tests/test_materials.py"
+  ],
+  "proof": "Cement is the official consumption for each item of the rate book. Mortar share of a wall from cement (0.24) agrees with that from the brick size (0.23). Tile counts equal counts done by hand.",
+  "limits": "No paint, stone slabs, timber, steel or concrete. Site losses are usual allowances, not measured.",
+  "review": "A quantity surveyor"
  },
  {
   "n": 52,

@@ -112,6 +112,7 @@ def of_plan(items: list[Item], mm_per_unit: float, box=None, height: float = 3.0
                   ["Area under walls", max(0.0, built - carpet)],
                   ["Built-up area", built]],
         "rooms": table,
+        "floors": [(row[0], room) for row, room in zip(table, rooms)],
         "walls": _by_thickness(plan, walls, height, openings),
         "openings": [{"tag": r["tag"], "kind": r["kind"], "width": r["width"],
                       "height": r["height"], "count": r["count"]} for r in marks["schedule"]],

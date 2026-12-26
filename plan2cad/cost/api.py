@@ -13,7 +13,7 @@ from .. import boq
 from ..model import DrawingError
 from ..project import store
 from . import book as books
-from . import estimate, sheet
+from . import estimate, materials, sheet
 
 router = APIRouter(prefix="/api/cost")
 _LOCK = threading.Lock()
@@ -112,10 +112,14 @@ def floor(items, scale: float, box, height: float, plinth: float, wish: dict) ->
         gst = float(wish.get("gst", estimate.GST))
     except (TypeError, ValueError) as exc:
         raise DrawingError("The tax is no number.") from exc
-    return made, estimate.of_floor(made, current(), choice, gst, bool(wish.get("ground", True)))
+    found = estimate.of_floor(made, current(), choice, gst, bool(wish.get("ground", True)))
+    loss = wish.get("loss")
+    if loss is not None and not isinstance(loss, dict):
+        raise DrawingError("The losses are not valid.")
+    return made, found, materials.of(found, made["floors"], loss)
 
 
-def reply(made: dict, found: estimate.Estimate, kind: str, title: str):
+def reply(made: dict, found: estimate.Estimate, needs: dict, kind: str, title: str):
     if kind == "xlsx":
-        return Response(sheet.to_xlsx(made, found, title), media_type=boq.XLSX)
-    return found.outline()
+        return Response(sheet.to_xlsx(made, found, title, needs), media_type=boq.XLSX)
+    return found.outline() | {"materials": materials.outline(needs)}

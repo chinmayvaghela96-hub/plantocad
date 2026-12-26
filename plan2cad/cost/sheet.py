@@ -5,10 +5,44 @@ from openpyxl.styles import Alignment, Font
 
 from .. import boq
 from .estimate import Estimate
+from .materials import NOTES
 
 
-def to_xlsx(made: dict, found: Estimate, title: str) -> bytes:
-    return boq.to_xlsx(made, title, more=lambda book: _put(book, found, title))
+def to_xlsx(made: dict, found: Estimate, title: str, needs: dict | None = None) -> bytes:
+    def more(book) -> None:
+        _put(book, found, title)
+        if needs and needs["needs"]:
+            _materials(book.create_sheet("Materials", 2), needs)
+
+    return boq.to_xlsx(made, title, more=more)
+
+
+def _materials(page, made: dict) -> None:
+    page["A1"] = "Materials to buy"
+    page["A1"].font = Font(size=14, bold=True)
+    boq._row(page, 3, ["Material", "Unit", "In the work", "To buy", "More, %", "How it was found"],
+             bold=True)
+    row = 4
+    for n in made["needs"]:
+        boq._row(page, row, [n.name, n.unit, n.net, n.buy, f"=ROUND((D{row}/C{row}-1)*100,1)",
+                             n.how])
+        for column in (3, 4):
+            page.cell(row, column).number_format = "#,##0.0"
+        row += 1
+    if made["laid"]:
+        row += 1
+        boq._row(page, row, ["Tiles by room", "Floor, sq m", "Whole", "Cut"], bold=True)
+        for r in made["laid"]:
+            row += 1
+            boq._row(page, row, [boq._safe(r.name), round(r.area, 2), r.whole, r.cut])
+        row += 1
+    for text in NOTES:
+        row += 1
+        page.cell(row, 1, text).alignment = Alignment(wrap_text=True, vertical="top")
+        page.merge_cells(start_row=row, start_column=1, end_row=row, end_column=6)
+        page.row_dimensions[row].height = 32
+    boq._widths(page, [30, 16, 14, 14, 10, 76])
+    boq._print(page)
 
 
 def _put(book, found: Estimate, title: str) -> None:

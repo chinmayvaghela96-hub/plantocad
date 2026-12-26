@@ -128,6 +128,21 @@ def whole_building():
     return f"{len(made['floors'])} floors, IFC {len(made['ifc']) // 1000} kB"
 
 
+def cost():
+    read = json.loads(call("/api/read", {}, [("file", "house.pdf", example("house.pdf"))]))
+    held = {"items": read["items"], "mm_per_unit": read["scale"]["mm_per_unit"]}
+    drawing = [("drawing", "d.json", json.dumps(held).encode())]
+    assert call("/api/cost/floor", {"kind": "xlsx"}, drawing).startswith(b"PK")
+    made = json.loads(call("/api/cost/floor", {}, drawing))
+    assert made, "no estimate came"
+    return f"{len(json.loads(call('/api/cost/rates'))['items'])} rates, estimate made"
+
+
+def project():
+    listed = json.loads(call("/api/project"))
+    return f"{len(listed) if isinstance(listed, list) else len(listed.get('projects', []))} kept"
+
+
 def junction():
     data = json.loads(call("/api/roads/sample"))
     body = {"place": data["place"], "options": data["options"][:1],
@@ -165,7 +180,7 @@ def video():
 def main():
     pages = ("", "plan", "roads", "compare", "plot", "parking", "landuse", "layout", "survey",
              "street", "highway", "scheme", "details", "audit", "update", "approval", "rules",
-             "site", "marking")
+             "site", "marking", "water")
     for _ in range(60):  # it may just be starting
         try:
             call("/", limit=2)
@@ -189,6 +204,9 @@ def main():
                                width=16, depth=15))
     step("mistakes", lambda: tool("/api/audit", [(file, "flat-mistakes.pdf")], ("pdf", "dxf")))
     step("details", lambda: tool("/api/details", [(file, "flat.pdf")], ("pdf", "dxf")))
+    step("cost of a floor", cost)
+    step("one project for all tools", project)
+    step("water and tanks", lambda: tool("/api/water", [], ("pdf", "dxf"), homes=8))
     step("plot", lambda: tool("/api/plot", [], ("pdf", "dxf")))
     step("parking", lambda: tool("/api/parking", [], ("pdf", "dxf", "xlsx"), every=8.2))
     step("land use", lambda: tool("/api/landuse", [], ("pdf", "dxf", "xlsx"), lat=23.0262,

@@ -188,6 +188,8 @@ def licences() -> None:
     papers = OUT / "licences"
     shutil.copy(HERE / "apache-2.0.txt", papers / "Vehicle and people finder Apache-2.0.txt")
     shutil.copy(OUT / "python" / "LICENSE.txt", papers / "Python.txt")
+    for text in (ROOT / "plan2cad" / "static" / "fonts").glob("*-OFL.txt"):
+        shutil.copy(text, papers / f"Font {text.name}")
     lines = []
     for info in sorted((OUT / "lib").glob("*.dist-info"), key=lambda p: p.name.lower()):
         data = meta.PathDistribution(info).metadata
@@ -219,6 +221,7 @@ def licences() -> None:
         "People in videos are found by D-FINE-S (Peng et al., Apache-2.0), trained on COCO,\n"
         "changed only in its file format. https://github.com/Peterande/D-FINE\n"
         "Videos are read by FFmpeg (LGPL-2.1+), a separate file inside opencv-python.\n"
+        "Fonts: Instrument Sans and Spline Sans Mono, SIL Open Font License 1.1.\n"
         "Map data (c) OpenStreetMap contributors, ODbL.\n", "utf-8")
 
 

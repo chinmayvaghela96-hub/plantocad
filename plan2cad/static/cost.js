@@ -40,11 +40,22 @@ const Cost = (() => {
       const rows = e.lines.filter((x) => x.part === part).map((x) => make("tr", { title: x.items.map((r) => `${r.text}: ${plain(r.rate)}. ${r.source}`).join("\n") }, make("td", {}, x.text, make("small", { textContent: `${plain(x.amount)} ${x.unit} at ${x.rate === null ? "no rate" : plain(x.rate)}${x.items.some((r) => r.own) ? ", own rate" : ""}` })), make("td", { textContent: x.cost === null ? "" : rupees(x.cost) })));
       out.push(make("details", {}, make("summary", {}, make("span", { textContent: part }), make("span", { className: "money", textContent: rupees(cost) })), make("table", { className: "lines" }, make("tbody", {}, ...rows))));
     }
+    out.push(buy(e.materials));
     out.push(...e.notes.map((t) => make("p", { className: "note", textContent: t })), make("p", { className: "note", textContent: e.not_in }));
     const was = [...$("costs").querySelectorAll("details")].map((d) => d.open);
     $("costs").replaceChildren(...out); [...$("costs").querySelectorAll("details")].forEach((d, n) => { d.open = !!was[n]; });
     before = e.total;
     Project.offer($("costs"), { measured: { "building.floor_area": Math.round(e.floor_area * 10) / 10, "cost.floor": e.net }, typed: { "cost.gst": e.gst }, source: "Floor plan" });
+  }
+  function buy(m) { // what has to be bought, and the losses that can be changed
+    const rows = m.needs.map((n) => make("tr", { title: n.how }, make("td", {}, n.name, make("small", { textContent: `${plain(n.unit === "nos" ? Math.round(n.net) : n.net)} in the work, ${plain(n.waste)}% more to buy` })), make("td", { textContent: `${plain(n.buy)} ${n.unit === "bags of 50 kg" ? "bags" : n.unit}` })));
+    const fields = Object.entries(m.loss).map(([k, v]) => {
+      const box = make("input", { type: "number", min: 0, max: 50, step: "any", value: v });
+      box.onchange = () => { if (!box.reportValidity() || box.value === "") return; (wish().loss ||= {})[k] = +box.value; Edit.keep?.(); work(); };
+      return make("label", {}, `${m.names[k]} lost, %`, box);
+    });
+    const tiles = m.rooms.length ? [make("p", { className: "note", textContent: `Tiles laid out in ${m.rooms.length} ${m.rooms.length === 1 ? "room" : "rooms"}: ${m.rooms.reduce((s, r) => s + r.whole, 0)} whole, ${m.rooms.reduce((s, r) => s + r.cut, 0)} to cut.` })] : [];
+    return make("details", {}, make("summary", {}, make("span", { textContent: "Materials to buy" })), make("table", { className: "lines" }, make("tbody", {}, ...rows)), ...tiles, make("div", { className: "fields" }, ...fields), ...m.notes.map((t) => make("p", { className: "note", textContent: t })));
   }
   function form(kind = "") {
     const f = drawing();

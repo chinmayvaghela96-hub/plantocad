@@ -4,9 +4,9 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 
 | Status | Features |
 | --- | --- |
-| Missing | 36 |
+| Missing | 35 |
 | Partial | 23 |
-| Works, with limits | 7 |
+| Works, with limits | 8 |
 | Works, tested | 1 |
 | Waits for somebody outside | 0 |
 
@@ -86,7 +86,7 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 | 48 | Infrastructure cost | Missing | Missing | Claude | 3 | 19, 44 | Road earthwork and marking amounts only. |
 | 49 | Construction schedule | Missing | Missing | Astra | 2 | 44 | Nothing. |
 | 50 | Phasing and cash flow | Missing | Missing | Astra | 3 | 49 | Nothing. |
-| 51 | Material wastage | Missing | Missing | Claude | 2 | 44 | Nothing. |
+| 51 | Material wastage | Works, with limits | Missing | Claude | 2 | 44 | Cement is the official consumption for each item of the rate book. Mortar share of a wall from cement (0.24) agrees with that from the brick size (0.23). Tile counts equal counts done by hand. Limits: No paint, stone slabs, timber, steel or concrete. Site losses are usual allowances, not measured. For review by: A quantity surveyor. |
 
 ## Regulation and approval
 
