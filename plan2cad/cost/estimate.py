@@ -93,7 +93,7 @@ class Estimate:
                 "not_in": self.not_in, "notes": self.notes, "without": self.without,
                 "parts": self.parts(),
                 "lines": [{"part": x.part, "text": x.text, "unit": x.unit,
-                           "amount": round(x.amount, 2), "rate": x.rate, "cost": x.cost,
+                           "amount": x.amount, "rate": x.rate, "cost": x.cost,
                            "how": x.how, "items": [{"code": r.code, "text": r.text, "rate": r.rate,
                                                     "source": r.source, "own": r.own}
                                                    for r in x.rates]} for x in self.lines]}
@@ -110,7 +110,7 @@ def of_floor(made: dict, book: Book, choice: Choice | None = None, gst: float = 
 
     def add(part: str, text: str, unit: str, amount: float, codes: Iterable[str], how="") -> None:
         if amount > 1e-9:
-            out.append(Line(part, text, unit, amount, [book.get(c) for c in codes], how))
+            out.append(Line(part, text, unit, round(amount, 4), [book.get(c) for c in codes], how))
 
     add("Walls", f"Brick work in walls, {CHOICES['brick'][choice.brick].lower()}", "cu m",
         split["thick_m3"], WALL[choice.brick],

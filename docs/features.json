@@ -845,18 +845,27 @@
   "group": "Construction and cost",
   "name": "Market-rate BOQ",
   "before": "partial",
-  "status": "partial",
+  "status": "limited",
   "owner": "claude",
   "stage": 1,
   "scale": "building",
   "needs": [],
-  "today": "Quantities measured, rates left empty by design. Missing: dated rate books, analysis of rates",
+  "today": "Every wall, finish, floor, door and window of a floor is measured and priced: on the page after every change, and in Excel where one changed rate updates the whole estimate. Own rates can be typed or read from Excel",
   "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "code": [
+   "plan2cad/cost/book.py",
+   "plan2cad/cost/estimate.py",
+   "plan2cad/cost/sheet.py",
+   "plan2cad/cost/api.py",
+   "plan2cad/static/cost.js",
+   "plan2cad/boq.py"
+  ],
+  "tests": [
+   "tests/test_cost.py"
+  ],
+  "proof": "All 42 rates are checked against the printed text of the official Ahmedabad City book 2023-24. The page and the formulas of the Excel give the same total.",
+  "limits": "Official rates of 2023-24 for Ahmedabad City only, not today's market prices. No foundations, columns, slabs, steel, wiring or plumbing. No analysis of rates yet. The typed rates of the change-impact panel are still separate.",
+  "review": "A quantity surveyor or engineer has to check it before a tender"
  },
  {
   "n": 45,

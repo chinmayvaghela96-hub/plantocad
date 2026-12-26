@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import boq, building, convert, dwg, kind, licence, working
 from .compare_api import router as comparing
+from .cost import api as cost
 from .edit import elements
 from .edit.api import router as editing
 from .edit.letters import router as answering
@@ -220,6 +221,27 @@ def export_boq(
     return Response(boq.to_xlsx(made, project.strip()), media_type=boq.XLSX)
 
 
+@app.post("/api/cost/floor")
+def cost_floor(
+    drawing: UploadFile = File(...), wall_height_m: float = Form(3.0, ge=2.2, le=10),
+    plinth_m: float = Form(0.45, ge=0, le=3), project: str = Form("", max_length=80),
+    wish: str = Form("{}", max_length=2000), kind: Literal["", "xlsx"] = Form(""),
+):
+    """What the walls, finishes and openings of this floor cost, by the rate book."""
+    items, scale, box, _ = _drawing(drawing)
+    try:
+        asked = json.loads(wish)
+        if not isinstance(asked, dict):
+            raise ValueError("no choices")
+    except ValueError as exc:
+        raise HTTPException(422, "The choices are not valid.") from exc
+    try:
+        return cost.reply(*cost.floor(items, scale, box, wall_height_m, plinth_m, asked), kind,
+                          project.strip())
+    except DrawingError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
 @app.get("/")
 def home() -> FileResponse:
     return FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-cache"})
@@ -267,6 +289,7 @@ app.include_router(marking_up)
 app.include_router(laying)
 app.include_router(roads)
 app.include_router(comparing)
+app.include_router(cost.router)
 app.include_router(updating)
 app.include_router(land_tools)
 app.include_router(lane_marking)

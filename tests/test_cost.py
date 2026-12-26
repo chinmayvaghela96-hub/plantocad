@@ -117,3 +117,72 @@ def test_every_rate_is_printed_in_the_book():
         assert code in pages[r["page"]], code
         printed = r["rate"] / 100 if code == "10001A" else r["rate"]  # for 10 cu dm in the book
         assert f"{printed:.2f}" in near[near.index(code):], code
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from plan2cad.server import app
+    monkeypatch.setenv("PLAN2CAD_PROJECTS", str(tmp_path / "ખાતું"))
+    return TestClient(app)
+
+
+def sent(plan):
+    return {"drawing": ("d.json", json.dumps({
+        "items": plan["items"], "mm_per_unit": plan["scale"]["mm_per_unit"], "box": None}))}
+
+
+def worked_out(page, cell, book):
+    """The few kinds of formula the sheet uses, worked out as Excel does."""
+    v = page[cell].value
+    if not isinstance(v, str) or not v.startswith("="):
+        return v or 0
+    v = v[1:]
+    v = re.sub(r"Rates!\$D\$(\d+)", lambda m: repr(book["Rates"][f"D{m[1]}"].value), v)
+    if m := re.fullmatch(r'IF\((E\d+)="","",ROUND\((D\d+)\*E\d+,2\)\)', v):
+        return round(worked_out(page, m[1], book) * page[m[2]].value + 1e-9, 2)
+    if m := re.fullmatch(r"SUM\(F(\d+):F(\d+)\)", v):
+        return sum(worked_out(page, f"F{n}", book) for n in range(int(m[1]), int(m[2]) + 1))
+    if m := re.fullmatch(r"ROUND\((F\d+)\*\(1\+N\((F\d+)\)/100\),2\)", v):
+        return round(worked_out(page, m[1], book) * (1 + page[m[2]].value / 100), 2)
+    return sum(worked_out(page, t, book) if t[0] == "F" else float(t) for t in v.split("+"))
+
+
+def test_the_page_and_the_excel_say_the_same(client):
+    plan = read(to_pdf(flat())[0], "flat.pdf")
+    form = {"wish": json.dumps({"floor": "kota", "gst": 12})}
+    shown = client.post("/api/cost/floor", files=sent(plan), data=form).json()
+    assert shown["gst"] == 12 and any("Kota" in x["text"] for x in shown["lines"])
+    file = client.post("/api/cost/floor", files=sent(plan), data=form | {"kind": "xlsx"})
+    book = openpyxl.load_workbook(io.BytesIO(file.content))
+    assert book.sheetnames == ["Estimate", "Rates", "Quantities", "Areas"]
+    page = book["Estimate"]
+    last = next(r for r in range(1, 200) if page[f"B{r}"].value == "Total with GST")
+    assert worked_out(page, f"F{last}", book) == pytest.approx(shown["total"], abs=0.5)
+    # The sheet with the rates, changed in Excel, comes back as the rates of the office.
+    rates = book["Rates"]
+    row = next(r for r in range(2, 60) if rates[f"A{r}"].value == "14012AA")
+    rates[f"D{row}"] = 1300
+    book.active = book.sheetnames.index("Rates")
+    book.move_sheet("Rates", -1)
+    stream = io.BytesIO()
+    book.save(stream)
+    got = client.post("/api/cost/rates/file", files={"file": ("r.xlsx", stream.getvalue())}).json()
+    assert got["taken"] == 1
+    again = client.post("/api/cost/floor", files=sent(plan), data=form).json()
+    area = next(x["amount"] for x in shown["lines"] if x["text"].startswith("Floor:"))
+    assert again["net"] - shown["net"] == pytest.approx(area * (1300 - 982.83), abs=0.1)
+    # And back to the printed rate.
+    client.post("/api/cost/rates", json={"items": {"14012AA": None}})
+    assert client.post("/api/cost/floor", files=sent(plan), data=form).json()["net"] == shown["net"]
+
+
+def test_wrong_wishes_and_rates_are_refused(client):
+    plan = read(to_pdf(flat())[0], "flat.pdf")
+    for wish in ("[]", "no", '{"floor": "gold"}', '{"gst": "x"}', '{"gst": -1}', '{"gst": 1e9}'):
+        got = client.post("/api/cost/floor", files=sent(plan), data={"wish": wish})
+        assert got.status_code == 422 and isinstance(got.json()["detail"], str)
+    for items in ({"x": 1}, {"14012AA": "1"}, {"14012AA": -5}):
+        assert client.post("/api/cost/rates", json={"items": items}).status_code == 422
+    assert not any(r["own"] for r in client.get("/api/cost/rates").json()["items"])

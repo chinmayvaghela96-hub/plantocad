@@ -274,8 +274,10 @@ def of_junction(plan: design.Layout, today: design.Layout | None = None) -> dict
 # --------------------------------------------------------------------------- #
 
 
-def to_xlsx(made: dict, title: str, note: str = "") -> bytes:
-    """A sheet with formulas: type rates in the yellow cells and the total follows."""
+def to_xlsx(made: dict, title: str, note: str = "", more=None) -> bytes:
+    """A sheet with formulas: type rates in the yellow cells and the total follows.
+
+    ``more`` gets the workbook, to put further sheets into it."""
     book = Workbook()
     page = book.active
     page.title = "Quantities"
@@ -331,6 +333,8 @@ def to_xlsx(made: dict, title: str, note: str = "") -> bytes:
     _print(page)
     if made["areas"] or made["rooms"]:
         _areas(book.create_sheet("Areas"), made)
+    if more:
+        more(book)
     stream = io.BytesIO()
     book.save(stream)
     return stream.getvalue()

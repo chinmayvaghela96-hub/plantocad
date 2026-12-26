@@ -5,8 +5,8 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 | Status | Features |
 | --- | --- |
 | Missing | 37 |
-| Partial | 26 |
-| Works, with limits | 3 |
+| Partial | 25 |
+| Works, with limits | 4 |
 | Works, tested | 1 |
 | Waits for somebody outside | 0 |
 
@@ -79,7 +79,7 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 
 | | Feature | Status | Before | Owner | Stage | Needs | What is there, proof and limits |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 44 | Market-rate BOQ | Partial | Partial | Claude | 1 |  | Quantities measured, rates left empty by design. Missing: dated rate books, analysis of rates. |
+| 44 | Market-rate BOQ | Works, with limits | Partial | Claude | 1 |  | All 42 rates are checked against the printed text of the official Ahmedabad City book 2023-24. The page and the formulas of the Excel give the same total. Limits: Official rates of 2023-24 for Ahmedabad City only, not today's market prices. No foundations, columns, slabs, steel, wiring or plumbing. No analysis of rates yet. The typed rates of the change-impact panel are still separate. For review by: A quantity surveyor or engineer has to check it before a tender. |
 | 45 | Live cost | Partial | Partial | Claude | 2 | 44 | Cost of a change with typed rates. Missing: whole project, always on. |
 | 46 | Material cost optimisation | Missing | Missing | Claude | 3 | 44, 51 | Nothing. |
 | 47 | Budget-based design | Missing | Missing | Claude | 5 | 1, 44 | Nothing. |

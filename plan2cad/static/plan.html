@@ -125,8 +125,11 @@
           </div>
         </details>
         <p class="note">Door and window heights are standard sizes, because a floor plan does not show them. Confirm them.</p></section>
-    <section data-panel="amounts"><h2>Quantities and areas</h2><p>Brickwork, plaster, paint, floor, doors and windows, with room for your rates. Room areas, built-up area and FSI.</p>
-        <div class="row"><button class="primary" id="xlsx">Excel</button></div></section>
+    <section data-panel="amounts"><h2>Cost and quantities</h2><p>Brickwork, plaster, paint, floor, doors and windows, priced by the official rate book or by your own rates.</p>
+        <div id="wishes" class="fields"></div>
+        <div id="costs" aria-live="polite"></div>
+        <div class="row"><button class="primary" id="priced">Excel with prices</button><button id="xlsx">Excel without prices</button></div>
+        <details id="myrates"><summary>Rates</summary><p class="note">Click a rate to put in your own. It is kept on this computer and stands over the book from then on.</p><div></div><label class="button filebox">Read rates from Excel<input type="file" accept=".xlsx"></label></details></section>
   </aside>
   <div id="message" role="alert" hidden></div>
 </main>
@@ -134,6 +137,7 @@
 <script src="/static/view3d.js"></script>
 <script src="/static/handoff.js"></script>
 <script src="/static/app.js"></script>
+<script src="/static/cost.js"></script>
 <script src="/static/letter.js"></script>
 <script src="/static/options.js"></script>
 <script src="/static/marks.js"></script>

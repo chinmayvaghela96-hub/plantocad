@@ -661,7 +661,7 @@ function show3d(made) {
   $("levels").replaceChildren(...buttons); $("levels").hidden = $("levelhead").hidden = !storeys.length;
   if (!was) $("solid").focus({ preventScroll: true });
 }
-function remodel() { made3d = null; if (inModel()) { clearTimeout(remodel.t); remodel.t = setTimeout(() => inModel() && build($("solidview"), show3d), 320); } } // the model follows a change of the plan
+function remodel() { Cost.follow(); made3d = null; if (inModel()) { clearTimeout(remodel.t); remodel.t = setTimeout(() => inModel() && build($("solidview"), show3d), 320); } } // the model follows a change of the plan
 function cutAt() { if (!solid) return; const f = +$("cut").value, z = solid.cut(f); $("cutting").querySelector("output").textContent = f >= 1 ? "whole" : `${z.toFixed(2)} m`; }
 $("cut").oninput = () => { cuts[Studio.level] = +$("cut").value; cutAt(); };
 for (const id of ["see", "stack"]) $(id).onclick = () => { made3d = null; modes[4] = true; Studio.go(4); };
