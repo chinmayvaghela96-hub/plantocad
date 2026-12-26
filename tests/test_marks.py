@@ -1,0 +1,373 @@
+"""Corrections by hand on a print: the pen is found, laid on the plan, read and understood."""
+
+import base64
+import ctypes
+import io
+import json
+import math
+import zipfile
+
+import cv2
+import numpy as np
+import pypdfium2 as pdfium
+import pytest
+from PIL import Image, ImageDraw, ImageFont
+from pypdfium2 import raw
+
+from plan2cad import convert
+from plan2cad.edit import change, elements
+from plan2cad.marks import find, ink, mean, place, report, source
+from plan2cad.model import DrawingError, Items, item_from_dict
+from tests.plans import flat, to_pdf
+from tests.test_redraw import client
+
+LONG = 2600
+RED = (45, 35, 200)
+
+
+@pytest.fixture(scope="module")
+def world():
+    data = to_pdf(flat())[0]
+    read = convert.read(data, "flat.pdf")
+    read["mm_per_unit"] = read["scale"]["mm_per_unit"]
+    items = Items(item_from_dict(i) for i in read["items"])
+    plan, origin, _ = convert.layout(items, read["mm_per_unit"], None)
+    m = elements.take_apart(plan, origin, 1000 / read["mm_per_unit"], None)
+    with pdfium.PdfDocument(data) as d:
+        k = LONG / max(d[0].get_size())
+        page = d[0].render(scale=k).to_numpy()[:, :, :3].copy()
+        high = d[0].get_size()[1]
+    return {"pdf": data, "read": read, "items": {i.id: i for i in items}, "m": m,
+            "rooms": change.rooms_of(m), "page": page, "k": k, "px": lambda p: (
+                m.to_drawing(tuple(p))[0] * k, (high - m.to_drawing(tuple(p))[1]) * k)}
+
+
+def middle(e):
+    return (np.add(e.a, e.b) / 2).tolist()
+
+
+def between(w, kind, *names):
+    """The door or window with these rooms on its sides."""
+    look = mean._Look(w["m"], w["rooms"], w["items"], False, 0)
+    return next(e for e in w["m"].of(kind) if all(n in look.r.about(e) for n in names))
+
+
+def stroke(im, a, b, wide=6):
+    cv2.line(im, tuple(int(v) for v in a), tuple(int(v) for v in b), RED, wide, cv2.LINE_AA)
+
+
+def cross(im, c, r=45):
+    stroke(im, (c[0] - r, c[1] - r * 0.9), (c[0] + r, c[1] + r))
+    stroke(im, (c[0] + r, c[1] - r), (c[0] - r * 0.9, c[1] + r))
+
+
+def write(im, at, text, high=44):
+    drawn = Image.fromarray(im[:, :, ::-1].copy())
+    ImageDraw.Draw(drawn).text(at, text, fill=RED[::-1], font=ImageFont.load_default(high))
+    im[:] = np.asarray(drawn)[:, :, ::-1]
+
+
+def tilted(im, turn=2.0, shade=0.85):
+    """A photo: the sheet on a dark table, a little turned and in perspective."""
+    h, w = im.shape[:2]
+    goal = np.float32([[150, 120], [w + 90, 160 + w * math.tan(math.radians(turn))],
+                       [w + 130, h + 210], [110, h + 140]])
+    m = cv2.getPerspectiveTransform(np.float32([[0, 0], [w, 0], [w, h], [0, h]]), goal)
+    out = cv2.warpPerspective(im, m, (w + 260, h + 330), borderValue=(60, 75, 85))
+    return (out * np.linspace(shade, 1, out.shape[1])[None, :, None]).astype(np.uint8)
+
+
+def marked(w):
+    im = w["page"].copy()
+    toilet = between(w, "window", "TOILET 2")
+    cross(im, w["px"](middle(toilet)))
+    bed = between(w, "window", "BED ROOM 1")
+    x, y = w["px"](middle(bed))
+    cv2.ellipse(im, (int(x), int(y)), (110, 45), 0, 0, 360, RED, 6, cv2.LINE_AA)
+    write(im, (x - 100, y - 110), "1500 wide")
+    return im, toilet, bed
+
+
+def asked(w, bgr, **more):
+    found = find.read(bgr, list(w["items"].values()), w["m"].to_plan, **more)
+    fixes = mean.every([g.to_dict() for g in found.groups], w["m"], w["rooms"], w["items"], False,
+                       0.3)
+    return found, fixes
+
+
+@pytest.mark.parametrize("wide", [3, 4, 7, 9, 12, 16, 20])
+@pytest.mark.parametrize("angle", [30, 45, 60])
+def test_a_cross_is_a_cross_at_every_width(wide, angle):
+    m = np.zeros((280, 280), np.uint8)
+    d = 120 * np.array([math.cos(math.radians(angle)), math.sin(math.radians(angle))])
+    for q in (d, d * [1, -1]):
+        cv2.line(m, tuple((140 - q).astype(int).tolist()), tuple((140 + q).astype(int).tolist()),
+                 1, wide)
+    assert ink.shape_of((0, 0, 280, 280), m > 0).kind == "cross"
+
+
+def test_the_other_strokes():
+    def kind(*lines):
+        m = np.zeros((280, 280), np.uint8)
+        for a, b in lines:
+            cv2.line(m, a, b, 1, 6)
+        ys, xs = np.nonzero(m)
+        box = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
+        return ink.shape_of(box, m[box[1]:box[3], box[0]:box[2]] > 0).kind
+
+    assert kind(((20, 200), (250, 60))) == "line"
+    assert kind(((20, 200), (250, 60)), ((250, 60), (205, 62)), ((250, 60), (222, 100))) == "arrow"
+
+
+def test_words_of_a_hand_become_usual_words():
+    for said, want in {"shft 450 nght": "shift 450 right", "suft 150 right": "shift 150 right",
+                       "chißt 600 right": "shift 600 right", "delato": "delete",
+                       "wall /50 thick": "wall 150 thick", "9OO wide": "900 wide",
+                       "move 300 up": "move 300 up", "Off1ce": "Office"}.items():
+        assert find.tidy(said) == want
+    assert find.tidy("Suryaben") == "Suryaben"  # a name nobody knows is left alone
+
+
+def test_a_photo_is_laid_on_the_plan_and_read(world):
+    im, toilet, bed = marked(world)
+    found, fixes = asked(world, tilted(im))
+    assert found.placed is not None and found.placed.sure
+    ops = [f.ops for f in fixes if f.state == "ready"]
+    assert [{"op": "delete", "id": toilet.id}] in ops
+    widths = [o[0] for o in ops if o[0]["op"] == "width"]
+    assert len(widths) == 1 and widths[0]["id"] == bed.id
+    assert widths[0]["width"] == pytest.approx(1.5)
+    assert len(found.groups) == 2 and found.overlay.startswith("data:image/png")
+    x0, y0, x1, y1 = found.lies  # the pen lies where it was drawn
+    for e in (toilet, bed):
+        x, y = middle(e)
+        assert x0 < x < x1 and y0 < y < y1
+
+
+def test_a_clean_print_has_no_marks(world):
+    found, _ = asked(world, tilted(world["page"].copy()))
+    assert found.placed is not None and not found.groups
+
+
+def test_another_drawing_is_refused(world):
+    rng = np.random.default_rng(4)
+    im = np.full((1700, 2400, 3), 250, np.uint8)
+    for _ in range(60):
+        a, b = rng.integers(60, 1600, 2), rng.integers(60, 1600, 2)
+        cv2.line(im, tuple(a.tolist()), tuple(b.tolist()), (20, 20, 20), 3)
+    found = find.read(im, list(world["items"].values()), world["m"].to_plan)
+    assert (found.placed is None or not found.placed.sure) and found.notes
+
+
+def test_corners_shown_by_hand(world):
+    im, toilet, _ = marked(world)
+    gray = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY)
+    box = np.array([e.shape.bounds for e in world["m"].of("wall")])
+    x0, y0, x1, y1 = *box[:, :2].min(0), *box[:, 2:].max(0)
+    corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+    rng = np.random.default_rng(1)
+    shown = [np.add(world["px"](c), rng.normal(0, 7, 2)).tolist() for c in corners]
+    items = list(world["items"].values())
+    got = place.by_points(gray, items, shown, [world["m"].to_drawing(c) for c in corners])
+    assert got.sure
+    _, fixes = asked(world, im, placed=got)
+    assert [{"op": "delete", "id": toilet.id}] in [f.ops for f in fixes]
+    with pytest.raises(DrawingError):
+        place.by_points(gray, items, shown[:1], [corners[0]])
+
+
+def group(at, text="", kind=None, ends=None, r=0.4, read=1.0):
+    x, y = at
+    ring = [[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]]
+    part = [{"kind": kind, "sure": 1.0, "box": ring, **({"ends": ends} if ends else {})}] \
+        if kind else []
+    return {"parts": part, "text": text, "read": read, "box": ring if text else [], "high": 0.2}
+
+
+def meant(w, *a, **k):
+    return mean.every([group(*a, **k)], w["m"], w["rooms"], w["items"], False, 0.3)[0]
+
+
+def test_what_is_not_clear_is_asked_or_left(world):
+    wall = max((e for e in world["m"].of("wall") if abs(e.way[1]) > 0.9 and e.thick < 0.2),
+               key=lambda e: e.long)
+    at = middle(wall)
+    arrow = {"kind": "arrow", "ends": [[at[0] - 1.2, at[1] + 0.3], at]}
+    assert meant(world, at, "150 thick", **arrow).state == "ready"
+    assert meant(world, at, "700 thick", **arrow).state == "stuck"  # no usual wall
+    assert meant(world, at, "700 wide", **arrow).state == "stuck"
+    assert meant(world, at, "2", **arrow).state == "stuck"
+    assert meant(world, at, "?", **arrow).state == "note"
+    odd = meant(world, at, "blurb 300 right", **arrow)
+    assert odd.ops[0]["op"] == "move" and odd.sure < mean.SURE
+    door = between(world, "door", "KITCHEN")
+    assert meant(world, middle(door), "delete", "loop").ops == [{"op": "delete", "id": door.id}]
+
+
+def test_words_beside_a_door_are_about_the_door(world):
+    door = between(world, "door", "KITCHEN")
+    got = meant(world, middle(door), "move this door 200 right")
+    assert got.ops[0]["op"] == "slide" and got.ops[0]["id"] == door.id
+
+
+def test_new_name_typed_or_read(world):
+    look = mean._Look(world["m"], world["rooms"], world["items"], False, 0)
+    label = next(i for i in world["items"].values() if i.kind == "text" and "KITCHEN" in i.text)
+    at = world["m"].to_plan(label.text_center())
+    assert look.room(at).name == "KITCHEN"
+    ends = [[at[0] - 0.4, at[1]], [at[0] + 0.4, at[1]]]
+    typed = meant(world, at, "Suryaben", kind="strike", ends=ends, r=0.2)
+    assert typed.ops[0]["text"] == "SURYABEN" and typed.sure == 1  # in the style of the plan
+    assert meant(world, at, "Suryaben", kind="strike", ends=ends, r=0.2, read=0.95).sure < mean.SURE
+    assert meant(world, at, "Kitchen", kind="strike", ends=ends, r=0.2).state == "note"
+    assert meant(world, at, "", kind="strike", ends=ends, r=0.2).sure < mean.SURE
+
+
+def commented(w, turn=0):
+    """The plan with comments as a PDF viewer keeps them."""
+    d = pdfium.PdfDocument(w["pdf"])
+    page = d[0]
+    if turn:
+        page.set_rotation(turn)
+    per = w["m"].per
+
+    def note(kind, box, words=""):
+        a = raw.FPDFPage_CreateAnnot(page, kind)
+        raw.FPDFAnnot_SetRect(a, raw.FS_RECTF(box[0], box[3], box[2], box[1]))
+        if words:
+            text = ctypes.create_string_buffer((words + "\0").encode("utf-16-le"))
+            raw.FPDFAnnot_SetStringValue(a, b"Contents",
+                                         ctypes.cast(text, ctypes.POINTER(raw.FPDF_WCHAR)))
+        return a
+
+    toilet, door = between(w, "window", "TOILET 2"), between(w, "door", "KITCHEN")
+    x, y = w["m"].to_drawing(tuple(middle(toilet)))
+    r = 0.5 * per
+    for up in (1, -1):
+        a = note(raw.FPDF_ANNOT_INK, (x - r - 2, y - r - 2, x + r + 2, y + r + 2))
+        path = raw.FPDFPageObj_CreateNewPath(x - r, y - up * r)
+        raw.FPDFPath_LineTo(path, x + r, y + up * r)
+        raw.FPDFPageObj_SetStrokeColor(path, 220, 20, 20, 255)
+        raw.FPDFPageObj_SetStrokeWidth(path, 1.6)
+        raw.FPDFPath_SetDrawMode(path, 0, True)
+        raw.FPDFAnnot_AppendObject(a, path)
+        raw.FPDFPage_CloseAnnot(a)
+    x, y = w["m"].to_drawing(tuple(middle(door)))
+    raw.FPDFPage_CloseAnnot(note(raw.FPDF_ANNOT_TEXT, (x - 9, y - 9, x + 9, y + 9),
+                                 "make this door 800 wide"))
+    out = io.BytesIO()
+    d.save(out)
+    return out.getvalue(), toilet, door
+
+
+@pytest.mark.parametrize("turn", [0, 90])
+def test_comments_of_a_pdf_are_read_exactly(world, turn):
+    data, toilet, door = commented(world, turn)
+    got = source.load(data)
+    assert got.only is not None and [t for _, t in got.texts] == ["make this door 800 wide"]
+    found, fixes = asked(world, got.bgr, only=got.only, texts=got.texts)
+    assert sorted(g.text for g in found.groups) == ["", "make this door 800 wide"]
+    ops = [f.ops for f in fixes]
+    assert [{"op": "delete", "id": toilet.id}] in ops
+    assert any(o and o[0]["op"] == "width" and o[0]["id"] == door.id for o in ops)
+
+
+def test_broken_files():
+    for data in (b"", b"nothing", b"%PDF-1.4 broken"):
+        with pytest.raises(Exception) as e:
+            source.load(data)
+        assert not isinstance(e.value, (IndexError, AttributeError, cv2.error))
+
+
+# ---- the page's side --------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def started(world):
+    r = client.post("/api/edit/start", files={"drawing": ("d.json", json.dumps({
+        "items": world["read"]["items"], "mm_per_unit": world["read"]["mm_per_unit"],
+        "page_size": None, "box": None}))})
+    assert r.status_code == 200, r.text
+    s = r.json()
+    return {"token": s["token"], "version": s["version"]}
+
+
+def post(url, form, files=None):
+    return client.post("/api/edit/marks" + url, data=form, files=files)
+
+
+def test_from_the_print_to_the_changed_plan_and_the_report(world, started):
+    im, toilet, _ = marked(world)
+    jpg = cv2.imencode(".jpg", tilted(im))[1].tobytes()
+    r = post("", started, {"file": ("print.jpg", jpg)})
+    assert r.status_code == 200, r.text
+    got = r.json()
+    assert got["placed"]["sure"] and len(got["groups"]) == 2 and not got["picture"]
+    r = post("/hold", started | {"groups": json.dumps(got["groups"])})
+    fixes = r.json()["fixes"]
+    assert [f["state"] for f in fixes] == ["ready", "ready"]
+    steps = [op for f in fixes for op in f["ops"]]
+    r = client.post("/api/edit/try", data=started | {"change": json.dumps(steps)})
+    assert r.status_code == 200, r.text
+    # A word put right by hand counts, not the first reading.
+    wide = next(g for g in got["groups"] if g["text"])
+    wide["text"] = "1200 wide"
+    again = post("/hold", started | {"groups": json.dumps([wide])}).json()["fixes"][0]
+    assert again["ops"][0]["width"] == pytest.approx(1.2)
+
+    rows = [{"state": s, "text": g["text"], "read": "1500 wide" if g["text"] else "",
+             "parts": [p["kind"] for p in g["parts"]], "changes": ["Delete it"] if s == "made"
+             else [], "at": f["at"], "crop": g["crop"]}
+            for g, f, s in zip(got["groups"], fixes, ("made", "open"))]
+    rows.append({"state": "skipped", "text": "=1+1", "parts": [], "at": None})
+    form = started | {"rows": json.dumps(rows), "name": "print.jpg"}
+    word = post("/report", form | {"kind": "docx"})
+    assert word.status_code == 200, word.text
+    pack = zipfile.ZipFile(io.BytesIO(word.content))
+    text = pack.read("word/document.xml").decode()
+    assert "Delete it" in text and "Still open" in text and "Left as it is" in text
+    assert "first read as" in text and pack.testzip() is None
+    pictures = [n for n in pack.namelist() if n.startswith("word/media/")]
+    assert len(pictures) == 2 and all(cv2.imdecode(np.frombuffer(pack.read(n), np.uint8), 1)
+                                      is not None for n in pictures)
+    pdf = post("/report", form | {"kind": "pdf"})
+    with pdfium.PdfDocument(pdf.content) as d:
+        said = " ".join(p.get_textpage().get_text_range() for p in d)
+    assert "Delete it" in said and "Still open" in said
+    from openpyxl import load_workbook
+    book = load_workbook(io.BytesIO(post("/report", form | {"kind": "xlsx"}).content))
+    cells = [c for s in book for row in s.iter_rows() for c in row if c.value is not None]
+    assert any(c.value == 3 for c in cells) and not any(c.data_type == "f" for c in cells)
+
+
+def test_a_picture_of_something_else_asks_for_corners(started):
+    noise = np.random.default_rng(0).integers(0, 255, (900, 1200, 3), np.uint8)
+    r = post("", started, {"file": ("a.png", cv2.imencode(".png", noise)[1].tobytes())})
+    got = r.json()
+    assert r.status_code == 200 and not (got["placed"] or {}).get("sure")
+    assert got["picture"].startswith("data:image/jpeg") and got["notes"]
+
+
+@pytest.mark.parametrize("url, form", [
+    ("/hold", {"groups": "[{}]"}), ("/hold", {"groups": "nonsense"}),
+    ("/hold", {"groups": '[{"parts": [{"kind": "cross", "box": [[1e99, 0], [1, 1], [2, 2]]}]}]'}),
+    ("/hold", {"groups": '[{"parts": [{"kind": "arrow", "box": [[0,0],[1,1],[2,2]]}]}]'}),
+    ("/hold", {"groups": '[{"parts": [{"kind": "bomb", "box": [[0,0],[1,1],[2,2]]}]}]'}),
+    ("/report", {"rows": "[]"}), ("/report", {"rows": '[{"state": "sure"}]'}),
+    ("/report", {"rows": '[{"state": "made", "at": ["a", 1]}]'}),
+])
+def test_what_makes_no_sense_is_refused(started, url, form):
+    assert post(url, started | form).status_code == 422
+
+
+def test_an_older_state_of_the_plan_is_refused(started):
+    old = started | {"version": started["version"] + 5}
+    assert post("/hold", old | {"groups": "[]"}).status_code == 409
+
+
+def test_only_real_pictures_go_into_the_report():
+    good = cv2.imencode(".jpg", np.zeros((9, 9, 3), np.uint8))[1].tobytes()
+    head = "data:image/jpeg;base64,"
+    assert report.picture(head + base64.b64encode(good).decode())
+    for bad in ("", "http://x/y.jpg", head + "!!!", head + base64.b64encode(b"<svg/>").decode()):
+        assert report.picture(bad) == b""

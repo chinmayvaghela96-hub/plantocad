@@ -1,0 +1,610 @@
+"""From a marked picture to corrections: strokes and words that belong together, on the plan."""
+
+import base64
+import re
+import unicodedata
+from dataclasses import dataclass, field
+
+import cv2
+import numpy as np
+
+from ..edit.say import apart
+from ..model import Item
+from ..paper import words
+from . import ink, place
+from .ink import Mark
+
+LONGEST = 3400  # pixels; larger pictures are made smaller
+SURE = 0.75  # reading below this has to be confirmed
+_OUT = re.compile(r"delet|remov|omit|cancel|not req|no need|demol", re.I)
+_SINGLE = set("xXoO0+-/\\|lI1CcQ()<>vV~_.,'\"")
+
+
+@dataclass
+class Note:
+    """Words written close together."""
+
+    lines: list
+    box: tuple
+    high: float  # of one line
+    sure: float
+
+    @property
+    def text(self) -> str:
+        return " ".join(w.text for w in self.lines)
+
+
+@dataclass
+class Group:
+    """One correction: what was drawn and what was written with it. Places in metres."""
+
+    parts: list[dict] = field(default_factory=list)
+    text: str = ""
+    read: float = 1.0
+    box: list = field(default_factory=list)
+    crop: str = ""
+    high: float = 0.0  # of the writing
+
+    def to_dict(self) -> dict:
+        return dict(self.__dict__)
+
+
+@dataclass
+class Found:
+    groups: list[Group]
+    placed: place.Placed | None
+    notes: list[str]
+    overlay: str = ""
+    lies: list = field(default_factory=list)  # the box of the overlay on the plan
+
+
+def _far(box, p) -> float:
+    dx = max(box[0] - p[0], 0, p[0] - box[2])
+    dy = max(box[1] - p[1], 0, p[1] - box[3])
+    return float(np.hypot(dx, dy))
+
+
+def _between(a, b) -> float:
+    dx = max(a[0] - b[2], b[0] - a[2], 0)
+    dy = max(a[1] - b[3], b[1] - a[3], 0)
+    return float(np.hypot(dx, dy))
+
+
+def _around(boxes) -> tuple:
+    b = np.array(boxes, float)
+    return (*b[:, :2].min(0).tolist(), *b[:, 2:].max(0).tolist())
+
+
+def _word_box(w) -> tuple:
+    a, b = (w.wide, w.high) if not w.upright else (w.high, w.wide)
+    return w.middle[0] - a / 2, w.middle[1] - b / 2, w.middle[0] + a / 2, w.middle[1] + b / 2
+
+
+def _writing(soft: np.ndarray, shapes: list[Mark]) -> tuple[list[Note], list[Mark]]:
+    """The words of the pen, and the shapes that are none."""
+    def picture(without):
+        clean = soft.copy()
+        for s in without:
+            x0, y0, x1, y1 = s.box
+            wide = cv2.dilate(np.pad(s.ink.astype(np.uint8), 3), np.ones((5, 5), np.uint8))
+            a, b = max(0, 3 - y0), max(0, 3 - x0)
+            part = clean[max(0, y0 - 3):y1 + 3, max(0, x0 - 3):x1 + 3]
+            part[wide[a:a + part.shape[0], b:b + part.shape[1]] > 0] = 0
+        return 255 - clean
+
+    def read(gray):
+        ys, xs = np.nonzero(gray < 128)
+        if not len(xs):
+            return []
+        x0, y0 = max(0, xs.min() - 30), max(0, ys.min() - 30)
+        part = gray[y0:ys.max() + 30, x0:xs.max() + 30]
+        found = words.read(np.ascontiguousarray(part))
+        for w in found:
+            w.middle = (w.middle[0] + x0, w.middle[1] + y0)
+        return found
+
+    big = [s for s in shapes if s.kind != "other" and s.size > 0.02 * max(soft.shape)]
+    whole = picture([])
+    first = [w for w in read(whole) if _meaning(w)]
+    # Joined letters look like a stroke. Each one is read alone as well.
+    doubt = [s for s in big if s.kind != "loop" and s.box[3] - s.box[1] < 0.06 * max(soft.shape)]
+    alone = {id(s) for s, (text, sure) in zip(doubt, words.recognise(
+        [_cut(whole, s.box) for s in doubt])) if sure > (0.75 if s.kind != "line" else 0.95)
+        and sum(c.isalnum() for c in text) > 2}
+    high = float(np.median([w.high for w in first])) if first else 0.0
+    drawn, letters = [], []
+    for s in shapes:
+        w = min(first, key=lambda w: _far(_word_box(w), s.middle), default=None)
+        real = w is not None and sum(c.isalnum() for c in w.text) > 2 and w.sure > 0.7
+        inside = w is not None and _inside(s.box, _word_box(w)) > (0.45 if real else 0.7)
+        tall = s.box[3] - s.box[1]
+        if id(s) in alone or inside and tall < 1.5 * w.high and (
+                s.kind != "cross" or len(w.text) > 2):
+            letters.append(s)
+        elif s in big or s.kind != "other" and (not high or s.size > 1.6 * high):
+            drawn.append(s)
+        else:
+            letters.append(s)
+    second = read(picture(drawn)) if drawn else first
+    good = [w for w in second if _meaning(w)]
+    _forgotten(picture(drawn), letters, good)
+    _numbers(picture(drawn), good)
+    lost = [s for s in letters if not any(_inside(s.box, _word_box(w)) > 0.5 for w in good)]
+    drawn += [s for s in lost if s.kind in ("cross", "arrow", "loop")
+              and s.size > 0.012 * max(soft.shape)]
+    return _notes(good), drawn
+
+
+def _forgotten(gray: np.ndarray, letters: list[Mark], good: list) -> None:
+    """Letters that no word was found for are read once more, where they stand."""
+    lost = [s.box for s in letters if not any(_inside(s.box, _word_box(w)) > 0.5 for w in good)]
+    lost = sorted(b for b in lost if b[3] - b[1] > 6)
+    rows: list[list] = []
+    for b in lost:
+        for r in rows:
+            a = _around(r)
+            high = max(a[3] - a[1], b[3] - b[1])
+            if b[0] - a[2] < 0.7 * high and abs(a[1] + a[3] - b[1] - b[3]) < high:
+                r.append(b)
+                break
+        else:
+            rows.append([b])
+    tries = []
+    for r in rows:
+        a = _around(r)
+        high, own = a[3] - a[1], []
+        for w in good:
+            b = _word_box(w)
+            if not w.upright and abs(a[1] + a[3] - b[1] - b[3]) < 0.8 * max(high, w.high) and \
+                    max(a[0] - b[2], b[0] - a[2]) < 0.3 * max(high, w.high):
+                own.append(w)
+        tries.append((_around([a, *(_word_box(w) for w in own)]), own))
+    read = words.recognise([_cut(gray, box) for box, _ in tries])
+    for (box, own), (text, sure) in zip(tries, read):
+        text = words.tidy_text(text)
+        signs = sum(c.isalnum() for c in text)
+        if sure < 0.75 or signs < 2 and text != "?" or not text.isascii() or \
+                signs < max((sum(c.isalnum() for c in w.text) for w in own), default=0):
+            continue
+        for w in own:
+            if w in good:
+                good.remove(w)
+        centre = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+        good.append(words.Word(text, min(sure, 0.99), centre, box[2] - box[0], box[3] - box[1]))
+
+
+def _cut(gray: np.ndarray, box, pad: float = 0.18) -> np.ndarray:
+    more = max(2.0, pad * (box[3] - box[1]))
+    x0, y0 = (max(0, int(v - more)) for v in box[:2])
+    return np.ascontiguousarray(gray[y0:int(box[3] + more) + 1, x0:int(box[2] + more) + 1])
+
+
+def _numbers(gray: np.ndarray, found: list) -> None:
+    """A number is read in several ways. Where these do not agree it has to be confirmed."""
+    some = [w for w in found if any(c.isdigit() for c in w.text) and not w.upright]
+    cut = []
+    for w in some:
+        part = _cut(gray, _word_box(w), 0.1)
+        hard = np.where(part < 150, 0, 255).astype(np.uint8)
+        wide = cv2.resize(part, None, fx=1.25, fy=0.9, interpolation=cv2.INTER_AREA)
+        thick = cv2.erode(_cut(gray, _word_box(w), 0.3), np.ones((3, 3), np.uint8))
+        cut += [hard, wide, thick]
+    again = words.recognise(cut)
+    for n, w in enumerate(some):
+        said = [w.text, *(t for t, _ in again[3 * n:3 * n + 3])]
+        digits = ["".join(c for c in tidy(t) if c.isdigit() or c in ".'\"")
+                  for t in said]
+        best = max(digits, key=lambda d: (digits.count(d), d == digits[0]))
+        if digits.count(best) < 4:
+            w.sure = min(w.sure, 0.72 if digits.count(best) == 3 else 0.5)
+        if digits[0] != best and digits.count(best) > 1:
+            w.text = words.tidy_text(said[digits.index(best)])
+
+
+def _meaning(w) -> bool:
+    text = w.text.strip()
+    return text == "?" or bool(text) and not (len(text) == 1 and (
+        text in _SINGLE or not text.isascii())) and any(c.isalnum() for c in text)
+
+
+def _inside(a, b) -> float:
+    """The share of box a that lies in box b."""
+    w = min(a[2], b[2]) - max(a[0], b[0])
+    h = min(a[3], b[3]) - max(a[1], b[1])
+    return max(0, w) * max(0, h) / max((a[2] - a[0]) * (a[3] - a[1]), 1)
+
+
+def _notes(found: list) -> list[Note]:
+    left = sorted(found, key=lambda w: (w.middle[1], w.middle[0]))
+    out = []
+    while left:
+        group = [left.pop(0)]
+        more = True
+        while more:
+            more = False
+            for w in left:
+                b = _word_box(w)
+                for g in group:
+                    c, high = _word_box(g), max(g.high, w.high)
+                    if min(g.high, w.high) < 0.45 * high or g.upright != w.upright:
+                        continue
+                    level = abs(b[1] + b[3] - c[1] - c[3]) / 2 < 0.6 * high
+                    beside = level and max(b[0] - c[2], c[0] - b[2]) < 0.8 * high
+                    under = min(b[2], c[2]) - max(b[0], c[0]) > 0.3 * min(
+                        b[2] - b[0], c[2] - c[0]) and max(b[1] - c[3], c[1] - b[3]) < 0.4 * high
+                    if beside or under:
+                        group.append(w)
+                        left.remove(w)
+                        more = True
+                        break
+                if more:
+                    break
+        high = float(np.median([w.high for w in group]))
+        rows: list[list] = []
+        for w in sorted(group, key=lambda w: w.middle[1]):
+            if rows and abs(rows[-1][0].middle[1] - w.middle[1]) < 0.6 * high:
+                rows[-1].append(w)
+            else:
+                rows.append([w])
+        lines = [w for r in rows for w in sorted(r, key=lambda w: w.middle[0])]
+        out.append(Note(lines, _around([_word_box(w) for w in lines]), high,
+                        min(w.sure for w in lines)))
+    return out
+
+
+def _together(notes: list[Note], shapes: list[Mark], unit: float, strike
+              ) -> list[tuple[list[Mark], Note | None]]:
+    """Which strokes and words make one correction."""
+    free_notes, out = list(notes), []
+    left = []
+    for s in shapes:
+        inside = [n for n in notes if s.kind == "loop" and _inside(n.box, s.box) > 0.8
+                  and s.size < 2.2 * np.hypot(n.box[2] - n.box[0], n.box[3] - n.box[1])]
+        if not inside:  # a ring round one's own words says nothing more
+            left.append(s)
+    for s in left:
+        if s.kind == "line" and strike(s):
+            s.kind = "strike"
+    groups: list[list] = []
+    pointers = [s for s in left if s.kind in ("arrow", "line")]
+    things = [s for s in left if s not in pointers]
+    taken: set[int] = set()
+
+    def note_at(p, reach):
+        near = [(d, n) for n in free_notes if (d := _far(n.box, p)) < reach * max(n.high, unit)]
+        return min(near, key=lambda q: q[0])[1] if near else None
+
+    for s in sorted(pointers, key=lambda s: s.kind != "arrow"):
+        a, b = s.ends
+        long = float(np.hypot(a[0] - b[0], a[1] - b[1]))
+        at_a, at_b = note_at(a, 1.8), note_at(b, 1.8)
+        note = at_a or at_b
+        if at_a is not None and at_b is not None:
+            note = at_a if _far(at_a.box, a) <= _far(at_b.box, b) else at_b
+        if note is not None:
+            if note is at_b and (at_a is None or note is not at_a):
+                s.ends = [b, a]  # from the words to what they are about
+            thing = min((t for t in things if id(t) not in taken and _far(t.box, s.ends[1])
+                         < 1.5 * unit), key=lambda t: _far(t.box, s.ends[1]), default=None)
+            groups.append([[s] + ([thing] if thing else []), note])
+            taken.update({id(s)} | ({id(thing)} if thing else set()))
+            free_notes.remove(note)
+            continue
+        m = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+        beside = [n for n in free_notes if min(
+            _far(n.box, (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))
+            for t in (0.3, 0.4, 0.5, 0.6, 0.7)) < 1.3 * max(n.high, unit)]
+        if s.kind == "arrow" and beside:
+            note = min(beside, key=lambda n: _far(n.box, m))
+            groups.append([[s], note])
+            taken.add(id(s))
+            free_notes.remove(note)
+        elif long < 1.2 * unit:
+            taken.add(id(s))  # a slip of the pen
+    pairs = sorted(((_between(s.box, n.box) / max(n.high, unit), i, j)
+                    for i, s in enumerate(things) if id(s) not in taken
+                    for j, n in enumerate(free_notes)), key=lambda q: q[0])
+    used_s, used_n = set(), set()
+    for d, i, j in pairs:
+        # A cross says enough by itself. Only words right beside it are about it.
+        if things[i].kind == "cross" and d > 1.0 and not _OUT.search(free_notes[j].text):
+            continue
+        if d < 3 and i not in used_s and j not in used_n:
+            used_s.add(i)
+            used_n.add(j)
+            groups.append([[things[i]], free_notes[j]])
+            taken.add(id(things[i]))
+    free_notes = [n for j, n in enumerate(free_notes) if j not in used_n]
+    groups += [[[s], None] for s in left if id(s) not in taken]
+    groups += [[[], n] for n in free_notes]
+    for parts, note in groups:
+        out.append((parts, note))
+    return out
+
+
+def _struck(mask: np.ndarray, items: list[Item], placed: place.Placed) -> list[Mark]:
+    """Printed words with a pen line through them. The letters under it hide most of the line, so
+    it is looked for word by word."""
+    out = []
+    h, w = mask.shape
+    m = np.linalg.inv(placed.matrix)
+    for i in items:
+        if i.kind != "text" or not i.text.strip() or not i.w or not i.h:
+            continue
+        a = np.radians(i.rot)
+        d, n = np.array([np.cos(a), np.sin(a)]), np.array([-np.sin(a), np.cos(a)])
+        o = np.array(i.pts[0])
+        ring = place._bend(np.array([o, o + d * i.w, o + d * i.w + n * i.h, o + n * i.h]), m)
+        long = float(np.hypot(*(ring[1] - ring[0])))
+        high = float(np.hypot(*(ring[3] - ring[0])))
+        if not 6 < high < 0.1 * max(h, w) or long < 1.2 * high:
+            continue
+        x0, y0 = np.floor(ring.min(0) - 2.7 * high).astype(int).clip(0)
+        x1, y1 = np.ceil(ring.max(0) + 2.7 * high).astype(int)
+        part = mask[y0:y1, x0:x1]
+        ys, xs = np.nonzero(part)
+        if len(xs) < 8:
+            continue
+        way, side = (ring[1] - ring[0]) / long, (ring[3] - ring[0]) / high
+        p = np.column_stack([xs + x0, ys + y0]) - ring[0]
+        u, v = p @ way, p @ side
+        inside = (v > 0.12 * high) & (v < 0.88 * high) & (u > -0.05 * long) & (u < 1.05 * long)
+        if inside.sum() < 8:
+            continue
+        # One line through it: little spread across, and seen all along the word.
+        fit = np.polyfit(u[inside], v[inside], 1)
+        off = np.abs(v - np.polyval(fit, u))
+        thick = max(3.0, 0.16 * high)
+        on = off < thick
+        seen = len(np.unique((u[inside & on] / long * 11.99).astype(int).clip(0, 11)))
+        # A line that runs on is a line of its own, such as a new wall across the words.
+        if any((off[(u > a * high) & (u < b * high)] < thick).sum() > 1.2 * high
+               for a, b in ((-2.6, -0.9), (long / high + 0.9, long / high + 2.6))):
+            continue
+        if abs(fit[0]) > 0.35 or (on & inside).sum() < 0.72 * inside.sum() or \
+                seen < (6 if high > 20 else 9) or on.sum() < 1.8 * long or \
+                np.ptp(u[inside & on]) < 0.6 * long:
+            continue
+        on = (off < max(4.0, 0.3 * high)) & (u > -0.6 * high) & (u < long + 0.6 * high)
+        xs, ys = xs[on], ys[on]
+        x0, y0 = x0 + xs.min(), y0 + ys.min()
+        xs, ys = xs - xs.min(), ys - ys.min()
+        ink_ = np.zeros((ys.max() + 1, xs.max() + 1), bool)
+        ink_[ys, xs] = True
+        ends = [ring[0] + way * t + side * np.polyval(fit, t) for t in (0.0, long)]
+        box = (int(x0), int(y0), int(x0 + ink_.shape[1]), int(y0 + ink_.shape[0]))
+        out.append(Mark("strike", box, ink_, 0.95, [tuple(map(float, e)) for e in ends]))
+    return out
+
+
+def _data(bgr: np.ndarray, kind=".jpg") -> str:
+    ok, code = cv2.imencode(kind, bgr, [cv2.IMWRITE_JPEG_QUALITY, 80] if kind == ".jpg" else [])
+    mime = "jpeg" if kind == ".jpg" else "png"
+    return f"data:image/{mime};base64,{base64.b64encode(code).decode()}" if ok else ""
+
+
+def tidy(text: str) -> str:
+    """Letters among digits are digits that the hand made round or slanted."""
+    def number(found):
+        word = found.group()
+        digits = sum(c.isdigit() for c in word)
+        if digits and digits >= len(word) / 2 or re.fullmatch(r"[1-9sS][oO0]{2,3}", word):
+            return word.translate(str.maketrans("oOsSqlIB", "00559118"))
+        return word
+
+    # The reader knows letters of other languages. In a note on a plan they are look-alikes.
+    text = unicodedata.normalize("NFKD", words.tidy_text(text).replace("ß", "f"))
+    text = "".join(c for c in text if not unicodedata.combining(c))
+    text = re.sub(r"(?<![A-Za-z])[\doOsSqlIB]{2,6}(?![A-Za-z])", number, text)
+    text = re.sub(r"(?<!\S)[/|\\](?=\d{2,4}\b)", "1", text)
+    text = re.sub(r"(?<!\S)(?=\S*[A-Za-z]\S*[A-Za-z])(?=\S*\d)[A-Za-z\d]{4,}(?!\S)", _letters, text)
+    text = re.sub(r"[A-Za-z]{4,}", lambda f: _known(f.group()), text)
+    text = _order(text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+_USED = set("""delete remove omit cancel demolish door window wall move shift slide wider narrower
+    deeper bigger smaller larger increase reduce decrease extend make change convert left right down
+    thick wide deep width depth length required needed needs provide relocate here opening
+    swing flip other side kitchen toilet bath bathroom bedroom living dining store study
+    office passage lobby pooja puja balcony utility wash guest master dressing drawing hall
+    terrace verandah parking stair lift shaft duct room please check okay instead between from
+    open close closed keep only new with and the this that for not sill lintel height level
+    floor above below same size reverse""".split())
+
+
+def _letters(found) -> str:
+    """Digits among letters are letters, if that makes a usual word."""
+    word = found.group()
+    new = _known(word.translate(str.maketrans("019568", "oigsbB")))
+    return new if new.lower() in _USED else word
+
+
+def usual(text: str) -> bool:
+    """Whether every word is one that is usual on plans."""
+    return all(w.lower() in _USED for w in re.findall(r"[A-Za-z]+", text))
+
+
+def _order(text: str) -> str:
+    """``word size word`` is nearly always an order such as move 300 left: when one of the words
+    says so, the other is the nearest one that fits."""
+    found = re.fullmatch(r"([A-Za-z]{2,7})((?: [A-Za-z]+)? \d[\d.'\" mcft]*?) ?([A-Za-z]{2,6})\W*",
+                         text)
+    if not found:
+        return text
+    first, size, last = found.groups()
+    verbs, ways = ("move", "shift", "slide"), ("left", "right", "up", "down")
+
+    def nearest(word, among):
+        far = sorted((apart(word.lower(), w, 3), w) for w in among)
+        return far[0][1] if far[0][0] <= max(1, len(far[0][1]) // 2) and far[0][0] < far[1][0] \
+            else word
+
+    if last.lower() in ways and first.lower() not in _USED:
+        first = nearest(first, verbs)
+    elif first.lower() in verbs and last.lower() not in ways:
+        last = nearest(last, ways)
+    return f"{first}{size} {last}"
+
+
+_DO = {"delete", "remove", "move", "shift", "wider", "deeper", "left", "right", "down", "thick",
+       "wide", "make", "change", "window", "door", "wall"}
+_ALIKE = (("n", "ri"), ("n", "r"), ("m", "rn"), ("rn", "m"), ("cl", "d"), ("u", "v"), ("v", "u"),
+          ("ri", "n"), ("o", "a"), ("a", "o"), ("e", "c"), ("c", "e"), ("l", "t"), ("t", "l"))
+
+
+def _known(word: str) -> str:
+    """A word that is one or two letters off a usual one is that one, if no other is as near."""
+    low = word.lower()
+    if low in _USED or low.rstrip("s") in _USED:
+        return word
+    for a, b in _ALIKE:  # strokes that run into each other
+        for n in range(len(low)):
+            if low.startswith(a, n) and low[:n] + b + low[n + len(a):] in _USED:
+                return _cased(word, low[:n] + b + low[n + len(a):])
+    most = 1 if len(low) < 6 else 2
+    near = sorted((apart(low, w, most), w) for w in _USED
+                  if abs(len(w) - len(low)) <= most and len(w) > 3)
+    if not near or near[0][0] > most:
+        return word
+    best = [w for far, w in near if far == near[0][0]]
+    if len(best) > 1:  # a word that says what to do is far more common in a correction
+        best = [w for w in best if w in _DO]
+    return _cased(word, best[0]) if len(best) == 1 else word
+
+
+def _cased(word: str, new: str) -> str:
+    return new.title() if word[0].isupper() and word[1:].islower() else new
+
+
+def read(bgr: np.ndarray, items: list[Item], to_plan, placed: place.Placed | None = None,
+         only: np.ndarray | None = None, texts: list[tuple[tuple, str]] = ()) -> Found:
+    """``to_plan`` turns places of the drawing into metres of the plan. ``only``: the pixels of the
+    pen where they are known, as in a PDF with comments. ``texts``: notes that were typed there,
+    (box, words), and need no reading."""
+    k = min(1.0, LONGEST / max(bgr.shape[:2]))
+    if k < 1:
+        bgr = cv2.resize(bgr, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
+        if only is not None:
+            only = cv2.resize(only, bgr.shape[1::-1], interpolation=cv2.INTER_NEAREST)
+        texts = [(tuple(v * k for v in box), t) for box, t in texts]
+        if placed is not None:
+            placed = place.Placed(placed.matrix @ np.diag([1 / k, 1 / k, 1]), placed.found,
+                                  placed.sure, placed.size / k, placed.other)
+    if placed is None:
+        placed = place.place(cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY), items)
+    if placed is None:
+        return Found([], None, ["The plan was not found on this picture."])
+    # Turned so that the plan stands upright: the hand wrote along the plan or along the sheet.
+    spin = _upright(placed, bgr.shape)
+    if spin:
+        bgr = np.ascontiguousarray(np.rot90(bgr, spin))
+        only = np.ascontiguousarray(np.rot90(only, spin)) if only is not None else None
+        h, w = bgr.shape[:2]
+        for wide in ((h, w, h) if spin % 2 else (w, h))[:spin]:
+            # A quarter turn against the clock: (x, y) to (y, wide - x).
+            texts = [((b[1], wide - b[2], b[3], wide - b[0]), t) for b, t in texts]
+        back = {1: [[0, -1, h - 1], [1, 0, 0], [0, 0, 1]], 2: [[-1, 0, w - 1], [0, -1, h - 1],
+                [0, 0, 1]], 3: [[0, 1, 0], [-1, 0, w - 1], [0, 0, 1]]}[spin]
+        placed = place.Placed(placed.matrix @ np.array(back, float), placed.found, placed.sure,
+                              placed.size, placed.other)
+    printed = place.printed(bgr.shape[:2], items, placed, 3)
+    if only is None:
+        mask, soft, notes = ink.pen(bgr, printed, place.tinted(bgr.shape[:2], items, placed, 9))
+    else:
+        mask, soft, notes = only, only * 255, []
+    if not placed.sure:
+        notes.insert(0, "The picture may lie in the wrong place on the plan. Compare the marks "
+                        "with it before you take one over.")
+    notes = list(dict.fromkeys(notes))
+    gap = max(3, round(0.0022 * max(mask.shape))) | 1
+    struck = _struck(mask, items, placed)
+    rest = mask.copy()
+    for s in struck:
+        x0, y0, x1, y1 = s.box
+        rest[y0:y1, x0:x1][s.ink] = 0
+        soft[y0:y1, x0:x1][s.ink] = 0
+    reach = max(9, round(0.007 * max(mask.shape))) | 1
+    shapes = [ink.shape_of(*p) for p in ink.pieces(rest, gap, (printed == 1).astype(np.uint8),
+                                                   reach)]
+    written, drawn = _writing(soft, shapes)
+    for box, said in texts:
+        high = max(8.0, min(box[3] - box[1], 0.02 * max(mask.shape)))
+        word = words.Word(said, 1.0, ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2),
+                          box[2] - box[0], box[3] - box[1])
+        written.append(Note([word], tuple(map(float, box)), high, 1.0))
+    drawn += struck
+    unit = float(np.median([n.high for n in written])) if written else 0.012 * max(mask.shape)
+
+    def strike(s):
+        a, b = np.array(s.ends)
+        p = a + (b - a) * np.linspace(0, 1, 40)[:, None]
+        p = np.round(p).astype(int)
+        inside = (p >= 0).all(1) & (p < printed.shape[::-1]).all(1)
+        return (printed[p[inside, 1], p[inside, 0]] == 2).mean() > 0.45 if inside.any() else False
+
+    def at(p):
+        q = place.to_drawing(p, placed)
+        return [[round(v, 4) for v in to_plan(tuple(x))] for x in q.tolist()]
+
+    def box_at(b):
+        return at([(b[0], b[1]), (b[2], b[1]), (b[2], b[3]), (b[0], b[3])])
+
+    groups = []
+    for parts, note in _together(written, drawn, unit, strike):
+        g = Group()
+        for s in parts:
+            one = {"kind": s.kind, "sure": round(s.sure, 2), "box": box_at(s.box)}
+            if s.ends:
+                one["ends"] = at(s.ends)
+            if s.ring is not None:
+                one["ring"] = at(s.ring[:: max(1, len(s.ring) // 24)])
+            g.parts.append(one)
+        boxes = [s.box for s in parts]
+        if note is not None:
+            g.text, g.read = tidy(note.text), round(note.sure, 2)
+            g.high = round(note.high * placed.size, 4)
+            g.box = box_at(note.box)
+            boxes.append(note.box)
+        x0, y0, x1, y1 = _around(boxes)
+        pad = 0.6 * unit + 6
+        part = bgr[max(0, int(y0 - pad)):int(y1 + pad), max(0, int(x0 - pad)):int(x1 + pad)]
+        small = min(1.0, 420 / max(part.shape[:2]))
+        g.crop = _data(cv2.resize(part, None, fx=small, fy=small, interpolation=cv2.INTER_AREA)
+                       if small < 1 else part)
+        groups.append((y0, x0, g))
+    groups.sort(key=lambda q: (round(q[0] / (6 * unit)), q[1]))
+    found = Found([g for _, _, g in groups], placed, notes)
+    found.overlay, found.lies = _overlay(bgr, mask, placed, to_plan)
+    return found
+
+
+def _upright(placed: place.Placed, shape) -> int:
+    """Quarter turns against the clock that bring the plan upright."""
+    c = np.array([[shape[1] / 2, shape[0] / 2]])
+    way = place.to_drawing(c + [10, 0], placed) - place.to_drawing(c, placed)
+    angle = np.degrees(np.arctan2(way[0, 1], way[0, 0]))  # of the picture's x, y up
+    # The picture's right points to ``angle`` on the plan; the plan must turn back by it.
+    return int(round(angle / 90)) % 4
+
+
+def _overlay(bgr, mask, placed: place.Placed, to_plan) -> tuple[str, list]:
+    """The pen alone, laid flat on the plan: a picture and its box in metres."""
+    ys, xs = np.nonzero(mask)
+    if not len(xs):
+        return "", []
+    o, a, b = (np.array(to_plan(p)) for p in ((0.0, 0.0), (1.0, 0.0), (0.0, 1.0)))
+    move = np.array([[*(a - o)[:1], (b - o)[0], o[0]], [(a - o)[1], (b - o)[1], o[1]], [0, 0, 1]])
+    m = move @ placed.matrix
+    ring = np.array([[x, y] for x in (xs.min(), xs.max()) for y in (ys.min(), ys.max())], float)
+    ends = place._bend(ring, m)
+    low, high = ends.min(0) - 0.05, ends.max(0) + 0.05
+    k = 1800 / max(high - low)
+    wide, tall = (max(1, round(v)) for v in (high - low) * k)
+    flat = np.array([[k, 0, -low[0] * k], [0, -k, high[1] * k], [0, 0, 1]]) @ m
+    alpha = cv2.warpPerspective(mask * 255, flat, (wide, tall), flags=cv2.INTER_LINEAR)
+    tone = np.median(bgr[ys, xs], 0).astype(np.uint8)
+    out = cv2.warpPerspective(bgr, flat, (wide, tall), flags=cv2.INTER_LINEAR,
+                              borderValue=tuple(map(int, tone)))
+    return _data(cv2.merge([*cv2.split(out), alpha]), ".png"), [
+        round(float(v), 4) for v in (*low, *high)]

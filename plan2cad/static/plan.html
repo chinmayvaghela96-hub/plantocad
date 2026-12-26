@@ -71,6 +71,11 @@
         <div id="optionswish"></div>
         <div class="row"><button id="optionsgo" class="primary" disabled>Find layouts</button><button id="optionsmore" class="quiet">Try others</button></div>
         <p class="note" id="optionsnote" role="status"></p><div id="optionslist"></div></details>
+      <details id="marks"><summary>Take over a marked print <span id="markscount"></span></summary>
+        <p class="note">A photo, a scan or a PDF with comments of this plan with corrections on it. Each mark is read and turned into a change that you look at first. The file stays on this computer.</p>
+        <div class="row"><label class="button">Open the marked print<input id="marksfile" type="file" accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.webp"></label><button id="marksdrop" class="quiet" hidden>Remove it</button></div>
+        <p class="note" id="marksnote" role="status"></p><div id="marksplace" hidden></div><div id="markstop"></div><ol id="markslist"></ol>
+        <div id="marksout" hidden><div class="row"><button data-kind="docx" class="primary">Correction report (Word)</button><button data-kind="pdf">On the plan (PDF)</button><button data-kind="xlsx">Excel</button></div></div></details>
       <details id="letter"><summary>Answer an objection letter <span id="lettercount"></span></summary>
         <p class="note">Open the letter of the office: PDF, photo, Word or text. Every objection is measured on this plan. You decide each answer. The letter stays on this computer.</p>
         <div class="row"><label class="button">Open the letter<input id="letterfile" type="file" accept=".pdf,.docx,.txt,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.webp"></label><button id="letterdrop" class="quiet" hidden>Remove it</button></div>
@@ -166,6 +171,7 @@
 <script src="/static/handoff.js"></script>
 <script src="/static/app.js"></script>
 <script src="/static/letter.js"></script>
+<script src="/static/marks.js"></script>
 <script src="/static/options.js"></script>
 <script src="/static/edit.js"></script>
 </body>

@@ -281,8 +281,8 @@ def draw(plot: Polygon, wish: Wish, notes: list[str] | None = None) -> Drawing:
         if "form" in r and form.key not in {f.key for f in forms}:
             forms.append(form)
         if len(forms) > 1:
-            out.more["options"] = shapes.cards(first, forms, r["form"].key if "form" in r else "full",
-                                               _parking)
+            chosen = r["form"].key if "form" in r else "full"
+            out.more["options"] = shapes.cards(first, forms, chosen, _parking)
             out.table("Compare buildings", ["", "Floors", "Built area", "FSI", "On the ground",
                                             "Open ground", "Near daylight"],
                       [[f.name, f.floors, round(f.built, 1), round(f.built / r["area"], 2),

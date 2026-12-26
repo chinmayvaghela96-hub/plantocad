@@ -97,7 +97,7 @@ const Edit = (() => {
     if (chosen && !get(chosen)) chosen = null;
     room = null; panel(); draw(); askMarks(700); autosave(); $("report").textContent = ""; $("check").hidden = true;
     clearTimeout(lookTimer); lookTimer = setTimeout(look, 250);
-    letter.changed(); options.changed();
+    letter.changed(); options.changed(); prints.changed();
     if (checked) { checked.old = true; audited(); clearTimeout(checkTimer); if (checked.follow) checkTimer = setTimeout(audit, 400); }
   }
 
@@ -283,7 +283,7 @@ const Edit = (() => {
         if (!had) now.model = got.model;
         now.index = null; rooms = got.rooms; doubts = got.doubts;
       } finally { hint(""); }
-      checked = null; audited(); project_(); letter.enter(); options.enter();
+      checked = null; audited(); project_(); letter.enter(); options.enter(); prints.enter();
       stop(); on = true; tool = "select"; chosen = room = null; selected.clear(); focus = null;
       document.body.classList.add("editing"); $("tools").hidden = true; $("edittools").hidden = $("editor").hidden = false;
       pick("select"); panel(); $("side").scrollTop = 0; fit(); canvas.focus({ preventScroll: true });
@@ -457,6 +457,7 @@ const Edit = (() => {
     return false;
   }
   function click(p) {
+    if (prints.pick(under(p))) return;
     focus = null;
     if (tool === "wall") {
       const q = snapTo(p);
@@ -511,6 +512,7 @@ const Edit = (() => {
   function measured(c, at) { const p = screen(add(at, c.way, -c.back[0])), q = screen(add(at, c.way, c.ahead[0])); ctx.strokeStyle = "#1259c3"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(...p); ctx.lineTo(...q); ctx.stroke(); for (const s of [p, q]) { ctx.beginPath(); ctx.arc(...s, 3, 0, 7); ctx.fillStyle = "#1259c3"; ctx.fill(); } return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; }
   function paint() {
     if (!now) return;
+    prints.paint();
     const bad = new Set(doubts.flatMap((d) => d.ids || [])), b = boundsOf([[0, 0], [canvas.clientWidth, canvas.clientHeight]].map((p) => under(p)));
     for (const e of now.model.elements) {
       if (e.kind === "way" || (e.box ||= boundsOf(e.shape[0]))[0] > b[2] || e.box[2] < b[0] || e.box[1] > b[3] || e.box[3] < b[1]) continue;
@@ -523,7 +525,7 @@ const Edit = (() => {
     }
     ctx.lineWidth = 2;
     for (const d of doubts) { const [x, y] = screen(d.at); if (x < -20 || y < -20 || x > canvas.clientWidth + 20 || y > canvas.clientHeight + 20) continue; ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fillStyle = d.level === "info" ? "#1259c3" : "#d97706"; ctx.fill(); ctx.fillStyle = "#fff"; ctx.font = "700 12px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(d.level === "info" ? "i" : "?", x, y + 0.5); ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; }
-    if (trial) { const gone = new Set(trial.gone); for (const id of gone) if (get(id)) ring(get(id).shape, "#b3001e33", "#b3001e"); for (const e of trial.set) if (e.kind !== "way") ring(e.shape, "#1259c355", "#1259c3"); }
+    if (trial) { const gone = new Set(trial.gone); for (const id of gone) if (get(id)) ring(get(id).shape, "#b3001e33", "#b3001e"); for (const e of trial.set) if (e.kind !== "way") { const was = get(e.id); if (was?.kind === "wall") ring(was.shape, "#b3001e33", "#b3001e"); ring(e.shape, "#1259c355", "#1259c3"); } }
     marks.forEach((m, n) => label(String(n + 1), screen(m.at), m.on ? "#b34700" : "#1259c3"));
     const sel = chosen && get(chosen);
     if (sel) {
@@ -685,6 +687,12 @@ const Edit = (() => {
 
   const options = Options({ ask, about, figures, effect, act, make, feet, autosave, get: () => now, state: () => now?.at, chosen: () => chosen && get(chosen),
     zoom: ([x, y], reach) => { chosen = room = null; focus = [drawn([x, y])]; zoomTo([...drawn([x - reach, y - reach]), ...drawn([x + reach, y + reach])]); panel(); } });
+
+  const prints = Marks({ ask, effect, act, make, feet, autosave, draw, get: () => now, state: () => now?.at,
+    made: (no) => trail(now, now.at).map((s) => [/^Marks? ([\d, ]+): (.*)$/.exec(s.text), s.id]).filter(([m]) => m && m[1].split(", ").includes(String(no))).map(([m]) => m[2]),
+    zoom: ([x, y], still) => { focus = [drawn([x, y])]; if (!still) { chosen = room = null; zoomTo([...drawn([x - 3, y - 3]), ...drawn([x + 3, y + 3])]); panel(); } else draw(); },
+    ring: (p, text) => label(text, screen(p), "#a34700"),
+    drawPicture: (img, [x0, y0, x1, y1]) => { const [a, b] = screen([x0, y1]), [c, d] = screen([x1, y0]); ctx.globalAlpha = 0.85; ctx.drawImage(img, a, b, c - a, d - b); ctx.globalAlpha = 1; } });
 
   // ---- buttons and keys --------------------------------------------------
   const undo = () => now.at !== 0 && go(now.steps[now.at].from), redo = () => now.steps[now.at].next && go(now.steps[now.at].next);

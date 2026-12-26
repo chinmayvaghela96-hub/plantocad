@@ -301,7 +301,7 @@ async function open(next, page = 0) {  // 0: the first page with a floor plan
     if (plan) $("page").value = plan.page; else for (const s of $("side").querySelectorAll("section")) s.hidden = true;
     return;
   }
-  for (const s of $("side").querySelectorAll("section")) s.hidden = false;
+  for (const s of $("side").querySelectorAll("section:not(#editor)")) s.hidden = false;
 }
 for (const id of ["file", "file2"]) $(id).onchange = (e) => { open(e.target.files[0]); e.target.value = ""; };
 for (const b of document.querySelectorAll("[data-example]")) b.onclick = async () => {
