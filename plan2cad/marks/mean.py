@@ -31,7 +31,7 @@ _DELETE = re.compile(r"\b(delete|del|remove|omit|cancel|demolish|dismantle|erase
 _MOVE = re.compile(r"\b(move|shift|slide|push|pull)\w*\b", re.I)
 _WAY = re.compile(r"\b(left|right|up|down|top|bottom)\b", re.I)
 _THICK = re.compile(r"\b(thk|thick\w*|th|thc?k)\b", re.I)
-_MORE = re.compile(r"\b(wider|bigger|larger|increase\w*|extend\w*|more|\+)", re.I)
+_MORE = re.compile(r"\b(wider|deeper|longer|bigger|larger|increase\w*|extend\w*|more|\+)", re.I)
 _LESS = re.compile(r"\b(narrower|smaller|reduce\w*|decrease\w*|less|shorter)\b", re.I)
 _TO = re.compile(r"^(?:change|convert|make|rename|call|use|name)?\s*(?:it|this|room)?\s*"
                  r"(?:to|as|into|=|->)?\s*(?:an?|the)?\s*(.+)$", re.I)
@@ -164,6 +164,8 @@ class _Look:
                                           self.feet)
                     if one.steps and not one.ask and not one.refused:
                         fix.choices.append({"text": c["text"], "ops": one.steps, "at": c["at"]})
+                    elif one.refused:
+                        got.refused = one.refused  # why none of the answers can be done
                 if fix.choices:
                     return fix
             if last is None or got.refused and not got.refused.startswith("This was not"):

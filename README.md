@@ -5,6 +5,8 @@ The drawing work of an architect's or road designer's office, from first sketch 
 * **Floor plan** (`/plan`): a PDF, DWG, DXF, scan or phone photo becomes a clean, layered,
   true-size CAD drawing with sizes, tags, room areas and schedules, a set of sheets to print, a 3D
   model for SketchUp (DAE) and Revit (IFC), and an Excel sheet of quantities.
+  In the same page the plan can be **edited** by mouse, by typed sentences or from a **marked
+  print**, checked for mistakes, changed to answer an **objection letter**, or laid out anew.
 * **Lane marking** (`/marking`): a road drawing that shows only kerbs gets its lane lines, arrows,
   stop lines and box marking as DWG, DXF or PDF, with quantities.
 * **Junction** (`/roads`): pick a junction on the map, test it with traffic, let the tool search for
@@ -316,6 +318,42 @@ the floor before each fitting free. Heights and depths follow IS 2064:1993, room
 stairs CGDCR Table 13.2. Floor slope, depth of the sunken slab, loads and breakers are usual values, and
 the switch heights come from a copy of the CPWD specification, not the original. Each sheet says so.
 
+## Changing a plan
+
+*Edit* on `/plan` opens the editor (`edit/`). Every way of changing a plan ends in the same few checked
+steps, so what follows holds for all of them:
+
+* Each wall, door, window and text keeps its number. Walls that meet move together, doors stay in their
+  wall, sizes, areas and schedules follow. A change that would overlap something, or break a wall the user
+  locked, is refused with the reason, and nothing is changed.
+* A change is shown before it is made, with what it does to areas, light and air by rule, quantities and,
+  if the user typed rates, cost. No rates, no cost.
+* Undo, redo, named versions and a save by itself after every step. The uploaded file is never touched.
+* Places the software is not sure of are marked and can be confirmed or corrected.
+
+**By sentence.** "Make the kitchen 300 wider and move its door to the left wall." Rules only, no AI service.
+If more than one thing fits, it asks. On 280 sentences about real plans it did 230 and did none wrongly;
+the other 50 it asked about or refused. In a closing run on 120 sentences written by another AI model
+and never seen before, 116 were right, 3 were asked or missed and 1 was done wrongly without a word.
+
+**Marked prints** (`marks/`). A photo, a scan or a PDF with comments of the open plan. The picture is laid on
+the plan, the pen is told from the print, and circles, arrows, crosses, lines and words become changes that
+the user looks at first. When the plan came from a PDF, the photo is compared with that very page, so
+coloured prints work too. If the place is not certain, the user clicks a few corners. Unclear words and
+marks that fit two things are questions. The report (Word, PDF, Excel) shows each mark with its picture,
+what was read and what was done.
+
+**Objection letters** (`site/letter.py`). A letter, PDF or scan of the authority is split into its points; each
+gets a subject, the figures in it, the rule it cites and the place on the plan. The rules are those of
+`/rules`, with their version. A correction counts only if the changed plan passes the check again. The answer
+sheet and the list for handing in again say which points are done, which need a paper and which only a
+person can answer. The software does not promise an approval.
+
+**Other layouts** (`options/`). For a flat, the rooms are laid out anew within the same outer walls, with front
+door, shafts and locked rooms kept. For a plot, several building shapes; for land, several ways to divide it.
+The user orders what matters: usable area, light, air, privacy, way through, cost, reach by wheelchair. Every
+layout must pass the rules and have a way to each room, or it is not shown.
+
 ## Junctions
 
 `/roads` takes a junction from OpenStreetMap, lets the user correct its sizes and traffic, compares
@@ -352,6 +390,13 @@ up to three layouts in a traffic simulation and draws the chosen one in CAD, in 
   only compare options. An option is called better only if it wins in all three random
   runs. An option that jams completely is run once.
 * Beside flyovers and wide divided roads the map reading can miss one direction; the page says so.
+* **From a video to a new design.** After the count the user gives two known lengths, and the film is laid on
+  the map. Kinds of vehicles, turns, queues and people on foot come from the film; the simulation is then
+  fitted until its queues and standing times are those of the film. Numbers from the film and numbers from the
+  simulation are kept apart in every table. People far away are small: only about four in ten are found, so
+  their number is written "at least". They are found with D-FINE-S (Peng et al., Apache-2.0, trained on COCO).
+* A junction can be changed by sentences as well. Of 100 sentences never used before, 97% were
+  understood at the first run and none was done wrongly without a word.
 * The best-design search changes control, signal timing, lanes, free left turns and corner size, one
   step at a time, and keeps what cuts delay. It lists what is wrong today, what changes and which
   roads get slower. If two designs are close, the one that needs less land wins.
@@ -426,8 +471,16 @@ Results were judged by scale, by comparison with the source file and by eye, not
 | 5,774 room sizes written on those plans | 87% agree with the 3D within 20 mm (72% before pipe shafts, railings and closed rooms were mended on these same plans). Many of the others are not drawn at that size anywhere: on four hospital sheets that holds for most of them |
 | 16 more approval plans, picked at random by number, whose drawings were never looked at; 21 pages, 43 floors, 800 sizes | 86% agree within 20 mm (685), 75% with the version before (598). 31 of the 87 sizes gained come from a better check (rooms with a corner cut off, sizes written beside a narrow shaft), 56 from a better model. 15 pages got better, none worse. Measured twice: a rule for handrails came after the first time and cost 2 sizes; nothing was tuned to win them back |
 | 17 junctions | 16 laid out, 1 refused for too sharp an angle |
+| 28 more plans with 2,015 written sizes | 94.1% agree within 20 mm (1,897), 84.4% with the version before |
+| 300 real flats from Switzerland (Swiss Dwellings), once, 4 seconds each | 97.7% got at least one layout that passes every check, half of them five or more |
+| 15 flats on real plans | 10 got a layout, 5 were refused; 31 layouts in all, 8 to 13 seconds each |
+| 19 invented objection letters of a kind not used before | 96.9% of the points split right, 74% given the right subject, 84% of the figures right, 2 figures wrong |
+| Mistakes planted in plans, for the drawing check | real plans: 25 of 25 found for short walls, open corners, misspelt words, names used twice, room sizes, a missing window and a missing door; a wrong size only 266 of 404 (66%). On the same plans left alone, about 23 of 4,000 sizes are questioned |
 
 ## Limits
+
+* Thanks for data and models: [Swiss Dwellings](https://zenodo.org/records/7788422) v3.0.0 (Archilyse, CC BY
+  4.0) for the layout tests, D-FINE (Apache-2.0) for people in films, UVH-26 for vehicles.
 
 * Walls thicker than 40 cm, and rooms open to each other, are often left without a room area.
 * Old, angled or curved buildings come out in part. Faint pencil sheets lose walls.
@@ -436,5 +489,12 @@ Results were judged by scale, by comparison with the source file and by eye, not
 * Pipes drawn like walls can become walls, and bays of a parking floor can too. Stairs split over two floors are not built.
 * Not a survey and not a structural design. Approval drawings are a draft: a registered professional must check and sign them.
 * Files were checked with other CAD readers, not yet opened in AutoCAD, SketchUp or Google Earth.
-* Traffic results compare designs; they are not calibrated on a real count.
+* Traffic results compare designs. They can be fitted to a film, but no real junction with a count on site
+  has been compared yet.
+* The editor has no step for stairs with unequal treads and cannot redraw a stair.
+* Objection letters were tested on invented letters only. Real ones, without names, are needed. Scans in
+  Gujarati are not read. Everything read from a letter can be corrected by hand.
+* Marked prints were tested with drawn marks and real handwriting samples put on real sheets, not yet on
+  prints that an architect marked.
+* Other layouts need a flat with one closed outline and a front door that was found.
 * A count from a video misses vehicles that are far away or hidden behind others.

@@ -1,7 +1,7 @@
 """Searches layouts: the floor is cut in two again and again until every room has its piece.
 
 Such a cutting always fills the whole floor without gaps, whatever its outline, and one cut moves
-all that hangs on it. A search by small random changes (simulated annealing) looks for cuttings
+all that hangs on it. A search by small random changes (a population search) looks for cuttings
 where every room can be reached, has its area, its width and its window; what the user finds
 important decides between those.
 """

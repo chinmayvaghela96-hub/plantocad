@@ -390,14 +390,14 @@ def tidy(text: str) -> str:
     def number(found):
         word = found.group()
         digits = sum(c.isdigit() for c in word)
-        if digits and digits >= len(word) / 2 or re.fullmatch(r"[1-9sS][oO0]{2,3}", word):
-            return word.translate(str.maketrans("oOsSqlIB", "00559118"))
+        if digits and digits >= len(word) / 2 or re.fullmatch(r"[1-9sSzZ][oO0]{2,3}", word):
+            return word.translate(str.maketrans("oOsSqlIBzZ", "0055911822"))
         return word
 
     # The reader knows letters of other languages. In a note on a plan they are look-alikes.
     text = unicodedata.normalize("NFKD", words.tidy_text(text).replace("ß", "f"))
     text = "".join(c for c in text if not unicodedata.combining(c))
-    text = re.sub(r"(?<![A-Za-z])[\doOsSqlIB]{2,6}(?![A-Za-z])", number, text)
+    text = re.sub(r"(?<![A-Za-z])[\doOsSqlIBzZ]{2,6}(?![A-Za-z])", number, text)
     text = re.sub(r"(?<!\S)[/|\\](?=\d{2,4}\b)", "1", text)
     text = re.sub(r"(?<!\S)(?=\S*[A-Za-z]\S*[A-Za-z])(?=\S*\d)[A-Za-z\d]{4,}(?!\S)", _letters, text)
     text = re.sub(r"[A-Za-z]{4,}", lambda f: _known(f.group()), text)

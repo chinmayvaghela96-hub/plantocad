@@ -132,7 +132,8 @@ def test_words_of_a_hand_become_usual_words():
     for said, want in {"shft 450 nght": "shift 450 right", "suft 150 right": "shift 150 right",
                        "chißt 600 right": "shift 600 right", "delato": "delete",
                        "wall /50 thick": "wall 150 thick", "9OO wide": "900 wide",
-                       "move 300 up": "move 300 up", "Off1ce": "Office"}.items():
+                       "move 300 up": "move 300 up", "Off1ce": "Office",
+                       "make zoo wider": "make 200 wider"}.items():
         assert find.tidy(said) == want
     assert find.tidy("Suryaben") == "Suryaben"  # a name nobody knows is left alone
 
@@ -263,6 +264,14 @@ def test_words_beside_a_door_are_about_the_door(world):
     door = between(world, "door", "KITCHEN")
     got = meant(world, middle(door), "move this door 200 right")
     assert got.ops[0]["op"] == "slide" and got.ops[0]["id"] == door.id
+
+
+@pytest.mark.parametrize("words", ["make 200 deeper", "200 longer", "make 200 wider"])
+def test_a_size_note_inside_a_room_is_about_that_room(world, words):
+    label = next(i for i in world["items"].values() if i.kind == "text" and "PASSAGE" in i.text)
+    got = meant(world, world["m"].to_plan(label.text_center()), words)
+    assert got.state == "ask" and "PASSAGE" in got.why and len(got.choices) == 2
+    assert all(c["ops"][0]["op"] == "room" for c in got.choices)
 
 
 def test_new_name_typed_or_read(world):
