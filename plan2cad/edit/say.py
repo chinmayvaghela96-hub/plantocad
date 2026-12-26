@@ -26,7 +26,7 @@ WORDS = {
         "do away with|eliminate|ditch|kill|cancel|close up|close off|block up|block off|brick up|"
         "brick in|fill in|seal|seal off|seal up|del|rmv|hack|hack off|hack out|bin|strike out|"
         "strike off|down with|no need for|no need of|dont need|dont want|do not need|do not want|"
-        "strip out|blank off|rip out|axe",
+        "strip out|blank off|rip out|axe|rub out|lose the",
     "ADD":
         "add|put in|put|insert|place|create|provide|install|build|draw|introduce|fit|include|"
         "punch|cut in|cut a|cut an|cut out a|give me|make a|make an|make a new|new|carve|"
@@ -49,7 +49,7 @@ WORDS = {
     "UNLOCK":
         "unlock|allow edits again|allow edits|allow changes|take the lock off|"
         "remove the lock from|remove the lock on|open for edits|unfreeze|release|unpin|free up|"
-        "free|unprotect|let go",
+        "free|unprotect|let go|unfasten|loosen",
     "NAME":
         "rename|relabel|call|name|label|retitle|renamed|change the name of|change name of|becomes|"
         "is now|should read|should say|should be called|to be called",
@@ -151,8 +151,24 @@ metres meter meters about around only more much than not no or if but where whic
 who when there here was were has had will may over under near beside last first second third
 fourth other way ways closed close shut old quick thanks thank ok okay hey hi bro sir pls plz
 kindly lets go want like bit little name text plan drawing sheet floor part parts plus gone
-bang extra say reading reads single double stay clear entire whole stays adjust adjusting accommodate
+bang extra frames say reading reads single double stay clear entire whole stays adjust adjusting accommodate
 suit fit using via accordingly brings brick work nobody anybody
+""".split())
+# Words of their own that look like a slip of a word above: "small" is no "shall", "main" no "gain".
+_REAL = set("""
+bare bark bather beast bedside best bike binge blast bold bone bones boom bore bother bought bound
+branding breath bright brisk broom budget built care case cents chance chances chick clan clean cleft
+clip clove code codes coin cores cost cover dart deal dinner dock drawn dread drip duck enter event fade
+falls farm feast feeds feel file filed fired flour flower fold food fool found frill garbage gather gift
+glow gold gown grain grains groom grown guild hard headroom heard heat hedge hike hire hobby hood host
+jingle joint keel landing landings lather leading leads lean ledge lick lighter line main mart meant meat
+mile mines moan modes mold moth mother mouth movers mower pain pains painting palace park parks plain
+plant plate poor post pound quest race rafter rain rains rent rents rest ring rings roads rock role roof
+roofs scared score seat shade shaded shaft shank shape shaped sheep sheer shell shore shoulder
+skill slider slip small sock sold song sound spare stain stains standing stare steam steel steep stem
+stole stone stop storey story stuck suite swift tail talk tank tanks tape team tents thing thinks
+thorough though three told tone tones torn tough tower town truck valve valves very waist walk walks
+wasting wedge while wine wings winner wipe worn zest zone zones zoom
 """.split())
 VERBS = ("DEL", "ADD", "WANT", "MOVE", "DROP", "LOSE", "GAIN", "GO", "LOCK", "UNLOCK", "NAME", "UNDO", "REDO", "FLIP", "TURN", "SPLIT",
          "JOIN", "GROW", "SHRINK", "MAKE", "GIVE")
@@ -181,6 +197,15 @@ _ONE = re.compile(rf"(?P<n>{_N}) ?(?P<u>mm|millimet(?:re|er)s?|cms?|centimet(?:r
                   r"(?=[ .,;:]|$)|\")(?![a-z0-9])")
 _BARE = re.compile(r"(?<![\w.<])\d+(?:\.\d+)?(?!\w|\.\d|>)")
 _L = r"<l(\d+)>"
+# A part of a sentence that tells why, and words that would make it tell where or what not.
+_REASON = re.compile(r"\b(?:is|are|was|were|has|have|had|wont|will|isnt|arent|hits?|fouls?|sits?|fits?|bears?|hates?|"
+                     r"likes?|says?|said|wants?|wanted|asked|ordered|needs?|needed|go(?=(?: go)* (?:there|here|in|today|tomorrow|"
+                     r"now|soon|on))|as per|because|since|[a-z]{3,}ing)\b")
+_PLACED = re.compile(r"\b(?:align\w*|flush|cent\w+|opposite|level|symm\w+|equal\w*|match\w*|fac(?:e|es|ed|ing)|square|line|"
+                     r"parallel|near\w*|beside|next|against|touch\w*|close\w*|along|behind|clear\w*|not|no|dont|except\w*|"
+                     r"exclud\w*|includ\w*|leav\w*|keep\w*|start\w*|end\w*|stay\w*|only|just|but|if|unless|until|when|same|"
+                     r"remain\w*|exist\w*|follow\w*|meet\w*|shar\w*|which|who|whose|everything|anything|nothing|something|"
+                     r"other|others|rest|sorry|actually|wait|mean|meaning|undo\w*|redo\w*|swing\w*|open\w*)\b")
 _AREA = re.compile(rf"(?:{_N}) ?(?:sq\.? ?(?:m|ft|mt|met\w+|feet)\b|m2\b|m²|sqm\b|sqft\b)")
 
 # Other words for a kind of room, used only when no name of the plan has them.
@@ -364,6 +389,7 @@ class _Parser:
         self.last: dict = {}  # what "it" is: {"what", "where"} or {"room"}
         self.verb = self.typed = self.before = ""
         self.done: list[dict] = []
+        self.after = ""  # the instruction that comes next
         self.wall: dict = {}  # the wall that the last change of a room has moved
         self.skipped: list[str] = []
         self.doubts: list[str] = []  # what the user has to confirm
@@ -387,12 +413,14 @@ class _Parser:
 
         # A name in quotes; not the marks of feet and inches.
         text = re.sub(r"""(^|[\s(:,])["']([^\W\d][^"']{0,38}[\w.)])["'](?![\w])""", quote, text)
-        text = unclear.state(text.lower())
+        text = unclear.state(unclear.smooth(text.lower()))
+        text = re.sub(r"\b(?:repeat|restore|redo|bring back)\b[^.;,]*\bundone\b", "redo", text)
         text = re.sub(r"\b(don|can|won|shouldn|mustn|doesn|isn)'?t\b", r"\1t", text)
         text = re.sub(r"\blet's\b", "lets", text)
         text = re.sub(r"\bi'(?:d|ll|m|ve)\b", "i", text)
         text = re.sub(r"\brm\b\.?", "room", text)
         text = re.sub(r"\bfix (.{2,60}?) in place\b", r"lock \1", text)
+        text = re.sub(r"\bfix (.{2,60}?) in (?:its |their )?positions?\b", r"lock \1", text)
         text = re.sub(r"\bin place\b(?! of)", " ", text)
         text = re.sub(r"\btake ((?:the |my |that |this |these )?(?:last |latest )?(?:\w+ )?(?:change|edit|"
                       r"step|move)s?) back\b", r"undo \1", text)
@@ -408,6 +436,20 @@ class _Parser:
         text = re.sub(r"\bleave (.{2,60}?) alone\b", r"lock \1", text)
         text = re.sub(r"\bleave (?=(?:the |that |this |its |[a-z]+ )?(?:walls?|partitions?|doors?|windows?)\b)",
                       "lock ", text)
+        if re.search(r"\bagain\b|\blocked\b", text) and not re.search(r"\bunlock", text):
+            text = re.sub(r"\blet (?:me|us) (?:be able to )?(?:move|edit|change|shift|adjust) ([^\d.,;]{2,40}?)"
+                          r"(?: again)?(?= *(?:[.,;]|$))", r"unlock \1", text)
+        # "can we have a pantry in the corner", but not "can we have a wider door"
+        text = re.sub(r"\b(?:can|could|may|shall) (?:i|we|you) (?:please )?have "
+                      r"(?=an? (?!\w+er\b|bit\b|little\b|more\b|look\b|word\b))", "add ", text)
+        text = re.sub(r"\b(add|make|create|have|put|build|insert|fit) (?:me |us )?a (?:very )?"
+                      r"(?:little|tiny|small|cute|nice|proper|simple) "
+                      r"(?=(?:[a-z]+ ){1,3}(?:in|at|on|to|called|named)\b)", r"\1 a ", text)
+        text = re.sub(r"\b(top|bottom|left|right|head|foot|north|south|east|west) of (?:the )?"
+                      r"(?:drawing|sheet|page|plan)\b(?! ?room)", r"\1", text)
+        text = re.sub(r"\bpop (?=an? )", "add ", text)
+        text = re.sub(r"\bamt\b\.?", "amount", text)
+        text = re.sub(r"\b(?:quite |such |bit of |is |s )*an? (?:tight |real |bit of a |right )*squeeze\b", " ", text)
         text = re.sub(r"\b(?:let me|i want to|i need to|i have to) (?:edit|change|work on|touch)\b(?! .*\bto\b)",
                       " ", text)
         text = re.sub(r"\bput (?:that|the|my|this) (?:last )?(?:change|edit|step) back\b", "redo", text)
@@ -479,7 +521,7 @@ class _Parser:
         """Slips of the pen in words that are known."""
         out = []
         for word in re.split(r"(<[lrq]\d+>|[a-z]+)", text):
-            if word.isalpha() and word not in self.known and not any(
+            if word.isalpha() and word not in self.known and word not in _REAL and not any(
                     word.endswith(e) and word[:-len(e)] in self.known
                     for e in ("s", "ed", "ing", "es", "d")) and self._canon(word) == word:
                 word = _near(word, self.known) or word
@@ -503,13 +545,18 @@ class _Parser:
         for _ in range(3 if numbered else 0):  # "bed room 1 and 2"
             text = re.sub(rf"\b({numbered})s? (\d+) ?(,|and|to|/) ?(\d{{1,2}})(?! ?(?:x|by|mm|cm|m|ft|"
                           r"feet|'|\"|\d|\.\d|in|inch))\b", r"\1 \2 \3 \1 \4", text)
+            text = re.sub(rf"\b({numbered}) (one|two|three|four) (?=(?:door|window|wall)\b)",
+                          lambda m: f"{m[1]} {_NUMBERS[m[2]]} ", text)
             text = re.sub(rf"\b({numbered}) (one|two|three|four)\b(?! (?:MORE|x|by|mm|cm|m|ft|feet|door|"
-                          r"window|wall|and))", lambda m: f"{m[1]} {_NUMBERS[m[2]]}", text)
+                          r"window|wall|and a half))", lambda m: f"{m[1]} {_NUMBERS[m[2]]}", text)
         text = self.names.tag(text, rooms)
         text = re.sub(r"\bwhere (?:the )?(<r\d+>) (?:meets|joins|touches) (?:the )?(<r\d+>)",
                       r"between \1 and \2", text)
         text = self.renamed(text, rooms, quotes)
         text = self.measure(text, lengths)
+        # "... 5 x 8 and the other one the same size"
+        text = re.sub(rf"({_L} ?(?:x|by) ?{_L})([^<]*<r\d+>[^<]*?)\b(?:(?:to|be|is|exactly|the|very|also) )*"
+                      r"same size\b", r"\1\4 MAKE \1", text)
         # "that much", "half that width": the length said before
         for m in re.finditer(r"(\bhalf (?:of )?)?\b(?:(?:that|the same|this|same) (?:much|amount|distance|"
                              r"width|depth|thickness|size)\b|(?<=by )(?:the )?same\b(?! \w+ as))", text):
@@ -650,7 +697,18 @@ class _Parser:
                     now += f" {join} {part}"
             out.append(_Line(now, *found, joined))
         out = [o.but(o.text.strip(" ,-()")) for o in out if re.search(r"\w", o.text)]
+        if len(out) > 1 or "," in text:
+            out = [o for o in (self._told(o) for o in out) if re.search(r"\w", o.text)] or out
         return self._tied(out)
+
+    @staticmethod
+    def _told(line: _Line) -> _Line:
+        """A line without the parts that only give a reason: "..., the beam bears on that one"."""
+        def reason(part: str) -> bool:
+            return bool(_REASON.search(part)) and not re.search(r"<[lrq]\d|\d", part) and not _PLACED.search(part) \
+                and not set(re.findall(r"\b[A-Z]{2,}\b", part)) - {"SAME", "THIS", "WANT", "GO", "BOTH", "ALL"}
+
+        return line.but(" , ".join(p for p in line.text.split(",") if not reason(p)))
 
     @staticmethod
     def _starts(before: str, part: str) -> bool:
@@ -724,6 +782,11 @@ class _Parser:
                     r"(?:(?:ADD|MOVE|MAKE|from|the|and|SAME|to|should|go|it) )*(?:UPRIGHT|FLAT)", line.text):
                 out[-1] = out[-1].but(f"{out[-1].text} {line.text.split()[-1]}")
                 continue  # "a partition down the middle, running north to south"
+            if out and out[-1].has("ADD") and re.match(r"(?:in|on|at|along|from|near)\b", line.text) and not (
+                    re.search(r"DOOR|WINDOW|<q", line.text) or any(line.has(v) for v in VERBS)) and (
+                    self._fits(out[-1], line)):
+                out[-1] = out[-1].but(f"{out[-1].text} , {line.text}")
+                continue  # "a new door for the pooja, in the south wall 30 cm from its west end"
             m = side.match(line.text)
             if m and out and not topics and not re.search(_L, line.text):
                 out[-1] = out[-1].but(f"{out[-1].text} on the {m[1]} side")
@@ -754,6 +817,12 @@ class _Parser:
             out += [*topics, line]
             topics = []
         return out + topics
+
+    @staticmethod
+    def _fits(one: _Line, two: _Line) -> bool:
+        """Whether two lines name the same rooms, or only one of them names any."""
+        a, b = ([tuple(x.rooms[int(n)][0]) for n in re.findall(r"<r(\d+)>", x.text)] for x in (one, two))
+        return (not a or not b or set(b) <= set(a)) and not (_FROM.search(one.text) and _FROM.search(two.text))
 
     # ---- what is meant -----------------------------------------------------
 
@@ -1195,7 +1264,9 @@ class _Parser:
         elif not rooms and not where.get("kind") and not where.get("chosen"):
             home = [self.last["room"]] if self.last.get("room") else \
                 self.last.get("where", {}).get("rooms", [])
-            if len(home) != 1:
+            if len(home) == 2 and re.search(r"\bBETWEEN (?:SAME|BOTH|THIS)\b", line.text):
+                pass  # "add a door between them"
+            elif len(home) != 1:
                 raise _Ask(f"In which room should the new {what} be?")
             side = self.side(plain)
             where = {"rooms": home} | ({"side": side} if side else {})
@@ -1256,8 +1327,10 @@ class _Parser:
         pair = line.mm(size[1]), line.mm(size[2])
         if size[3] == "WIDE":
             pair = pair[::-1]
-        self.last = {"room": into}
-        return [{"do": "room", "name": name[:1].upper() + name[1:], "in": into,
+        name = self.as_typed(name)
+        name = name[:1].upper() + name[1:]
+        self.last = {"room": name if re.search(r"\b(?:DOOR|WINDOW)\b", self.after) else into}
+        return [{"do": "room", "name": name, "in": into,
                  "corner": " ".join(p.lower() for p in ("TOP", "BOTTOM", "LEFT", "RIGHT")
                                     if p in sides), "wide": pair[0], "deep": pair[1]}]
 
@@ -1640,7 +1713,8 @@ class _Parser:
         soft: list[dict] = []
         prior = now = ""
         lines = self.lines(text)
-        for line in lines:
+        for n, line in enumerate(lines):
+            self.after = lines[n + 1].text if n + 1 < len(lines) else ""
             prior, now = now, line.text
             if not re.search(r"<[rlq]|[A-Z]{2}", line.text) and out:
                 continue  # "thanks"
@@ -1698,6 +1772,12 @@ class _Parser:
         out = [o for n, o in enumerate(out) if not (
             o["do"] == "lock" and n + 1 < len(out) and out[n + 1] == o | {"do": "unlock"}
             and re.search(r"\b(?:is|are|was|were|got|been|still|currently)\b[\w ]*\blocked\b", self.words))]
+        late = re.search(r"\b(?:i mean|meaning|that is|the one)\b[^.;]*$", self.words)
+        if late and len(out) == 1 and "side" not in (at := out[0].get("where") or {}) and at.get("rooms"):
+            told = " ".join(self._canon(w) for w in re.findall("[a-z]+", late[0]))  # "I mean the one on the left"
+            sides = set(re.findall(rf"\b{_SIDE}\b", told))
+            if len(sides) == 1 and out[0].get("what") in ("door", "window") and out[0]["do"] != "add":
+                at["side"] = sides.pop().lower()
         for a, b in zip(out[-2::-1], out[:0:-1]):  # "unlock the door, then move it up on the east wall"
             one, two = a.get("where") or {}, b.get("where") or {}
             if a.get("what") == b.get("what") and "side" in two and "side" not in one and (

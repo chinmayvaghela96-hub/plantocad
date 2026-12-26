@@ -140,3 +140,44 @@ def test_what_was_not_understood_is_never_built_silently(text):
 ])
 def test_what_is_there_now_is_not_what_is_wanted(text, want):
     assert read(text, ROOMS)[0] == want
+
+
+@pytest.mark.parametrize("text, want", [
+    ("kitchen clear width 3,20 m, as per the furniture layout",
+     [{"do": "size", "wide": 3200, "room": "Kitchen"}]),
+    ("free up all the doors. i seem to have locked the lot",
+     [{"do": "unlock", "what": "door", "where": {"all": True}}]),
+    ("it was better before i hit undo. redo please", [{"do": "redo"}]),
+    ("repeat the change just undone", [{"do": "redo"}]),
+    ("make the kitchen door 900 not 800",
+     [{"do": "width", "what": "door", "width": 900, "where": {"rooms": ["Kitchen"]}}]),
+    ("remove the door between kitchen and passage and add a 1 m window between them",
+     [{"do": "delete", "what": "door", "where": {"rooms": ["Kitchen", "Passage"]}},
+      {"do": "add", "what": "window", "width": 1000, "where": {"rooms": ["Kitchen", "Passage"]}}]),
+    ("new window for the kitchen please, in the north wall 0.4 m from its west end",
+     [{"do": "add", "what": "window", "from": {"side": "left", "mm": 400},
+       "where": {"rooms": ["Kitchen"], "side": "top"}}]),
+    ("lock the wall between kitchen and passage, the beam bears on that one",
+     [{"do": "lock", "what": "wall", "where": {"rooms": ["Kitchen", "Passage"]}}]),
+])
+def test_talk_around_an_instruction_changes_nothing(text, want):
+    assert read(text, ROOMS) == (want, [])
+
+
+@pytest.mark.parametrize("text", [
+    "add a window in the kitchen, aligned with the beam",
+    "move the right wall of the kitchen 200 left, but only if the beam allows",
+    "make the kitchen door 900, everything else is staying",
+])
+def test_a_reason_that_may_be_a_condition_is_told(text):
+    got, doubts = read(text, ROOMS)
+    assert doubts or got[0]["do"] in ("ask", "unknown"), got
+
+
+def test_ordinary_words_are_no_slips_of_commands():
+    from plan2cad.edit.say import _REAL, _Parser
+
+    parser = _Parser(ROOMS, False, False)
+    assert {"small", "main", "walk", "clean", "line"} <= _REAL
+    assert all(parser.tidy(w) == w for w in _REAL)
+    assert parser.tidy("kitchn dor widht").split()[0] == "kitchen"

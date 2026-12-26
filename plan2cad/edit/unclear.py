@@ -114,11 +114,16 @@ though thoughts through throughout thx tight tiny to today told too total totall
 update updated upon ur us use used useful useless usual usually variation very wait want wanted wants was way we well
 were what when where whereas which while who whole why will wise wish with within won work works would wrong yeah yep yes
 yesterday yet you your yours mm cm metre metres meter meters inch inches ft feet foot
+ distance landing plenty spare mason masons plumber electrician painter tiler welder contractors client clients dad mum mom mummy papa wife husband mother father brother sister boss uncle aunt aunty bhai sirji maam madam family folks dimension dimensions dims
  anyone anybody someone somebody everyone everybody nobody henceforth desk sorted gap portions sections interconnecting individual big halfway wherever straight below above against stud duct
 """.split())
 
 
 _NOW = r"(?:now|at present|currently|at the moment|right now|as drawn|as built|today|just now)"
+_KEEPS = re.compile(r"\b(?:keeps?|kept) (?!(?:exist|everyth|anyth|noth|ceil|build|open|land|din|liv|sitt|draw|remain|follow)ing\b)"
+                    r"(?=[a-z]{2,}ing\b)")
+_LOL = re.compile(r"\b(?:lol|haha\w*|hehe\w*|lmao|rofl|tbh|fyi|imo|imho|ugh|phew|argh)\b|[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F]+")
+_SIZED = r"(?:mm|cm|m|mtrs?|met(?:re|er)s?|ft|feet|inch(?:es)?)"
 _STATE = re.compile(
     rf"(?:'s|\b(?:is|are|was|were|measures|reads))(?P<a>(?: (?:only|just|still|now|currently|already|showing|marked|"
     rf"shown|drawn|at present))*) {_NUM}\s*(?:mm|cm|m|ft|feet|inch(?:es)?|in)?\b(?: (?:wide|deep|thick|long|clear))*"
@@ -131,7 +136,22 @@ def state(text: str) -> str:
         return " " if (m["a"] or m["b"]) and re.search(r"\d", text[m.end():]) else m[0]
 
     text = re.sub(rf"\b(?:opens?|swings?|opening|swinging)\b[^.,;]*\b{_NOW}(?=\s*[.,;]\s*\w)", " ", text)
+    if re.search(r"\b(?:unlock|unfreeze|unpin|unfasten|free|release|let go)\b", text):  # "I seem to have locked them"
+        text = re.sub(r"\b(?:i|we|someone|somebody|he|she|they)(?:'ve| have| had| seem to have| must have| may have| think i| has)*"
+                      r" (?:accidentally |already |wrongly )?(?:locked|frozen|pinned)\b(?: (?:the lot|them(?: all)?|it|everything|all of them))?",
+                      " ", text)
+    text = re.sub(r"\b(?:before|when|after|until|since) (?:i|we) (?:had |just )?(?:hit|pressed|clicked|did|used|pushed) (?:the )?(?:undo|redo)\b",
+                  " ", text)
     return _STATE.sub(cut, text, count=1)
+
+
+def smooth(text: str) -> str:
+    """The same sentence (small letters) without laughter, and with its sizes written the usual way."""
+    text = _KEEPS.sub("", _LOL.sub(" , ", text))
+    text = re.sub(rf"(?<![\d.,])(\d{{1,2}}),(\d{{1,2}})(?= ?(?:{_SIZED[3:-1]})\b)", r"\1.\2", text)  # "4,20 m"
+    text = re.sub(r"(?<![\d.,])(\d+(?:\.\d+)?) (wide |deep |long |thick )?in (cm|mm|met(?:re|er)s|inches|feet)\b", r"\1 \3 \2", text)
+    # "115, not 150": what it should be is said
+    return re.sub(rf"(\d ?{_SIZED}?(?: \w+){{0,2}}?),? (?:and )?not \d[\d.]*(?: ?{_SIZED})?(?= *(?:$|[.,;!]))", r"\1", text)
 
 
 def _bare(typed: str, rooms: list[str]) -> str:
@@ -139,6 +159,7 @@ def _bare(typed: str, rooms: list[str]) -> str:
     text = typed.lower()
     for a, b in (("’", "'"), ("‘", "'"), ("“", '"'), ("”", '"')):
         text = text.replace(a, b)
+    text = smooth(text)
     text = state(re.sub(r"(^|[\s(:,])([\"'])[^\W\d][^\"']{0,38}[\w.)]\2(?!\w)", r"\1 ", text))
     for name in sorted(rooms, key=len, reverse=True):
         text = re.sub(rf"(?<!\w){re.escape(name.lower())}(?!\w)", " * ", text)
