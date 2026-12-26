@@ -3,6 +3,7 @@
 import random
 from pathlib import Path
 
+import numpy as np
 import pytest
 import shapely
 from fastapi.testclient import TestClient
@@ -10,7 +11,7 @@ from shapely.geometry import Point
 
 from plan2cad.model import DrawingError
 from plan2cad.server import app
-from plan2cad.site import details, plumbing, rooms
+from plan2cad.site import details, fitout, plumbing, rooms
 from plan2cad.site.plumbing import DRAIN, STACKS, bore, branch, drain, flow, solve, stack
 
 EXAMPLES = Path("plan2cad/static/examples")
@@ -108,3 +109,34 @@ def test_on_the_page():
     table = next(t for t in page["tables"] if t["title"] == "Stacks, 5 floors")
     assert [r[0] for r in table["rows"]] == ["S1", "S2"]
     assert client.post("/api/details", data={"floors": 0}).status_code == 422
+
+
+@pytest.mark.parametrize("turn", [0, 17, 45, 133])
+def test_drawn_fittings_are_measured_along_their_wall(turn):
+    """The same toilet, turned: the plan shows a closet and a basin at the same wall."""
+    outline = shapely.box(0, 0, 2.4, 1.6)
+    marks = [shapely.box(0.3, 0.02, 0.69, 0.7), shapely.box(1.3, 0.02, 1.8, 0.44)]
+    middle = (0, 0)
+    room = rooms.Room("Toilet", "toilet", shapely.affinity.rotate(outline, turn, origin=middle))
+    room.lines = [shapely.affinity.rotate(m.exterior, turn, origin=middle) for m in marks]
+    found = {f.kind: f for f in fitout.drawn(room)}
+    assert set(found) == {"wc", "basin"}
+    assert found["wc"].b - found["wc"].a == pytest.approx(0.39, abs=0.002)
+    assert found["basin"].b - found["basin"].a == pytest.approx(0.5, abs=0.002)
+    for fit, mark in zip((found["wc"], found["basin"]), marks):
+        same = shapely.affinity.rotate(mark, turn, origin=middle)
+        assert fit.shape.symmetric_difference(same).area < 0.003
+
+
+def test_the_quick_test_for_overlap_says_what_cutting_says():
+    rng = random.Random(4)
+
+    def some(count, turns):
+        return np.array([shapely.affinity.rotate(shapely.box(x, y, x + rng.uniform(0.3, 1.2),
+                                                             y + rng.uniform(0.3, 1.2)), t)
+                         for x, y, t in ((rng.uniform(0, 3), rng.uniform(0, 3), rng.choice(turns))
+                                         for _ in range(count))])
+    for turns in ([0], [0, 90], [0.01, 0], [38, 128], [0, 11, 45]):
+        a, b = some(70, turns), some(70, turns)
+        cut = shapely.area(shapely.intersection(a[:, None], b[None])) < 1e-4
+        assert (fitout._clear(a[:, None], b[None]) == cut).all()

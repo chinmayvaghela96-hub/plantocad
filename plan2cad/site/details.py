@@ -319,7 +319,7 @@ def _wall_pane(room: Room, n: int, fits: list[Fit], wish: Wish) -> Pane:
             if f.side == n:
                 _front(rect, d, f, *flip(f.a, f.b), y, wish)
             elif f.kind == "counter":  # its end, cut where it meets this wall
-                a, b, off, _ = fitout._along(room, n, f.shape)
+                a, b, off, *_ = fitout._along(room, n, shapely.get_coordinates(f.shape))
                 if off < 0.02 and b - a > 0.05:
                     s, e = flip(a, b)
                     rect(s, 0.1, e, wish.worktop, "A-FIXT", FIT, 0.25, "#eef3fb")

@@ -4,7 +4,7 @@ import functools
 
 import numpy as np
 import shapely
-from shapely.geometry import Point, Polygon, box
+from shapely.geometry import Point, Polygon
 
 from .rooms import Fit, Room
 
@@ -331,12 +331,10 @@ def drawn(room: Room) -> list[Fit]:
     whole = shapely.union_all([shapely.buffer(s, 0.02) for s in room.lines])
     out: list[Fit] = []
     for part in shapely.get_parts(whole):
-        x0, y0, x1, y1 = part.bounds
-        x0, y0, x1, y1 = x0 + 0.02, y0 + 0.02, x1 - 0.02, y1 - 0.02
-        frame = box(x0, y0, x1, y1)
-        near = [(n, *_along(room, n, frame)) for n in range(len(room.sides))]
+        points = shapely.get_coordinates(part)
+        near = [(n, *_along(room, n, points, 0.02)) for n in range(len(room.sides))]
         near = [s for s in near if s[3] < 0.08 and s[2] - s[1] > 0.2]
-        for n, a, b, _, deep in sorted(near, key=lambda s: s[3]):
+        for n, a, b, _, deep, frame in sorted(near, key=lambda s: s[3]):
             wide = b - a
             kind = ""
             if room.kind == "toilet":
@@ -354,12 +352,14 @@ def drawn(room: Room) -> list[Fit]:
     return out
 
 
-def _along(room: Room, side: int, shape) -> tuple[float, float, float, float]:
-    """From, to, distance off the side and depth of a shape."""
+def _along(room: Room, side: int, points: np.ndarray, fat=0.0) -> tuple:
+    """From, to, distance off the side, depth, and the frame along this side of lines that were
+    made ``fat`` metres fatter all round."""
     p, d, length = room.sides[side]
-    q = shapely.get_coordinates(shape) - p
+    q = points - p
     t, n = q @ d, q @ np.array([-d[1], d[0]])
-    if t.min() < -0.1 or t.max() > length + 0.1:
-        return 0.0, 0.0, 9.0, 0.0
-    return max(float(t.min()), 0.0), min(float(t.max()), length), abs(float(n.min())), \
-        float(n.max())
+    a, b, near, far = (float(v) for v in (t.min() + fat, t.max() - fat, n.min() + fat,
+                                          n.max() - fat))
+    if a < -0.1 or b > length + 0.1:
+        return 0.0, 0.0, 9.0, 0.0, None
+    return max(a, 0.0), min(b, length), abs(near), far, room.patch(side, a, b, far - near, near)
