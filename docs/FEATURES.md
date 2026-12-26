@@ -5,8 +5,8 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 | Status | Features |
 | --- | --- |
 | Missing | 36 |
-| Partial | 24 |
-| Works, with limits | 6 |
+| Partial | 23 |
+| Works, with limits | 7 |
 | Works, tested | 1 |
 | Waits for somebody outside | 0 |
 
@@ -17,7 +17,7 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 | | Feature | Status | Before | Owner | Stage | Needs | What is there, proof and limits |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Generative floor plans | Partial | Partial | Claude | 5 | 44, 54 | options/: other layouts inside the outer walls of a flat that is there. Missing: from an empty plot and a written brief. |
-| 2 | Electrical layout and load | Partial | Partial | Claude | 2 |  | site/wiring.py: points and switches on a detail sheet. Missing: connected load, demand, circuits, cable and breaker sizes. |
+| 2 | Electrical layout and load | Works, with limits | Partial | Claude | 2 |  | Demand gives the figures of the worked example in SP 30:2011 (lights 6.6 A of 10 A, sockets 28 A of 40 A). Wire currents, factors and resistances were read by eye from IS 3961 (Part 5):1968 and IS 8130:1984. Limits: SP 30:2011, not its later revision. One home on a board, up to 125 A. No short-circuit current, no earthing design, no wires grouped in one conduit, no electric cooking. For review by: A licensed electrical engineer. |
 | 3 | Plumbing and drainage | Works, with limits | Partial | Claude | 2 |  | Gives both flows that the handbook SP 35:1987 works out (26 units: 68 litres a minute; 104 units: 165). On random rooms every pipe starts at its fitting, ends at its stack and never gets thinner. Limits: SP 35:1987 is the edition read. No pressure at the taps, no hot water, no vents of long branches, no route of the building drain outside. Speed in the pipes and filling are assumptions. For review by: A licensed plumber or public health engineer. |
 | 4 | HVAC design and routing | Missing | Missing | Claude | 3 | 38 | Nothing. |
 | 5 | Coordinated MEP drawings | Missing | Missing | Claude | 3 | 2, 3, 4, 7 | Nothing. |

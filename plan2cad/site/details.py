@@ -93,7 +93,7 @@ def make(plan: Plan, wish: Wish) -> list[Drawing]:
             name = "Stair" if len(plan.stairs) == 1 else f"Stair {n}"
             out.append(stair_sheet(plan, stair, name, wish))
     if "wiring" in wish.sheets and plan.rooms:
-        out.append(wiring.sheet(plan, compose, Pane))
+        out += wiring.sheet(plan, compose, Pane, wish.tall)
     if "plumbing" in wish.sheets and plan.rooms:
         pipes = plumbing.sheet(plan, compose, Pane, wish.floors, wish.sunk)
         out += [pipes] if pipes else []

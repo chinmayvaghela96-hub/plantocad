@@ -7,14 +7,15 @@ import numpy as np
 import shapely
 from shapely.geometry import Point, Polygon
 
-from . import fitout
+from ..model import DrawingError
+from . import board, fitout
 from .drawing import INK, SOFT, Drawing
 from .rooms import Opening, Plan, Room
 
 # What a room gets: square metres for one light, for one fan (0: none), then 6 A sockets,
 # 16 A sockets, and special points. Usual numbers of Indian homes: the architect changes them.
 NEEDS = {
-    "bed": (9, 16, 3, 1, ("ac",)), "living": (9, 14, 4, 1, ("ac",)), "work": (7, 12, 3, 1, ()),
+    "bed": (9, 16, 3, 1, ("ac",)), "living": (9, 14, 4, 2, ("ac",)), "work": (7, 12, 3, 1, ()),
     "room": (9, 14, 2, 1, ()), "kitchen": (8, 0, 3, 2, ("exhaust",)),
     "toilet": (5, 0, 1, 0, ("geyser", "exhaust")), "passage": (6, 0, 1, 0, ()),
     "store": (8, 0, 1, 0, ()), "outside": (8, 0, 1, 0, ()), "stair": (8, 0, 0, 0, ()),
@@ -307,9 +308,14 @@ def _points(w: Wired) -> tuple[int, int]:
 # --------------------------------------------------------------------------- #
 
 
-def sheet(plan: Plan, compose, pane) -> Drawing:
+def sheet(plan: Plan, compose, pane, tall: float = 3.0) -> list[Drawing]:
     wired, supply = wire(plan)
     lines = circuits(wired)
+    made, why = None, ""
+    try:
+        made = board.solve(wired, supply, lines, WATTS, tall)
+    except DrawingError as e:  # the layout stands without a board
+        why = str(e)
     x0, y0, x1, y1 = plan.filled.bounds
     leaves = [o.swing for o in plan.openings if o.swing is not None]
     if leaves:
@@ -364,20 +370,25 @@ def sheet(plan: Plan, compose, pane) -> Drawing:
     if any(w.room.kind == "toilet" for w in wired):
         out.check(None if wet else True, "Toilet switches are outside the toilet" if not wet else
                   f"Switches are inside {', '.join(wet)}")
-    out.check(None, f"Connected load {total / 1000:.1f} kW", "The electrical engineer decides how "
-              "much of it runs at once, the cables and the earthing")
+    out.check(None, f"Connected load {total / 1000:.1f} kW", "What runs at once, wires and "
+              "breakers: next sheet. The electrical engineer decides, and designs the earthing")
     out.table("Points", ["Point", "Number", "W each", "W"], [
         [TITLES[k], n, WATTS[k], n * WATTS[k]] for k, n in count.items() if n])
     out.table("Circuits", ["Circuit", "Rooms", "Points", "W", "Wire, sq mm", "Breaker"], [
+        [w.name, ", ".join(w.rooms), w.points, w.watts, f"{w.wire:g}", f"{w.breaker} A"]
+        for w in made.ways] if made else [
         [c["name"], ", ".join(c["rooms"]), c["points"], c["watts"], c["wire"], c["breaker"]]
         for c in lines])
+    if not made:
+        out.check(False, f"No distribution board: {why}", "Several homes on one plan each need "
+                  "a board of their own")
     out.table("Heights, m", None, [["Switchboard", 1.25], ["Sockets", 0.23],
                                    ["Sockets above a worktop", 0.23], ["Ceiling fan", 2.75],
                                    ["AC point", 2.2], ["Geyser point", 1.8]])
     out.notes += ["Switch, socket and fan heights follow a copy of the CPWD specification. Loads, "
                   "breakers, AC and geyser heights are usual values. A licensed electrical "
                   "engineer must check this sheet before work starts."]
-    return out
+    return [out, board.sheet(made)] if made else [out]
 
 
 def _curve(d: Drawing, a, b) -> None:

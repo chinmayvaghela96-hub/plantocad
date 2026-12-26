@@ -294,7 +294,8 @@ def test_detail_sheets_of_a_flat():
     plan = rooms.read(to_pdf(flat())[0], "flat.pdf")
     made = details.make(plan, details.Wish())
     assert [d.name for d in made] == ["Toilet 2", "Toilet 1", "Kitchen", "Stair",
-                                      "Electrical layout", "Water and drainage layout"]
+                                      "Electrical layout", "Distribution board",
+                                      "Water and drainage layout"]
     assert all(c["ok"] is not False for d in made for c in d.checks)
     stair = dict(made[3].tables[0]["rows"])
     assert (stair["Risers"], stair["Riser, mm"], stair["Tread, mm"]) == (18, 166.7, 270)
@@ -358,7 +359,7 @@ def test_details_by_the_page():
     made = client.post("/api/details", files=form, data={"sheet": 3}).json()
     assert made["sheets"][2] == "Kitchen" and made["sheet"] == 3
     pdf = client.post("/api/details/export", files=form, data={"kind": "pdf"})
-    assert pdf.status_code == 200 and len(pdfium.PdfDocument(pdf.content)) == 6
+    assert pdf.status_code == 200 and len(pdfium.PdfDocument(pdf.content)) == 7
     for kind in ("dxf", "xlsx"):
         assert client.post("/api/details/export", files=form, data={"kind": kind}).is_success
     typed = client.post("/api/details", data={"room": "stair", "width": 2.4, "depth": 4.5})

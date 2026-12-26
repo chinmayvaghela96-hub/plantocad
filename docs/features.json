@@ -25,18 +25,24 @@
   "group": "Architecture and building design",
   "name": "Electrical layout and load",
   "before": "partial",
-  "status": "partial",
+  "status": "limited",
   "owner": "claude",
   "stage": 2,
   "scale": "floor",
   "needs": [],
-  "today": "site/wiring.py: points and switches on a detail sheet. Missing: connected load, demand, circuits, cable and breaker sizes",
+  "today": "Lights, fans, sockets, AC and geyser points in every room, switches by the door, circuits; then the load at once, wire and breaker of every circuit, voltage loss, phases shared out, and the distribution board as a one-line diagram",
   "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "code": [
+   "plan2cad/site/wiring.py",
+   "plan2cad/site/board.py"
+  ],
+  "tests": [
+   "tests/test_board.py",
+   "tests/test_site.py"
+  ],
+  "proof": "Demand gives the figures of the worked example in SP 30:2011 (lights 6.6 A of 10 A, sockets 28 A of 40 A). Wire currents, factors and resistances were read by eye from IS 3961 (Part 5):1968 and IS 8130:1984.",
+  "limits": "SP 30:2011, not its later revision. One home on a board, up to 125 A. No short-circuit current, no earthing design, no wires grouped in one conduit, no electric cooking.",
+  "review": "A licensed electrical engineer"
  },
  {
   "n": 3,
