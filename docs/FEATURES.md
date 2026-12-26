@@ -4,9 +4,9 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 
 | Status | Features |
 | --- | --- |
-| Missing | 26 |
+| Missing | 24 |
 | Partial | 20 |
-| Works, with limits | 20 |
+| Works, with limits | 22 |
 | Works, tested | 1 |
 | Waits for somebody outside | 0 |
 
@@ -35,11 +35,11 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 | 12 | Zoning optimisation | Missing | Missing | Claude | 5 | 13, 14 | Nothing. |
 | 13 | Population and density forecast | Works, with limits | Missing | Astra | 1 |  | Hand examples to rounding; arithmetic, geometric, logistic and cohort balances against laws and second methods Limits: Births, deaths and moves are typed, not modelled; cohort and regional ratio are not on the page yet. No density norm of URDPFI is built in, it could not be verified. For review by: Town planner. |
 | 14 | Land use scenarios | Partial | Partial | Claude | 4 | 13, 15, 19 | Land use map with hectares. Missing: scenarios side by side. |
-| 15 | Public amenity demand | Missing | Missing | Claude | 2 | 13 | Nothing. |
+| 15 | Public amenity demand | Works, with limits | Missing | Claude | 2 | 13 | Units and land of ten services for 150,000 people worked out by hand from the printed tables Limits: Norms of 2014 that rest on NBC 2005 and the Delhi plan of 2021; later or state norms have to be typed. Numbers only, no places: how far people walk is feature 16. For review by: Town planner. |
 | 16 | Walkability | Partial | Partial | Claude | 3 | 62 | Distances to the nearest places. Missing: along the streets, score, barriers. |
 | 17 | Public transport access | Partial | Partial | Claude | 3 | 62 | Nearest bus stop. Missing: frequency, reach, level. |
 | 18 | Green space optimisation | Partial | Partial | Claude | 4 | 13, 16 | Common plot by rule. Missing: per person, reach, best new places. |
-| 19 | Infrastructure demand | Missing | Missing | Claude | 2 | 13, 43 | Nothing. |
+| 19 | Infrastructure demand | Works, with limits | Missing | Claude | 2 | 13, 43 | A town of a million people worked out by hand; an arithmetic slip in the printed bed example found and not repeated Limits: Amounts for the whole town. No pipes or lines are laid out, industry and bulk users are extra, power is the national aim of 2005. For review by: Town planner, public health and electrical engineers. |
 | 20 | Parametric 3D city model | Partial | Partial | Claude | 4 | 54 | Neighbours in 3D from the map. Missing: built from rules, changed by numbers. |
 | 21 | Urban growth simulation | Missing | Missing | Astra | 4 | 13, 62 | Nothing. |
 | 22 | Development potential | Partial | Partial | Claude | 3 | 44 | Plot tool: FSI, margins, height. Missing: comparing uses by worth. |

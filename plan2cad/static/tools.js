@@ -295,6 +295,23 @@ const TOOLS = {
       { id: "wards", label: "Wards: name, people, hectares, one a line", type: "area", wide: true, slow: true, value: "", hint: "West, 48200, 1100", more: true },
     ],
   },
+  needs: {
+    name: "Services", heading: "What do so many people need?",
+    lead: "Schools, clinics, halls, parks, police and shops with their land, and the water, sewage, power and waste of a town.",
+    typed: "Type the people", preset: { people: 150000, area: 1200 },
+    path: ["Type the people", "Say what is there", "See what is missing and download"],
+    doing: "Counting the services.", set: "The place", check: "What is needed", kinds: ["pdf", "dxf", "xlsx"], choices: true,
+    fields: [
+      { id: "people", label: "People to plan for", value: 150000, min: 1, max: 1e9, step: 1 }, { id: "today", label: "People today", value: "", hint: "to compare", min: 1, step: 1 },
+      { id: "area", label: "Area of the plan, hectares", value: "", hint: "for the share", min: 0.01 }, { id: "group", label: "Show", value: "all" },
+      { id: "have", label: "What is there: name, number, one a line", type: "area", wide: true, slow: true, value: "", hint: "Primary school, 18" },
+      { id: "town", label: "Water network", value: "town", wide: true },
+      { id: "own", label: "Own norms: name, people for one, hectares", type: "area", wide: true, slow: true, value: "", hint: "Primary school, 4000, 0.5", more: true },
+      { id: "spare", label: "More people from around, %", value: 0, min: 0, max: 100, more: true }, { id: "started", label: "Build the last one from, % of its people", value: 50, min: 0, max: 100, more: true },
+      { id: "lost", label: "Water lost in pipes, %", value: 15, min: 0, max: 60, more: true }, { id: "sewage", label: "Water that becomes sewage, %", value: 80, min: 0, max: 100, more: true },
+      { id: "each", label: "Electricity a person, kWh a year", value: 1000, min: 0, max: 20000, more: true },
+    ],
+  },
   swept: {
     name: "Swept path", heading: "Does the vehicle get round?",
     lead: "A fire engine, a refuse truck or your own vehicle at a corner, or along a line in your drawing.",

@@ -181,8 +181,7 @@ def main():
     pages = ("", "plan", "roads", "compare", "plot", "parking", "landuse", "layout", "survey",
              "street", "highway", "scheme", "details", "audit", "update", "approval", "rules",
              "site", "marking", "water", "gis", "people", "swept", "storm", "daylight", "noise",
-             "vastu",
-             "solar", "schedule")
+             "vastu", "solar", "schedule", "needs")
     for _ in range(60):  # it may just be starting
         try:
             call("/", limit=2)
@@ -210,6 +209,8 @@ def main():
     step("one project for all tools", project)
     step("water and tanks", lambda: tool("/api/water", [], ("pdf", "dxf"), homes=8))
     step("people", lambda: tool("/api/people", [(file, "census.csv")], ("pdf", "xlsx"), area=25))
+    step("services for the people", lambda: tool("/api/needs", [], ("pdf", "xlsx"),
+                                                 people=150000))
     step("swept path", lambda: tool("/api/swept", [(file, "yard.dxf")], ("pdf", "dxf"),
                                     vehicle="refuse"))
     step("storm water", lambda: tool("/api/storm", [(file, "drains.xlsx")], ("pdf", "dxf", "xlsx")))

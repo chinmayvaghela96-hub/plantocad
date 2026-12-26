@@ -32,6 +32,7 @@ const Work = (() => {
     details: { label: "Details", name: "Toilet, kitchen, stair, electrical and pipe details", page: "/details", icon: "details", pic: "details", text: "A detail sheet for every room, from your floor plan.", words: "enlarged bathroom electrical plumbing drainage pipes stack water" },
     water: { label: "Water", name: "Water and tanks", page: "/water", icon: "water", text: "The water of a day, and both tanks drawn to scale.", words: "demand tank underground overhead litres sewage pump plumbing" },
     people: { label: "People", name: "Population and density", page: "/people", icon: "people", text: "How many people will live here, by nine methods tried on past counts.", words: "population forecast census density households projection" },
+    needs: { label: "Services", name: "Schools, clinics, parks, water and power", page: "/needs", icon: "school", text: "What so many people need, what is missing, and the land for it.", words: "amenities infrastructure demand urdpfi school hospital park sewage waste electricity land" },
     swept: { label: "Turning", name: "Swept path of a vehicle", page: "/swept", icon: "turning", text: "Does the fire engine get round the corner? The kerb it needs.", words: "swept path turning radius fire tender truck refuse vehicle kerb" },
     storm: { label: "Rain", name: "Storm water, drains and recharge", page: "/storm", icon: "rain", text: "Rain that runs off, the tank that holds it back, every drain sized.", words: "stormwater runoff drainage detention harvesting recharge pipe rational" },
     vastu: { label: "Vastu", name: "Vastu of the rooms", page: "/vastu", icon: "vastu", text: "Which direction every room lies in, and which rooms could change places.", words: "vastu vaastu direction north pooja shastra" },
@@ -63,8 +64,8 @@ const Work = (() => {
   // From the city to the room: seven scales, and at each one the tools that belong to it. The first ones
   // stand in the bar; all of them are in the list of the scale. ratio: where the scale begins on the rule.
   const SCALES = [
-    { id: "city", name: "City", line: "Who owns what, and which street goes where", ratio: 60000, tools: ["scheme", "landuse", "people", "highway", "gis"] },
-    { id: "near", name: "Neighbourhood", line: "Sun, wind, ground and what stands round the plot", ratio: 4000, tools: ["site", "landuse", "layout", "survey", "noise", "people", "scheme", "gis"] },
+    { id: "city", name: "City", line: "Who owns what, and which street goes where", ratio: 60000, tools: ["scheme", "landuse", "people", "needs", "highway", "gis"] },
+    { id: "near", name: "Neighbourhood", line: "Sun, wind, ground and what stands round the plot", ratio: 4000, tools: ["site", "landuse", "layout", "survey", "noise", "people", "needs", "scheme", "gis"] },
     { id: "site", name: "Site", line: "Junctions, streets and the lines on them", ratio: 600, tools: ["junction", "count", "report", "street", "swept", "highway", "marking", "storm", "noise", "survey"] },
     { id: "plot", name: "Plot", line: "What the rules allow, and where the building stands", ratio: 220, tools: ["plot", "parking", "storm", "swept", "layout", "approval", "survey"] },
     { id: "building", name: "Building", line: "All floors, one over the other", ratio: 140, tools: ["three", "floors", "lift", "cut", "model", "sheets", "amounts", "schedule", "water", "solar", "compare", "update", "approval"] },
@@ -73,6 +74,7 @@ const Work = (() => {
   ];
   const ICONS = {
     people: "M12 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM1 21c0-5 3-7 7-7s7 2 7 7M16 4.500a4 4 0 0 1 0 7M18 14.500c3 .5 5 2.500 5 6.500", turning: "M5 22v-8a7 7 0 0 1 7-7h9M16 2l5 5-5 5M11 22v-6a3 3 0 0 1 3-3h7",
+    school: "M12 3 23 8 12 13 1 8ZM5 10v6c0 2 3 4 7 4s7-2 7-4v-6M23 8v7",
     rain: "M7 14a5 5 0 0 1 0-10 6 6 0 0 1 11 2 4 4 0 0 1 0 8ZM8 17l-1 4m6-4-1 4m6-4-1 4", vastu: "M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18", daylight: "M3 3h8v18H3zM3 12h8M14 7l7-3M14 12h8M14 17l7 3", noise: "M3 9v6h4l5 5V4L7 9ZM16 9a4 4 0 0 1 0 6M19 6a9 9 0 0 1 0 12",
     solar: "M6 10h15l-3 11H3ZM11 10 8.500 21M16 10l-2.500 11M4.500 15.500h15M5 2v3M1 4l2 2M9 4 7 6", bars: "M3 5h8M7 12h9M12 19h9M3 2v20",
     water: "M12 2C8 8 5 11.500 5 15a7 7 0 0 0 14 0C19 11.500 16 8 12 2ZM9 16a3 3 0 0 0 3 3",

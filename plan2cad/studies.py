@@ -23,7 +23,7 @@ from .site import land, lists, rooms
 from .site.api import _File, _kept, _pick, answer, once
 from .site.drawing import Drawing
 from .sun import solar
-from .urban import people
+from .urban import needs, people
 from .water import storm
 from .works import cash, schedule
 
@@ -95,6 +95,56 @@ def _whole(value: float, name: str) -> int:
     if value != int(value):
         raise DrawingError(f"Type a whole number for {name}.")
     return int(value)
+
+
+# -- what the people need -- #
+
+def _ha(value: float) -> float:
+    return round(value, 2)
+
+
+@router.get("/needs/choices")
+def needs_choices() -> dict:
+    return {"town": [[k, f"{name}, {litres} litres"] for k, (name, litres) in needs.WATER.items()],
+            "group": [["all", "All kinds"], *([g, g] for g in needs.GROUPS)]}
+
+
+@router.post("/needs")
+@router.post("/needs/export")
+def needs_tool(
+    number: float = Form(150_000, alias="people", ge=1, le=needs.MOST),
+    today: float = Form(0, ge=0, le=needs.MOST), area: float = Form(0, ge=0, le=1e7),
+    have: str = Form("", max_length=6000), own: str = Form("", max_length=6000),
+    group: str = Form("all"), started: float = Form(50, ge=0, le=100),
+    spare: float = Form(0, ge=0, le=100), town: str = Form("town"),
+    lost: float = Form(needs.LOST, ge=0, le=60), sewage: float = Form(needs.SEWAGE, ge=0, le=100),
+    each: float = Form(needs.UNITS, ge=0, le=20_000), kind: str = Form(""),
+    title: str = _WORDS["title"], date: str = _WORDS["date"],
+):
+    if group not in ("all", *needs.GROUPS) or town not in needs.WATER:
+        raise HTTPException(422, "Choose from the lists.")
+
+    def make() -> Drawing:
+        norms = needs.change(lists.typed(own, ("=Name", "People", "Hectares"), 1, 80)
+                             ) if own.strip() else needs.NORMS
+        stand: dict[str, int] = {}
+        for name, n in lists.typed(have, ("=Name", "Number"), 1, 120) if have.strip() else []:
+            if name in stand:
+                raise DrawingError(f"“{name}” stands twice in what is there.")
+            stand[name] = _whole(n, name)
+        found = needs.solve(
+            number, today=today or None, area=area or None, have=stand, norms=norms,
+            groups=None if group == "all" else [group], started=started / 100, spare=spare,
+            town=town, lost=lost, sewage=sewage, each=each)
+        out = needs.draw(found)
+        s = found.services
+        out.more["facts"] = {"town.water": _ha(s.made), "town.sewage": _ha(s.sewage),
+                             "town.waste": _ha(s.waste[1]), "town.beds": math.ceil(s.beds)}
+        if group == "all":
+            out.more["facts"]["town.services"] = _ha(found.land()[1])
+        return out
+
+    return answer(make, kind, title, date)
 
 
 # -- swept paths -- #

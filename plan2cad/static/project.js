@@ -9,6 +9,7 @@ const Project = (() => {
     "/rules": { place: "plot.place", zone: "plot.zone", use: "building.use", road: "plot.road", floors: "building.floors" },
     "/details": { floors: "building.floors", tall: "building.storey" },
     "/people": { family: "people.home" },
+    "/needs": { people: "people.forecast" },
     "/storm": { roof: "building.floor_area" },
     "/noise": { floors: "building.floors", storey: "building.storey", family: "people.home" },
     "/water": { homes: "building.homes", people: "people.home", town: "people.town", toilets: "building.toilets" },

@@ -4,6 +4,7 @@ import math
 
 from ..model import DrawingError
 from ..site import rules, water
+from ..urban import needs
 from .core import Book, Fact, Module
 
 PLACES = tuple(k for k in rules.PLACES if k != "own")
@@ -49,6 +50,13 @@ FACTS = [
          scale="city"),
     Fact("people.year", "That year", low=1, high=9999, scale="city"),
     Fact("people.homes", "Homes they need", "homes", scale="city"),
+    Fact("town.water", "Water the town has to make", "MLD", low=0, digits=2, scale="city"),
+    Fact("town.sewage", "Sewage of the town", "MLD", low=0, digits=2, scale="city"),
+    Fact("town.waste", "Waste of the town in a day, at most", "tonnes", low=0, digits=1,
+         scale="city"),
+    Fact("town.beds", "Hospital beds", "beds", low=0, scale="city"),
+    Fact("town.services", "Land for services, at most", "hectares", low=0, digits=1,
+         scale="city"),
     Fact("storm.peak", "Rain that runs off at most", "litres/s", digits=1, scale="plot"),
     Fact("storm.tank", "Rain to hold back", "cu m", digits=1, scale="plot"),
     Fact("solar.panels", "Solar panels", low=0, high=100_000),
@@ -145,6 +153,14 @@ def _homes(v: dict) -> dict:
         "" if "people.home" in v else " of 5, assumed"))}
 
 
+def _town(v: dict) -> dict:
+    s = needs.services(v["people.forecast"])
+    return {"town.water": (s.made, "135 litres a person and 15% lost in the pipes, assumed"),
+            "town.sewage": (s.sewage, "80% of the water used, assumed"),
+            "town.waste": s.waste[1],
+            "town.beds": (math.ceil(s.beds), "5 days for each stay, 80% of the beds filled")}
+
+
 def _solar(v: dict) -> dict:
     if v["solar.panels"] != int(v["solar.panels"]):
         raise DrawingError("Type a whole number of panels.")
@@ -178,6 +194,9 @@ MODULES = [
            _cost, ("cost.gst",), "", "A quantity surveyor"),
     Module("homes", "Homes for the people to come", ("people.forecast",), ("people.homes",),
            _homes, ("people.home",), "", "A town planner"),
+    Module("town", "Water, sewage, waste and beds of the town", ("people.forecast",),
+           ("town.water", "town.sewage", "town.waste", "town.beds"), _town, (),
+           "URDPFI Guidelines 2014", "A town planner"),
     Module("solar", "Solar panels", ("solar.panels", "solar.watts", "solar.yield"),
            ("solar.kwp", "solar.kwh"), _solar, (), "", "An electrical and a structural engineer"),
 ]

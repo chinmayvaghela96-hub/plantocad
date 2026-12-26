@@ -302,20 +302,26 @@
   "group": "Urban design and town planning",
   "name": "Public amenity demand",
   "before": "missing",
-  "status": "missing",
+  "status": "limited",
   "owner": "claude",
   "stage": 2,
   "scale": "near",
   "needs": [
    13
   ],
-  "today": "Nothing",
+  "today": "67 services of the URDPFI Guidelines 2014 with units, land and what is missing against what is there; own norms",
   "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "code": [
+   "plan2cad/urban/needs.py",
+   "plan2cad/studies.py",
+   "plan2cad/static/tools.js"
+  ],
+  "tests": [
+   "tests/test_needs.py"
+  ],
+  "proof": "Units and land of ten services for 150,000 people worked out by hand from the printed tables",
+  "limits": "Norms of 2014 that rest on NBC 2005 and the Delhi plan of 2021; later or state norms have to be typed. Numbers only, no places: how far people walk is feature 16.",
+  "review": "Town planner"
  },
  {
   "n": 16,
@@ -383,7 +389,7 @@
   "group": "Urban design and town planning",
   "name": "Infrastructure demand",
   "before": "missing",
-  "status": "missing",
+  "status": "limited",
   "owner": "claude",
   "stage": 2,
   "scale": "city",
@@ -391,13 +397,19 @@
    13,
    43
   ],
-  "today": "Nothing",
+  "today": "Water, losses, fire water, sewage, electricity, substations, waste and hospital beds of a town",
   "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "code": [
+   "plan2cad/urban/needs.py",
+   "plan2cad/studies.py",
+   "plan2cad/static/tools.js"
+  ],
+  "tests": [
+   "tests/test_needs.py"
+  ],
+  "proof": "A town of a million people worked out by hand; an arithmetic slip in the printed bed example found and not repeated",
+  "limits": "Amounts for the whole town. No pipes or lines are laid out, industry and bulk users are extra, power is the national aim of 2005.",
+  "review": "Town planner, public health and electrical engineers"
  },
  {
   "n": 20,
