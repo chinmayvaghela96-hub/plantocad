@@ -66,6 +66,11 @@
       <details id="audit"><summary>Check the whole plan <span id="auditcount"></span></summary>
         <p class="note">Sizes, rooms, doors, walls, stairs and words. Building rules only when you choose them under Your project.</p>
         <button id="auditgo">Check now</button><p class="note" id="auditnote" role="status"></p><ul id="auditlist"></ul></details>
+      <details id="options"><summary>Find other layouts <span id="optionscount"></span></summary>
+        <p class="note">Other ways to lay out the same rooms of a flat between the same outer walls. Each one is drawn, read back and measured before you see it.</p>
+        <div id="optionswish"></div>
+        <div class="row"><button id="optionsgo" class="primary" disabled>Find layouts</button><button id="optionsmore" class="quiet">Try others</button></div>
+        <p class="note" id="optionsnote" role="status"></p><div id="optionslist"></div></details>
       <details id="letter"><summary>Answer an objection letter <span id="lettercount"></span></summary>
         <p class="note">Open the letter of the office: PDF, photo, Word or text. Every objection is measured on this plan. You decide each answer. The letter stays on this computer.</p>
         <div class="row"><label class="button">Open the letter<input id="letterfile" type="file" accept=".pdf,.docx,.txt,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.webp"></label><button id="letterdrop" class="quiet" hidden>Remove it</button></div>
@@ -161,6 +166,7 @@
 <script src="/static/handoff.js"></script>
 <script src="/static/app.js"></script>
 <script src="/static/letter.js"></script>
+<script src="/static/options.js"></script>
 <script src="/static/edit.js"></script>
 </body>
 </html>

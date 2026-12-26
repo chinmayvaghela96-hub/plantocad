@@ -220,6 +220,10 @@ def _more(plan: Plan, drawn: lines.Redrawn, rest: list[dict], model: Model) -> l
     gone = set(drawn.gone)
     here = {n: i for n, i in plan.items.items() if n not in gone}
     here |= {i.id: i for i in drawn.items}
+    # What the walls took with them does not have to be erased once more.
+    rest = [c | {"items": [n for n in c["items"] if n not in gone]}
+            if c.get("op") == "erase" and isinstance(c.get("items"), list) else c for c in rest]
+    rest = [c for c in rest if c.get("op") != "erase" or c.get("items") or c.get("item")]
     page = things.apply(here, rest, model)
     old = [n for n in page.gone if n in plan.items]
     fresh = [i for i in drawn.items if i.id not in set(page.gone)] + list(page.new.values())
@@ -236,8 +240,11 @@ def _make(plan: Plan, walls: list[dict], rest: list[dict], force: bool
     if not done.ok and not force:
         return done, None
     _exact(done.model, done.changed)
+    leaving = {n for c in rest if c.get("op") == "erase" and isinstance(c.get("items"), list)
+               for n in c["items"] if isinstance(n, int) and n in plan.items
+               and plan.items[n].kind == "text"}
     drawn = lines.redraw(list(plan.items.values()), plan.model, done.model, done.before,
-                         done.after)
+                         done.after, frozenset(leaving))
     if rest:
         drawn = _more(plan, drawn, rest, done.model)
         if not walls:

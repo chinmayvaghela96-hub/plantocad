@@ -97,7 +97,7 @@ const Edit = (() => {
     if (chosen && !get(chosen)) chosen = null;
     room = null; panel(); draw(); askMarks(700); autosave(); $("report").textContent = ""; $("check").hidden = true;
     clearTimeout(lookTimer); lookTimer = setTimeout(look, 250);
-    letter.changed();
+    letter.changed(); options.changed();
     if (checked) { checked.old = true; audited(); clearTimeout(checkTimer); if (checked.follow) checkTimer = setTimeout(audit, 400); }
   }
 
@@ -283,7 +283,7 @@ const Edit = (() => {
         if (!had) now.model = got.model;
         now.index = null; rooms = got.rooms; doubts = got.doubts;
       } finally { hint(""); }
-      checked = null; audited(); project_(); letter.enter();
+      checked = null; audited(); project_(); letter.enter(); options.enter();
       stop(); on = true; tool = "select"; chosen = room = null; selected.clear(); focus = null;
       document.body.classList.add("editing"); $("tools").hidden = true; $("edittools").hidden = $("editor").hidden = false;
       pick("select"); panel(); $("side").scrollTop = 0; fit(); canvas.focus({ preventScroll: true });
@@ -332,8 +332,10 @@ const Edit = (() => {
     return queue;
   }
   function refuse(text) { const box = $("ask"); box.hidden = false; box.className = "stop"; box.replaceChildren(make("p", { textContent: text }), make("div", { className: "row" }, make("button", { textContent: "OK", onclick: () => { box.hidden = true; } }))); }
-  function spotted(problems) {
-    return make("ul", {}, ...problems.map((p) => make("li", { className: p.level }, make("button", { textContent: p.text, onclick: () => show(p) }))));
+  function spotted(problems) { // many of the same kind take one line, and the rest opens on a click
+    const one = (p) => make("li", { className: p.level }, make("button", { textContent: p.text, onclick: () => show(p) })), kinds = new Map();
+    for (const p of problems) { const k = p.level + p.text.replace(/[\d.,x ]+/g, " "); kinds.set(k, [...(kinds.get(k) || []), p]); }
+    return make("ul", {}, ...[...kinds.values()].flatMap((ps) => ps.length < 4 ? ps.map(one) : [one(ps[0]), make("li", { className: ps[0].level }, make("details", { className: "more" }, make("summary", { textContent: `${ps.length - 1} more like this` }), make("ul", {}, ...ps.slice(1).map(one))))]));
   }
   function tell(notes) { const box = $("ask"); box.hidden = false; box.className = "warn"; box.replaceChildren(make("p", { textContent: "Done. Please check:" }), spotted(notes), make("div", { className: "row" }, make("button", { textContent: "OK", onclick: () => { box.hidden = true; focus = null; draw(); } }))); }
   function question(steps, got, text) {
@@ -680,6 +682,9 @@ const Edit = (() => {
   const letter = Letter({ ask, about, figures, effect, say_, make, act, feet, autosave, get: () => plan, state: () => now?.at,
     made: (no) => trail(now, now.at).map((s) => s.text).filter((t) => t.startsWith(`Objection ${no}: `)).map((t) => t.slice(12 + no.length)),
     zoom: ([x, y], reach) => { const m = Math.max(2.2, reach * 1.3); chosen = room = null; focus = [drawn([x, y])]; zoomTo([...drawn([x - m, y - m]), ...drawn([x + m, y + m])]); panel(); } });
+
+  const options = Options({ ask, about, figures, effect, act, make, feet, autosave, get: () => now, state: () => now?.at, chosen: () => chosen && get(chosen),
+    zoom: ([x, y], reach) => { chosen = room = null; focus = [drawn([x, y])]; zoomTo([...drawn([x - reach, y - reach]), ...drawn([x + reach, y + reach])]); panel(); } });
 
   // ---- buttons and keys --------------------------------------------------
   const undo = () => now.at !== 0 && go(now.steps[now.at].from), redo = () => now.steps[now.at].next && go(now.steps[now.at].next);

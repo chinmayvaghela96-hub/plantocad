@@ -701,14 +701,17 @@ def _rooms(page: _Page, before: Model, rooms_before: list, rooms_after: list, so
 
 
 def redraw(items: list[Item], before: Model, after: Model, rooms_before: list,
-           rooms_after: list) -> Redrawn:
-    """What to take out of the drawing and what to put in."""
+           rooms_after: list, leaving: frozenset = frozenset()) -> Redrawn:
+    """What to take out of the drawing and what to put in. ``leaving``: words that are erased in
+    the same step, so nothing is written in their place."""
     touched = {i for i in before.elements.keys() | after.elements.keys()
                if before.elements.get(i) is not after.elements.get(i)
                and before.elements.get(i) != after.elements.get(i)}
     shapes = [m.elements[i].shape for m in (before, after) for i in touched
               if i in m.elements and m.elements[i].kind != "way"]
     page = _Page(items, before)
+    for i in leaving:
+        page.items.pop(i, None)
     if not shapes:
         return Redrawn([], [], [])
     zone = shapely.union_all(shapes)

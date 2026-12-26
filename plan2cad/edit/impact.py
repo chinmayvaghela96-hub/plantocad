@@ -151,6 +151,12 @@ def _rooms(was: State, now: State) -> list[dict]:
     pairs = sorted(((a.shape.intersection(b.shape).area, i, k) for i, a in enumerate(old)
                     for k, b in enumerate(new) if a.shape.intersects(b.shape)), reverse=True)
     left, right, out = {}, set(), []
+    # In a new layout a room may lie somewhere else: its name says which one it is.
+    names = [[r.name for r in rs if not r.name.startswith("Room ")] for rs in (old, new)]
+    for i, a in enumerate(old):
+        if names[0].count(a.name) == names[1].count(a.name) == 1:
+            left[i] = next(k for k, b in enumerate(new) if b.name == a.name)
+            right.add(left[i])
     for area, i, k in pairs:
         if i not in left and k not in right and area > 0.2 * min(old[i].shape.area,
                                                                  new[k].shape.area):

@@ -30,7 +30,7 @@ SHORTEST = 0.02
 SLANT = 0.17  # sine of the angle (10 degrees) from which two walls cross each other
 KINDS = ("move", "end", "thick", "slide", "width", "kind", "add_wall", "add_opening", "delete",
          "cut", "shift", "lock", "confirm", "swing",
-         "room")
+         "room", "merge", "open")
 
 
 _NAME = re.compile(r"(?:\b[Tt]he (?:door|window|opening) )?\b([WDNCP])(\d{1,7})\b")
@@ -462,6 +462,15 @@ def _do(m: Model, change: dict) -> None:
         _cut(m, change)
     elif op == "room":
         _room(m, change)
+    elif op == "merge":
+        _merge(m, change)
+    elif op == "open":  # a way between two rooms where no wall stands
+        a, b = _place(change, "a"), _place(change, "b")
+        thick = _number(change, "thick", 0.02, 3)
+        if math.dist(a, b) < 0.3:
+            raise Refused("An open way must be at least 300 mm wide.")
+        e = Element(m.fresh("way"), "way", bar(a, b, thick), _pt(a), _pt(b), thick, state="added")
+        m.elements[e.id] = e
     elif op == "shift":
         e = _get(m, change, "block")
         by = _place(change, "by")
@@ -533,6 +542,37 @@ def _room(m: Model, change: dict) -> None:
             raise Refused("The wall on this side is not square to this size.")
         if abs(grow * share) > FINE:
             _do(m, {"op": "move", "id": wall.id, "by": grow * share * math.copysign(1, turn)})
+
+
+def _merge(m: Model, change: dict) -> None:
+    """Pieces of one straight wall become one wall, with all their doors and windows."""
+    ids = change.get("ids")
+    if not isinstance(ids, list) or not 1 < len(ids) <= 50:
+        raise Refused("Choose at least two walls to join.")
+    walls = [_get(m, {**change, "id": i}, "wall") for i in dict.fromkeys(ids)]
+    first = max(walls, key=lambda w: w.long)
+    d, (lo, hi) = first.way, _faces(first)
+    n = _normal(first)
+    for w in walls:
+        near = sorted((float(n @ w.a), float(n @ w.b)))
+        if abs(float(w.way @ n)) > SLANT or near[0] < lo - 0.02 or near[1] > hi + 0.02 or abs(
+                w.thick - first.thick) > 0.05:
+            raise Refused(f"{w.id} does not run straight on from {first.id}.")
+    spans = sorted(tuple(sorted((float(d @ w.a), float(d @ w.b)))) for w in walls)
+    if any(b[0] - a[1] > 0.6 for a, b in zip(spans, spans[1:])):
+        raise Refused("There is a gap between these walls.")
+    middle = n * float(n @ first.a)
+    a, b = d * spans[0][0] + middle, d * max(s[1] for s in spans) + middle
+    gaps = [bar(d * p[1] + middle, d * q[0] + middle, first.thick)
+            for p, q in zip(spans, spans[1:]) if q[0] - p[1] > 1e-6]
+    shape = _one(safe.union_all([*(w.shape for w in walls), *gaps], GRID / 5),
+                 bar(a, b, first.thick))
+    for w in walls:
+        for o in m.inside(w.id):
+            m.elements[o.id] = replace(o, host=first.id)
+        if w is not first:
+            del m.elements[w.id]
+    _put(m, first, a=_pt(a), b=_pt(b), shape=shape)
 
 
 def _cut(m: Model, change: dict) -> None:
@@ -719,9 +759,23 @@ def check(before: Model, after: Model, touched: set[str]) -> list[Problem]:
             if w.id == e.id or w.kind != "wall" or abs(w.way @ _normal(e)) > SLANT \
                     or (w.id in touched and w.id < e.id):
                 continue
-            both = e.shape.intersection(w.shape).area
-            x, y = before.elements.get(e.id), before.elements.get(w.id)
-            already = x.shape.intersection(y.shape).area if x and y else 0.0
+            shared = e.shape.intersection(w.shape)
+            both = shared.area
+            if both > 0.003:  # two walls may meet inside a third one that crosses both
+                n = _normal(e)
+                for c in tree.query(shared, predicate="intersects"):
+                    if solid[c].kind == "wall" and abs(solid[c].way @ n) > 0.98:
+                        shared = shared.difference(solid[c].shape)
+                both = shared.area
+            if both <= 0.003:
+                continue
+            # What lay on each other before, also under the name of a wall that was joined.
+            y, already = before.elements.get(w.id), 0.0
+            if y is not None and old_tree is not None:
+                already = sum(was[c].shape.intersection(y.shape).area
+                              for c in old_tree.query(y.shape, predicate="intersects")
+                              if was[c].id != y.id and was[c].kind == "wall"
+                              and abs(was[c].way @ _normal(e)) <= SLANT)
             if both > already + max(0.003, 0.05 * min(e.shape.area, w.shape.area)):
                 out.append(Problem("stop", f"{e.id} would run into {w.id}.", _spot(w),
                                    [e.id, w.id]))
