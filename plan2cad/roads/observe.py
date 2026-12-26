@@ -27,7 +27,8 @@ SLOT = 300.0  # seconds in one line of the table over time
 
 def _feet(way: Way) -> np.ndarray:
     """Time, and where the vehicle touches the road."""
-    return np.array([(p[0], p[1], p[5] + p[7] / 2, p[3]) for p in way.path], float)
+    low = 0 if way.down else 0.5
+    return np.array([(p[0], p[1], p[5] + low * p[7], p[3]) for p in way.path], float)
 
 
 class Approach:

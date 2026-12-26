@@ -122,7 +122,7 @@
     const mine = turn, start = Date.now(), url = "/api/roads/video/" + video.video;
     try {
       const drawn = lines.map((l, arm) => l && { arm, a: l.a, b: l.b, into: into(arm) }).filter(Boolean);
-      const id = (await (await call(url + "/count", { place, lines: drawn, today: options[0], people: $("film-people").checked })).json()).job;
+      const id = (await (await call(url + "/count", { place, lines: drawn, today: options[0], people: $("film-people").checked, view: $("film-view").value })).json()).job;
       let state, n = 0;
       do {
         await new Promise((r) => setTimeout(r, 1000));
@@ -165,6 +165,7 @@
     $("film-signal").replaceChildren(...[
       w.signal ? `The signal repeats every ${w.signal.cycle} seconds.` : "No signal that repeats was found.",
       w.scaled ? `Lengths come from your lines and the road sizes in step 2. ${w.off === null ? "Two lines alone do not show whether those sizes are right, so check a length below." : `They fit each other within ${w.off} m.`}` : `No lengths. ${w.why || ""}`,
+      w.view === "above" ? "Read as a drone film from straight above. People are not counted there, and some two-wheelers are missed: compare the pictures below with your own eyes." : "",
       w.small ? "People are small in this picture. On a test film with people of this size only four in ten were found: count them by hand, or film from closer." : "",
       "Vehicles hidden behind others are missing, so real queues and waits are often a little longer.",
     ].filter(Boolean).map((t) => el("li", { textContent: t })));

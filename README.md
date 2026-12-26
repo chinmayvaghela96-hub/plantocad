@@ -386,6 +386,15 @@ up to three layouts in a traffic simulation and draws the chosen one in CAD, in 
   - The finder is DAMO-YOLO-T of [UVH-26](https://huggingface.co/iisc-aim/UVH-26) (Indian Institute of
     Science; model Apache-2.0, pictures CC BY 4.0). On 150 of its own validation pictures it finds
     90% of the vehicles and 85% of what it marks is right.
+  - Films from a drone that looks straight down have a finder of their own, trained here on the Songdo Vision
+    pictures (Korea, CC BY 4.0). The page finds out by itself which kind of film it is, or you say so. On 40
+    Indian drone pictures never used in training (DRASHTI-HaOBB, 2,036 vehicles, used once and only for this
+    test) it found 77.5% of the vehicles with 57% of its marks right, or 67% with 73% right when set stricter.
+    The finder for roadside films got 35% of them at 56% right.
+    Cars 98 to 99%, two-wheelers only 49 to 63%, so count those with care. No whole drone film with a hand
+    count has been tested yet. People are not counted from straight above.
+    Which kind it is was told right for 11 of 12 unused drone pictures and for all of 45 street photos; in
+    doubt it takes the roadside, and the page always lets you say it yourself.
 * Drivers keep left. Following gaps are set so that a 7 m approach passes about 740 PCU per hour of
   green per metre, near the published 720. Nothing is calibrated against a real junction, so results
   only compare options. An option is called better only if it wins in all three random
@@ -482,7 +491,8 @@ Results were judged by scale, by comparison with the source file and by eye, not
 ## Limits
 
 * Thanks for data and models: [Swiss Dwellings](https://zenodo.org/records/7788422) v3.0.0 (Archilyse, CC BY
-  4.0) for the layout tests, D-FINE (Apache-2.0) for people in films, UVH-26 for vehicles.
+  4.0) for the layout tests, D-FINE (Apache-2.0) for people in films, UVH-26 for vehicles, Songdo Vision (CC BY 4.0)
+  for vehicles seen from a drone.
 
 * Walls thicker than 40 cm, and rooms open to each other, are often left without a room area.
 * Old, angled or curved buildings come out in part. Faint pencil sheets lose walls.

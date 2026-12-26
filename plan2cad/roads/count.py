@@ -53,6 +53,7 @@ class Way:
     path: list = field(default_factory=list)
     hits: int = 0
     seen: float = 0.0
+    down: bool = False  # filmed straight from above: the middle of the box stands on the road
 
     def __post_init__(self) -> None:
         self.seen = self.time
@@ -91,7 +92,8 @@ class Way:
         self.hits += 1
         self.seen = self.time
         x, y, w, h = self.box
-        self.path.append((self.time, x, y + 0.3 * h, self.size, sure, y, w, h))
+        foot = y if self.down else y + 0.3 * h
+        self.path.append((self.time, x, foot, self.size, sure, y, w, h))
 
 
 def pair(cost: np.ndarray, most: float) -> list[tuple[int, int]]:
@@ -142,7 +144,8 @@ def overlap(a: np.ndarray, b: np.ndarray) -> np.ndarray:
 class Follower:
     """Ties the vehicles of one picture to those of the pictures before."""
 
-    def __init__(self) -> None:
+    def __init__(self, down: bool = False) -> None:
+        self.down = down
         self.live: list[Way] = []
         self.done: list[Way] = []
 
@@ -178,7 +181,7 @@ class Follower:
                 taken.add(int(these[j]))
         for j in strong:
             if int(j) not in taken:
-                way = Way(boxes[j].astype(float), now)
+                way = Way(boxes[j].astype(float), now, down=self.down)
                 way.correct(boxes[j], scores[j])
                 self.live.append(way)
         keep = []
@@ -400,7 +403,14 @@ def nearer(detect, picture: np.ndarray, parts: list[tuple]) -> tuple[np.ndarray,
                | (top[:, 0] > w - 3) & (x + w < wide) | (top[:, 1] > h - 3) & (y + h < high))
         found.append((boxes[~cut] + [x, y, 0, 0], scores[~cut]))
     boxes, scores = (np.concatenate(part) for part in zip(*found))
-    if len(found) == 1 or not len(boxes):
+    if len(found) == 1:
+        return boxes, scores
+    return once(boxes, scores)
+
+
+def once(boxes: np.ndarray, scores: np.ndarray, most: float = 0.55) -> tuple:
+    """Every vehicle once, where several looks at a picture found it: the surest box stays."""
+    if not len(boxes):
         return boxes, scores
     area = boxes[:, 2:].prod(1)
     same_ = overlap(boxes, boxes)
@@ -408,7 +418,7 @@ def nearer(detect, picture: np.ndarray, parts: list[tuple]) -> tuple[np.ndarray,
     inside = both / np.minimum(area[:, None], area[None])
     keep: list[int] = []
     for n in np.argsort(-(scores if scores.ndim == 1 else scores.max(1)), kind="stable"):
-        if not (same_[n, keep] >= 0.55).any() and not (inside[n, keep] >= 0.8).any():
+        if not (same_[n, keep] >= most).any() and not (inside[n, keep] >= 0.8).any():
             keep.append(int(n))
     return boxes[keep], scores[keep]
 
@@ -549,15 +559,24 @@ def shown(picture: np.ndarray, gates: list[Gate], ways: list[Way], move: np.ndar
 
 
 def watch(film: Film, gates: list[Gate], tell, show=lambda picture: None,
-          stopped=lambda: False, walkers=None) -> dict:
+          stopped=lambda: False, walkers=None, view: str = "auto") -> dict:
     """Look through the whole video. ``gates`` in parts of the picture; ``tell`` gets the part that
     is done and the seconds of video behind it, ``show`` a picture now and then. ``walkers`` also
-    follows the people on foot."""
+    follows the people on foot. ``view``: "side", "above" or "auto" for the way the camera looks."""
+    from . import above
+
     size = np.array([film.wide, film.high])
     gates = [Gate(tuple(np.array(g.a) * size), tuple(np.array(g.b) * size),
                   tuple(np.array(g.into) * size)) for g in gates]
-    follower, shake, slits = Follower(), Shake(film.first), [Slit(g) for g in gates]
-    parts = closer(gates, size)
+    long = above.car(film.first) if view != "side" else None
+    if view == "above" and long is None:
+        raise DrawingError("The first picture shows no cars that can be known from straight above, "
+                           "so their size is not known. Let the video begin with some cars in it.")
+    down = view == "above" or long is not None and above.looks_down(film.first, long)
+    follower, shake, slits = Follower(down), Shake(film.first), [Slit(g) for g in gates]
+    parts = [] if down else closer(gates, size)
+    if down:
+        walkers = None  # nobody can be told from a post by the top of the head
     if walkers:
         walkers.gates = gates
     due = column = pause = now = 0.0
@@ -576,7 +595,8 @@ def watch(film: Film, gates: list[Gate], tell, show=lambda picture: None,
             due = max(due + 1 / RATE, now)
             move = shake.look(picture)
             # The far roads take turns, so that it takes twice as long at most.
-            boxes, scores = vehicles(picture, parts[looks % len(parts):][:1] if parts else [])
+            boxes, scores = above.detect(picture, long) if down else vehicles(
+                picture, parts[looks % len(parts):][:1] if parts else [])
             if walkers:  # in half as many pictures only half of them can be followed
                 walkers.add(now, picture, boxes, move)
             looks += 1
@@ -594,7 +614,7 @@ def watch(film: Film, gates: list[Gate], tell, show=lambda picture: None,
         raise DrawingError("This video is shorter than 5 seconds. Film at least 15 minutes.")
     ways = follower.ways()
     return {"seconds": now, "found": events(ways, gates), "slits": slits, "ways": ways,
-            "gates": gates,
+            "gates": gates, "view": "above" if down else "side",
             "moved": shake.most / math.hypot(*size)}
 
 

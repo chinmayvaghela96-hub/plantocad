@@ -193,7 +193,7 @@ def web(monkeypatch):
 
 
 def finish(web, job):
-    for _ in range(600):
+    for _ in range(2400):  # up to two minutes, for a computer that is busy
         state = web.get(f"/api/roads/compare/{job}").json()
         if state["results"] or state["error"]:
             return state

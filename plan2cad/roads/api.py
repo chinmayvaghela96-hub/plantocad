@@ -444,6 +444,7 @@ class Watch(Strict):
     place: Place
     today: Option | None = None  # the junction as it is, for the scale of the picture
     people: bool = True  # also count who walks over the roads
+    view: Literal["auto", "side", "above"] = "auto"  # where the camera is
     lines: list[Line] = Field(min_length=1, max_length=6)
 
 
@@ -466,12 +467,14 @@ def count_video(name: str, body: Watch) -> dict:
         try:
             got = count.watch(
                 seen, gates, lambda part, now: (tell(part), film.update(now=now)),
-                lambda picture: film.update(picture=picture), lambda: film["stop"], walkers)
+                lambda picture: film.update(picture=picture), lambda: film["stop"], walkers,
+                body.view)
         finally:
             seen.close()
             film["busy"] = False
             if film["stop"]:
                 film["folder"].cleanup()
+        walkers = None if got["view"] == "above" else walkers
         got["people"] = people.crossed(walkers.ways(), got["gates"]) if walkers else None
         got["small"] = bool(walkers and walkers.small)
         film.update(found=got, turns=turns, roads=len(body.place.arms), arms=arms, fit=None)
@@ -496,6 +499,7 @@ def _look(film: dict) -> dict:
     scale = film["ground"]
     film["watched"] = observe.whole(film["found"], film["turns"], scale) | {
         "arms": film["arms"], "why": film["why"], "small": film["found"].get("small", False),
+        "view": film["found"].get("view", "side"),
         # Two lines always fit, so only a third one tests the plan.
         "off": None if scale is None or len(film["arms"]) < 3 else round(scale.off, 1)}
     film["fit"] = None

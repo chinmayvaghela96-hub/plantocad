@@ -149,6 +149,7 @@
     <div class="roads-row" id="film-roads" role="group" aria-label="Roads"></div>
     <canvas id="film-canvas" aria-label="First picture of the video. Drag to draw a line across a road."></canvas>
     <label class="check"><input id="film-people" type="checkbox" checked> Also count people who walk over the roads. This takes longer.</label>
+    <label>Where the camera is<select id="film-view"><option value="auto">Find out</option><option value="side">On a roof, a bridge or at the road</option><option value="above">A drone that looks straight down</option></select></label>
     <div class="row"><button id="film-go" class="primary" type="button" disabled>Start counting</button><button id="film-skip" type="button">This road is not in the video</button><button id="film-turn" type="button" hidden>Turn the arrow</button><span class="note" id="film-time"></span></div>
   </div>
   <div id="film-run" hidden>
