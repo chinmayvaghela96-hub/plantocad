@@ -12,7 +12,7 @@ from shapely.geometry import Polygon, box
 
 from plan2cad import building, convert, ifc
 from plan2cad import cad_export as cad
-from plan2cad.model import item_from_dict
+from plan2cad.model import DrawingError, item_from_dict
 from tests.plans import bungalow, to_pdf
 
 
@@ -201,3 +201,37 @@ def test_noise_in_a_wall_with_a_window_goes():
     assert len(made.exterior.coords) == 5 and made.hausdorff_distance(box(0, 0, 4, 0.2)) < 0.003
     ring = shapely.Point(0, 0).buffer(3, 64).difference(shapely.Point(0, 0).buffer(2.8, 64))
     assert ifc._clean(ring).symmetric_difference(ring).area < 0.01 * ring.area
+
+
+def solid_of(items, k=1.0):
+    walls = [Polygon(i.pts) for i in items if i.layer == "A-WALL" and i.closed and len(i.pts) > 2]
+    whole = Polygon()
+    for wall in sorted(walls, key=lambda w: -w.area):  # holes are outlines of their own
+        whole = whole.symmetric_difference(wall.buffer(0))
+    return affinity.scale(whole, k, k, origin=(0, 0))
+
+
+def test_a_model_opens_again_as_plans(house):
+    """Our own model, read by another developer's reader: the same walls, doors and rooms."""
+    raw = house["ifc"].encode()
+    first = convert.read(raw, "house.ifc", 0)
+    assert first["type"] == "ifc" and first["scale"]["mm_per_unit"] == 1
+    assert first["pages"] == 2 and first["page"] == 1, "the ground floor opens first"
+    assert first["storeys"] == ["Ground", "First"]
+    for n, floor in enumerate(house["floors"]):
+        got = convert.read(raw, "house.ifc", n + 1)
+        items = [item_from_dict(i) for i in got["items"]]
+        swings = sum(i.kind == "arc" and i.layer == "A-DOOR" for i in items)
+        assert swings == floor["doors"], got["storeys"][n]
+        names = " ".join(i.text.upper() for i in items if i.kind == "text")
+        assert ("KITCHEN" if n == 0 else "BED ROOM") in names
+        assert got["areas"] and got["areas"][0]["name"] == got["storeys"][n]
+        assert solid_of(items).area > 5e6
+
+
+def test_a_model_without_walls_is_refused():
+    with pytest.raises(DrawingError):
+        convert.read(b"ISO-10303-21;\nHEADER;\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n"
+                     b"ENDSEC;\nEND-ISO-10303-21;\n", "empty.ifc", 1)
+    with pytest.raises(DrawingError):
+        convert.read(b"not a model", "bad.ifc", 1)

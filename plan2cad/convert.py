@@ -17,6 +17,7 @@ from . import (
     cad_export,
     dwg,
     dxf_reader,
+    ifcread,
     marking,
     pdf_reader,
     poured,
@@ -72,8 +73,11 @@ def _read(content: bytes, extension: str, page: int) -> dict:
                            "Formats to Most Compatible, and try again.")
     if extension in PICTURES:
         return _read_paper(paper_sheet.open_picture(content), "picture", 1, 1)
+    if extension == "ifc":
+        return _read_ifc(content, page)
     if extension not in ("pdf", "dxf"):
-        raise DrawingError("Upload a DWG, DXF or PDF, or a JPG or PNG picture of a floor plan.")
+        raise DrawingError("Upload a DWG, DXF, IFC or PDF, or a JPG or PNG picture of a floor "
+                           "plan.")
     if extension == "pdf":
         page = page or _first_plan(content)
         source = pdf_reader.read_pdf(content, page)
@@ -247,6 +251,38 @@ def _plain(value):
     if isinstance(value, (list, tuple)):
         return [_plain(v) for v in value]
     return value.item() if hasattr(value, "item") else value
+
+
+def _read_ifc(content: bytes, page: int) -> dict:
+    """A building model from Revit, ArchiCAD or another program: every storey is one page."""
+    model = ifcread.read(content)
+    drawn = [(s, items) for s in sorted(model.storeys, key=lambda s: s.elevation)
+             if s.walls and (items := ifcread.plan(s))]
+    if not drawn:
+        raise DrawingError("No storey with walls was found in this IFC file.")
+    ground = next((n for n, (s, _) in enumerate(drawn) if s.elevation > -0.5 and s.spaces),
+                  next((n for n, (s, _) in enumerate(drawn) if s.elevation > -0.5), 0))
+    at = min(page - 1, len(drawn) - 1) if page else ground
+    storey, items = drawn[at]
+    for item in items:
+        item.src, item.sure = item.layer, True
+    result = analyse(items, declared=1.0, cad=True)
+    names = [s.name or f"Storey {n + 1}" for n, (s, _) in enumerate(drawn)]
+    for area in result["areas"]:
+        area["name"] = names[at]
+    result |= {"type": "ifc", "pages": len(drawn), "page": at + 1, "floors": [], "storeys": names}
+    result["warnings"] = [
+        f"This is {names[at]}, cut 1.2 m above its floor. Doors and windows stand where the model "
+        "has them. The side a door opens to is drawn as the file says it, so check a few."]
+    left = sum(model.unsupported.values())
+    if left:
+        result["warnings"].append(f"{left} shapes of the model are of a kind that is not read "
+                                  "and are left out of this plan.")
+    lost = [w.name or w.global_id for w in storey.walls if not w.area]
+    if lost:
+        result["warnings"].append(f"{len(lost)} walls have no shape and are not drawn: "
+                                  + ", ".join(lost[:3]) + ("…" if len(lost) > 3 else "."))
+    return result
 
 
 def analyse(

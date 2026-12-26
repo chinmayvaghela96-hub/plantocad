@@ -180,7 +180,7 @@ def video():
 def main():
     pages = ("", "plan", "roads", "compare", "plot", "parking", "landuse", "layout", "survey",
              "street", "highway", "scheme", "details", "audit", "update", "approval", "rules",
-             "site", "marking", "water")
+             "site", "marking", "water", "gis")
     for _ in range(60):  # it may just be starting
         try:
             call("/", limit=2)
@@ -207,6 +207,8 @@ def main():
     step("cost of a floor", cost)
     step("one project for all tools", project)
     step("water and tanks", lambda: tool("/api/water", [], ("pdf", "dxf"), homes=8))
+    step("map files", lambda: tool("/api/gis", [(file, "plots.geojson")],
+                                   ("pdf", "dxf", "xlsx", "geojson", "shp", "gpkg")))
     step("plot", lambda: tool("/api/plot", [], ("pdf", "dxf")))
     step("parking", lambda: tool("/api/parking", [], ("pdf", "dxf", "xlsx"), every=8.2))
     step("land use", lambda: tool("/api/landuse", [], ("pdf", "dxf", "xlsx"), lat=23.0262,

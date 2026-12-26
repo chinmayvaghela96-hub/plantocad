@@ -18,7 +18,6 @@ import numpy as np
 import shapely
 from shapely.geometry import LineString, MultiLineString, MultiPolygon, Point, Polygon
 from shapely.geometry.base import BaseGeometry
-from shapely.ops import polygonize
 from shapely.strtree import STRtree
 
 from . import safe
@@ -490,16 +489,16 @@ def _fill_junctions(segments: list[Segment], runs: list[_WallRun],
     """Union the wall strips and fill the small corner/T-junction squares between them."""
     strips = [run.footprint for run in runs]
     tree = STRtree(strips)
+    lines = shapely.linestrings(segments) if segments else np.empty(0, dtype=object)
     linework = safe.union_all(
-        [LineString(s) for s in segments] + [strip.exterior for strip in strips],
+        [*lines, *shapely.get_exterior_ring(strips)],
         grid_size=_GRID,
     )
     solid = safe.union_all(strips, grid_size=_GRID)
     shapely.prepare(solid)
     patches = []
-    for cell in polygonize(linework):
-        if solid.contains(cell.representative_point()):
-            continue
+    cells = shapely.get_parts(shapely.polygonize(shapely.get_parts(linework)))
+    for cell in cells[~shapely.contains(solid, shapely.point_on_surface(cells))]:
         near = tree.query(cell, predicate="dwithin", distance=0.005)
         if len(near) == 0:
             continue
@@ -508,7 +507,7 @@ def _fill_junctions(segments: list[Segment], runs: list[_WallRun],
         sides = sorted((math.dist(corners[0], corners[1]), math.dist(corners[1], corners[2])))
         if sides[0] <= thickness * 1.1 + 0.005 and sides[1] <= thickness * 2.5:
             patches.append(cell)
-    patches += _unfinished_joints(runs, segments)
+    patches += _unfinished_joints(runs, lines)
     solid = safe.union_all([solid, *patches], grid_size=_GRID)
     return _tidy(safe.union_all([solid, *_thick_parts(outlines, solid)], grid_size=_GRID))
 
@@ -519,13 +518,14 @@ def _thick_parts(outlines: Iterable[list[Segment]], solid: BaseGeometry) -> list
     Inside a closed outline around walls only small pieces without a wall may be left, and the
     outline itself must go round them; the inside of a duct has wall faces round it instead.
     """
+    outlines = [lines for lines in outlines if len(lines) >= 4]
+    if not outlines:
+        return []
     out = []
     # In pieces, so that every outline meets only the walls beside it.
     walls = np.array(_polygons(solid.buffer(0.002, join_style="mitre"), 0), dtype=object)
     tree = STRtree(walls)
     for lines in outlines:
-        if len(lines) < 4:
-            continue
         ring = Polygon([a for a, _ in lines])
         if not ring.is_valid or ring.area < 0.05:
             continue
@@ -562,7 +562,7 @@ def with_cast(solid: BaseGeometry, shapes: list[Polygon]) -> BaseGeometry:
     return _tidy(safe.union_all([solid, *missing], grid_size=_GRID)) if missing else solid
 
 
-def _unfinished_joints(runs: list[_WallRun], segments: list[Segment]) -> list[Polygon]:
+def _unfinished_joints(runs: list[_WallRun], lines: np.ndarray) -> list[Polygon]:
     """Where one face runs on and the other stops briefly, too short to be an opening.
 
     This is an inner line that was trimmed a little before the wall it should meet.
@@ -571,7 +571,7 @@ def _unfinished_joints(runs: list[_WallRun], segments: list[Segment]) -> list[Po
     for run in runs:
         by_face[id(run.low_line)].append((run, run.high))
         by_face[id(run.high_line)].append((run, run.low))
-    lines = STRtree([LineString(s) for s in segments])
+    tree = None
     patches = []
     for sharing in by_face.values():
         sharing.sort(key=lambda item: item[0].start)
@@ -580,7 +580,9 @@ def _unfinished_joints(runs: list[_WallRun], segments: list[Segment]) -> list[Po
                 continue
             strip = a.strip(a.end, b.start)
             inside = strip.buffer(-0.01, join_style="mitre")
-            if inside.is_empty or not len(lines.query(inside, predicate="intersects")):
+            if tree is None:
+                tree = STRtree(lines)
+            if inside.is_empty or not len(tree.query(inside, predicate="intersects")):
                 patches.append(strip)
     return patches
 
@@ -649,22 +651,23 @@ def rooms_within(walls: BaseGeometry, gap: float, at: list[Point] | None = None
     The walls grow by half the gap; what is left inside then grows back to the walls.
     """
     if at is not None:
+        if not at:
+            return []
         walls = _round_these(walls, gap, at)
     # Each wall by itself and then together: ten times faster than all of them in one go.
     parts = np.array(_without_slits(walls, gap).geoms, dtype=object)
     thick = shapely.union_all(shapely.buffer(parts, gap / 2, join_style="mitre"))
     rings = [Polygon(ring) for part in _polygons(thick) for ring in part.interiors]
     if at is not None:
-        if not at or not rings:
+        if not rings:
             return []
         near = STRtree(at).query(rings, predicate="dwithin", distance=gap)[0]
         rings = [rings[i] for i in sorted(set(near))]
     # A right corner is 0.71 of the gap away. A longer point would stick out through an opening.
-    return [
-        room for ring in rings
-        for room in _polygons(ring.buffer(gap / 2, join_style="mitre").intersection(
-            ring.buffer(0.75 * gap)))
-    ]
+    # Match Polygon.buffer's 16 segments per quadrant on the rounded corners.
+    square = shapely.buffer(rings, gap / 2, join_style="mitre", quad_segs=16)
+    rounded = shapely.buffer(rings, 0.75 * gap, quad_segs=16)
+    return [room for shape in shapely.intersection(square, rounded) for room in _polygons(shape)]
 
 
 # --------------------------------------------------------------------------- #

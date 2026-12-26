@@ -6,6 +6,7 @@ const Work = (() => {
     open: { label: "Open", name: "Paper, PDF or CAD to a measured plan", page: "/plan", icon: "bring", pic: "plan", text: "A photo or scan of a paper plan, a PDF, DWG or DXF becomes clean, measured CAD.", words: "import scan photo trace convert upload file dwg dxf" },
     recent: { label: "Recent", name: "Recent work", icon: "history", text: "Go on where you stopped.", words: "last continue project saved" },
     survey: { label: "Survey", name: "Site survey to map", page: "/survey", icon: "site", pic: "survey", text: "Survey points become contours, cut and fill, and the ground in 3D.", words: "levels contour total station csv earthwork" },
+    gis: { label: "Map files", name: "Map files (SHP, GeoJSON, GeoPackage) and CAD on the map", page: "/gis", icon: "place", text: "Open GIS files, put a drawing at its real coordinates, save for CAD or GIS.", words: "gis shapefile shp geojson gpkg geopackage qgis arcgis utm coordinates georeference crs" },
     plot: { label: "What fits", name: "What can I build here?", page: "/plot", icon: "limits", pic: "plot", text: "Margins, floors, area and parking by the rules of the city.", words: "fsi margin setback envelope allowed permissible" },
     size: { label: "Size", name: "Check the size", page: "/plan", icon: "ruler", text: "See how the size was found, or set it from one length you know.", words: "scale measure calibrate length" },
     lines: { label: "Lines", name: "Lines and layers", page: "/plan", icon: "layers", text: "What was found, and every line on its layer.", words: "layer correct issues suspicious" },
@@ -54,8 +55,8 @@ const Work = (() => {
   // From the city to the room: seven scales, and at each one the tools that belong to it. The first ones
   // stand in the bar; all of them are in the list of the scale. ratio: where the scale begins on the rule.
   const SCALES = [
-    { id: "city", name: "City", line: "Who owns what, and which street goes where", ratio: 60000, tools: ["scheme", "landuse", "highway"] },
-    { id: "near", name: "Neighbourhood", line: "Sun, wind, ground and what stands round the plot", ratio: 4000, tools: ["site", "landuse", "layout", "survey", "scheme"] },
+    { id: "city", name: "City", line: "Who owns what, and which street goes where", ratio: 60000, tools: ["scheme", "landuse", "highway", "gis"] },
+    { id: "near", name: "Neighbourhood", line: "Sun, wind, ground and what stands round the plot", ratio: 4000, tools: ["site", "landuse", "layout", "survey", "scheme", "gis"] },
     { id: "site", name: "Site", line: "Junctions, streets and the lines on them", ratio: 600, tools: ["junction", "count", "report", "street", "highway", "marking", "survey"] },
     { id: "plot", name: "Plot", line: "What the rules allow, and where the building stands", ratio: 220, tools: ["plot", "parking", "layout", "approval", "survey"] },
     { id: "building", name: "Building", line: "All floors, one over the other", ratio: 140, tools: ["three", "floors", "lift", "cut", "model", "sheets", "amounts", "water", "compare", "update", "approval"] },

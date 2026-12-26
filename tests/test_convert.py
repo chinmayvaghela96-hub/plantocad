@@ -7,6 +7,7 @@ import ezdxf
 import pytest
 
 from plan2cad.convert import analyse, build_dxf, build_model, read, relayer_dxf
+from plan2cad.dxf_reader import read_dxf
 from plan2cad.model import DrawingError, Item, item_from_dict
 from plan2cad.scale import MM_PER_POINT, parse_length, parse_room_size
 from tests import styles
@@ -283,3 +284,45 @@ def test_wall_thicknesses_do_not_outvote_the_long_sizes():
         items.append(Item(len(items), "text", [(x + 6, 1.0)], text=str(size), h=5, w=10))
     scale = analyse(items)["scale"]
     assert scale["proven"] and scale["mm_per_unit"] == pytest.approx(17.6389, rel=1e-4)
+
+
+@pytest.mark.parametrize("wrong", [
+    {"kind": "circle", "c": [0, 0], "r": -5}, {"kind": "circle", "c": [0, 0], "r": 0},
+    {"kind": "circle", "r": 5}, {"kind": "arc", "c": [0, 0], "r": -1, "a0": 0, "a1": 90},
+    {"kind": "arc", "c": [0, 0], "r": 0, "a0": 0, "a1": 90},
+    {"kind": "poly", "pts": [[1, 1]], "closed": True}, {"kind": "poly", "pts": [[1, 1]]},
+    {"kind": "poly", "pts": [[1, 1], [1, 1], [1, 1]], "closed": True},
+    {"kind": "poly", "pts": [[0, 0], [5, 0], [0, 0]], "closed": True},
+    {"kind": "poly", "pts": []}, {"kind": "text", "text": "a"}, {"kind": "star", "pts": [[0, 0]]},
+    {"kind": "circle", "c": [0, 0], "r": float("nan")},
+    {"kind": "poly", "pts": [[0, 0], [1e13, 0]]},
+    {"kind": "circle", "c": [0, float("inf")], "r": 1}])
+def test_impossible_shapes_are_refused(wrong):
+    """Found by an independent check of version 0.2.0: a circle of negative size came through."""
+    with pytest.raises(DrawingError, match="not valid"):
+        item_from_dict({"id": 1, **wrong})
+
+
+def test_possible_shapes_are_kept():
+    for good in ({"kind": "circle", "c": [0, 0], "r": 1e-3}, {"kind": "text", "pts": [[0, 0]]},
+                 {"kind": "poly", "pts": [[0, 0], [5, 0]]},
+                 {"kind": "poly", "pts": [[0, 0], [5, 0], [5, 5]], "closed": True},
+                 {"kind": "arc", "c": [0, 0], "r": 2, "a0": 350, "a1": 10}):
+        assert item_from_dict({"id": 1, **good}).kind == good["kind"]
+
+
+def test_damaged_shapes_in_a_file_are_left_out_and_counted():
+    """One of them must not stop the whole drawing, and nothing of it may be drawn."""
+    doc = ezdxf.new("R2010", units=6)
+    space = doc.modelspace()
+    space.add_line((0, 0), (5, 0))
+    space.add_circle((1, 1), 2)
+    for radius in (0, -3):
+        space.add_circle((1, 1), radius)
+        space.add_arc((1, 1), radius, 0, 90)
+    space.add_lwpolyline([(1, 1)], close=True)
+    out = io.StringIO()
+    doc.write(out)
+    found = read_dxf(out.getvalue().encode())
+    assert [i.kind for i in found["items"]] == ["poly", "circle"]
+    assert [i.id for i in found["items"]] == [0, 1] and found["skipped"]["damaged shape"] == 4

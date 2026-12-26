@@ -3,8 +3,8 @@
 const $ = (id) => document.getElementById(id);
 const el = (tag, more = {}, ...inside) => { const e = Object.assign(document.createElement(tag), more); e.append(...inside); return e; };
 const CAD = ".dwg,.dxf,.pdf";
-const PLAN = ".dwg,.dxf,.pdf,.jpg,.jpeg,.png";
-const NAMES = { dwg: "AutoCAD (DWG)", dxf: "Other CAD (DXF)", pdf: "PDF sheet", xlsx: "Excel table", dae: "SketchUp (DAE)", portal: "For the online portal (ZIP)", zip: "The whole set (ZIP)" };
+const PLAN = ".dwg,.dxf,.ifc,.pdf,.jpg,.jpeg,.png";
+const NAMES = { dwg: "AutoCAD (DWG)", dxf: "Other CAD (DXF)", pdf: "PDF sheet", xlsx: "Excel table", dae: "SketchUp (DAE)", portal: "For the online portal (ZIP)", zip: "The whole set (ZIP)", geojson: "GeoJSON", shp: "Shapefile (ZIP)", gpkg: "GeoPackage" };
 
 const USES_OF_WATER = [["", "None"], ["office", "Offices"], ["canteen", "Offices with a canteen"], ["school", "Day school"], ["boarding", "Boarding school"], ["hostel", "Hostel"], ["hotel", "Hotel"], ["restaurant", "Restaurant"], ["cinema", "Cinema, hall"], ["hospital", "Hospital with laundry"], ["nurses", "Nurses' home, medical quarters"], ["factory", "Factory without bathrooms"], ["bathing", "Factory with bathrooms"]];
 const TOOLS = {
@@ -134,6 +134,20 @@ const TOOLS = {
       { id: "reach", label: "Shown from the middle", value: "500", options: [["250", "250 m"], ["500", "500 m"], ["900", "900 m"]], when: noFile },
       { id: "size", label: "Compared with a", value: "metro", options: [["small", "Small town"], ["medium", "Medium town"], ["large", "Large city"], ["metro", "Metropolitan city"]] },
       { id: "each", label: "Pieces", value: "false", options: [["false", "One for each use in a block"], ["true", "Every building on its own"]], wide: true, more: true, when: noFile },
+    ],
+  },
+  gis: {
+    name: "Map files", heading: "Open a map file, or put a drawing on the map",
+    lead: "Open a Shapefile, GeoJSON or GeoPackage, or a CAD drawing. You see it, set its place on the earth, and save it for CAD or GIS.",
+    files: [{ id: "file", label: "Open the file", hint: "SHP in a ZIP, GeoJSON, GPKG, DWG, DXF", accept: ".zip,.shp,.geojson,.json,.gpkg,.dwg,.dxf" }], example: { file: "plots.geojson" },
+    path: ["Open the map file or drawing", "Check its place on the earth", "Save it for CAD or GIS"],
+    doing: "Reading the map.", set: "The place", check: "The map", kinds: ["pdf", "dwg", "dxf", "xlsx", "geojson", "shp", "gpkg"],
+    fields: [
+      { id: "own", label: "The file is in", value: "auto", wide: true, options: [["auto", "What the file says"], ["local", "A grid of its own"], ["32642", "UTM zone 42N"], ["32643", "UTM zone 43N"], ["32644", "UTM zone 44N"], ["32645", "UTM zone 45N"], ["32646", "UTM zone 46N"], ["32647", "UTM zone 47N"], ["4326", "Degrees (WGS 84)"], ["3857", "Web Mercator"]] },
+      { id: "to", label: "Save in", value: "auto", wide: true, options: [["auto", "Metres where possible"], ["utm", "UTM, by its place"], ["4326", "Degrees (WGS 84)"], ["3857", "Web Mercator"], ["file", "Leave it as it is"]] },
+      { id: "known", label: "Points you know in both: x y = east north", type: "area", value: "", wide: true, hint: "0 0 = 253410.2 2546120.5\n85.4 0 = 253494.9 2546131.7" },
+      { id: "way", label: "Fit them by", value: "auto", more: true, options: [["auto", "Turn, one size"], ["shift", "Shift only"], ["affine", "Stretch as well"]] },
+      { id: "words", label: "Column written on the map", type: "text", value: "auto", more: true, slow: true },
     ],
   },
   survey: {
@@ -384,7 +398,7 @@ function fields() {
     if (f.by) { f.options = lists[f.id]?.[values[f.by]] || []; if (!f.options.some(([v]) => v === values[f.id])) values[f.id] = f.options[0]?.[0] ?? ""; }
     const input = f.options
       ? el("select", {}, ...f.options.map(([v, t]) => new Option(t, v, false, String(v) === String(values[f.id]))))
-      : el("input", { type: f.type || "number", value: values[f.id], ...(f.min !== undefined ? { min: f.min } : {}), ...(f.max !== undefined ? { max: f.max } : {}), step: f.step ?? "any", ...(f.hint ? { placeholder: f.hint } : {}) });
+      : f.type === "area" ? el("textarea", { value: values[f.id], rows: 3, placeholder: f.hint || "", spellcheck: false }) : el("input", { type: f.type || "number", value: values[f.id], ...(f.min !== undefined ? { min: f.min } : {}), ...(f.max !== undefined ? { max: f.max } : {}), step: f.step ?? "any", ...(f.hint ? { placeholder: f.hint } : {}) });
     input.id = `f-${f.id}`;
     input[f.slow ? "onchange" : "oninput"] = () => { values[f.id] = input.value; if (f.quiet) return; if (f.sets) { Object.assign(values, f.sets[input.value]); fields(); } if (!input.checkValidity()) return; clearTimeout(timer); timer = setTimeout(() => { if (all.some((x) => x.by === f.id)) fields(); else layoutFields(); if (made) run(); }, f.options ? 0 : 450); };
     const label = el("label", { className: f.wide ? "wide" : "" }, f.label, input);

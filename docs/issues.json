@@ -1,0 +1,82 @@
+[
+ {
+  "id": "audit-1",
+  "file": "plan2cad/model.py",
+  "found_by": "independent audit of 0.2.0",
+  "severity": "wrong result",
+  "what": "Circles and arcs with zero or negative radius were accepted",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_convert.py::test_impossible_shapes_are_refused"
+ },
+ {
+  "id": "audit-2",
+  "file": "plan2cad/model.py",
+  "found_by": "independent audit of 0.2.0",
+  "severity": "wrong result",
+  "what": "Closed outlines with one or two corners were accepted",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_convert.py::test_impossible_shapes_are_refused"
+ },
+ {
+  "id": "audit-3",
+  "file": "plan2cad/dxf_reader.py",
+  "found_by": "claude",
+  "severity": "wrong result",
+  "what": "The same impossible shapes came in through a DXF file. They are left out and counted now",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_convert.py::test_damaged_shapes_in_a_file_are_left_out_and_counted"
+ },
+ {
+  "id": "audit-4",
+  "file": "plan2cad/licence.py",
+  "found_by": "independent audit of 0.2.0",
+  "severity": "limit",
+  "what": "The licence check is off as long as the owner has not made a key pair",
+  "status": "open",
+  "owner": "claude",
+  "test": ""
+ },
+ {
+  "id": "audit-5",
+  "file": "plan2cad/cost",
+  "found_by": "independent audit of 0.2.0",
+  "severity": "limit",
+  "what": "Only 42 rates of the official book of 2023-24",
+  "status": "open",
+  "owner": "claude",
+  "test": ""
+ },
+ {
+  "id": "audit-6",
+  "file": "installer/build.py",
+  "found_by": "independent audit of 0.2.0",
+  "severity": "limit",
+  "what": "The setup holds readable Python and JavaScript",
+  "status": "open",
+  "owner": "claude",
+  "test": ""
+ },
+ {
+  "id": "pipes-1",
+  "file": "plan2cad/site/plumbing.py",
+  "found_by": "claude",
+  "severity": "wrong result",
+  "what": "On one of 25 real plans a water pipe ends more than 5 cm from its fitting",
+  "status": "open",
+  "owner": "claude",
+  "test": ""
+ },
+ {
+  "id": "pipes-2",
+  "file": "plan2cad/site/plumbing.py",
+  "found_by": "claude",
+  "severity": "limit",
+  "what": "Minutes on the largest real plan",
+  "status": "open",
+  "owner": "claude",
+  "test": ""
+ }
+]

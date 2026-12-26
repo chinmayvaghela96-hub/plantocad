@@ -38,6 +38,7 @@ def _places(room: Room, size, zone, front: float, taken, corners=False) -> list[
     """(side, a, b, body, body with the free floor before it, to the nearer corner)"""
     wide, deep = size
     inner, out = room.shape.buffer(0.01), []
+    shapely.prepare([inner, taken])
     for n, (_, _, length) in enumerate(room.sides):
         if length < wide:
             continue
@@ -49,9 +50,9 @@ def _places(room: Room, size, zone, front: float, taken, corners=False) -> list[
             if m - half < -0.011 or m + half > length + 0.011:
                 continue
             free = room.patch(n, m - half, m + half, deep + front)
-            if body.intersection(taken).area > 1e-4 or not inner.contains(body):
+            if not inner.contains(body) or not inner.contains(free):
                 continue
-            if not inner.contains(free):
+            if taken.intersects(body) and body.intersection(taken).area > 1e-4:
                 continue
             out.append((n, a, a + wide, body, free, min(a, length - a - wide)))
     return out
@@ -61,8 +62,18 @@ def _apart(p: list, q: list, shared=False) -> np.ndarray:
     """Which pairs work: no body in another body or in the free floor of another."""
     b, f = np.array([x[3] for x in p])[:, None], np.array([x[4] for x in p])[:, None]
     c, g = np.array([x[3] for x in q])[None], np.array([x[4] for x in q])[None]
-    return (shapely.area(shapely.intersection(b, g)) < 1e-4) & (
-        shapely.area(shapely.intersection(b if shared else f, c)) < 1e-4)
+    return _clear(b, g) & _clear(b if shared else f, c)
+
+
+def _clear(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """Which pairs do not overlap. Most lie far apart, and their boxes tell that at once."""
+    p, q = shapely.bounds(a), shapely.bounds(b)
+    near = (p[..., 0] < q[..., 2]) & (q[..., 0] < p[..., 2]) & (
+        p[..., 1] < q[..., 3]) & (q[..., 1] < p[..., 3])
+    out = np.ones(near.shape, bool)
+    i, j = np.nonzero(near)
+    out[i, j] = shapely.area(shapely.intersection(a[i, 0], b[0, j])) < 1e-4
+    return out
 
 
 def _once(place):

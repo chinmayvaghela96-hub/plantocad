@@ -16,7 +16,7 @@
     <div id="empty">
       <h1>Put a plan on the table</h1>
       <p id="purpose">A photo or scan of a paper plan, a PDF, DWG or DXF. It becomes clean, measured CAD and 3D.</p>
-      <div class="row"><label class="button primary big">Choose a file<input id="file2" type="file" accept=".pdf,.dwg,.dxf,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.webp,.p2c"></label><button class="big" data-example="house.pdf">Try a PDF plan</button><button class="big" data-example="house-photo.jpg">Try a paper photo</button></div>
+      <div class="row"><label class="button primary big">Choose a file<input id="file2" type="file" accept=".pdf,.dwg,.dxf,.ifc,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.webp,.p2c"></label><button class="big" data-example="house.pdf">Try a PDF plan</button><button class="big" data-example="house-photo.jpg">Try a paper photo</button></div>
       <div id="recent" hidden><h2>Go on where you stopped</h2><ul></ul></div>
       <p class="note">You can also drop the file anywhere on this page. It stays on this computer.</p>
       <img class="sheetpic" src="/static/examples/plan.svg" alt="">
@@ -30,7 +30,7 @@
   <nav id="top" aria-label="Project">
     <button id="editundo" data-icon="undo" disabled title="Undo (Ctrl Z)" aria-label="Undo"></button><button id="editredo" data-icon="redo" disabled title="Redo (Ctrl Y)" aria-label="Redo"></button>
     <button id="saveproject" data-icon="save" hidden title="Save the original file and every change in one project file (Ctrl S)" aria-label="Save project"></button>
-    <label class="button" id="open" data-icon="bring" title="Open another drawing"><span class="sr">Open</span><input id="file" type="file" aria-label="Open another drawing" accept=".pdf,.dwg,.dxf,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.webp,.p2c"></label>
+    <label class="button" id="open" data-icon="bring" title="Open another drawing"><span class="sr">Open</span><input id="file" type="file" aria-label="Open another drawing" accept=".pdf,.dwg,.dxf,.ifc,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.webp,.p2c"></label>
     <button id="issue" disabled>Drawings</button>
   </nav>
   <div id="lean" role="group" aria-label="View"><button id="flat" aria-pressed="true" title="Plan (M)">Plan</button><button id="solidview" aria-pressed="false" title="Model (M)">Model</button></div>
@@ -70,7 +70,7 @@
         <p id="assumed" hidden>* Heights are standard sizes. A floor plan does not show them, so confirm them.</p></section>
     <section data-panel="floors" id="floorbox"><h2>Floors <span id="floorcount"></span></h2><p class="note" id="floornote"></p>
           <ol id="floors"></ol>
-          <div class="row"><button id="addthis">Add this plan</button><label class="button">Add from a file<input id="addfile" type="file" accept=".pdf,.dwg,.dxf,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.webp"></label></div>
+          <div class="row"><button id="addthis">Add this plan</button><label class="button">Add from a file<input id="addfile" type="file" accept=".pdf,.dwg,.dxf,.ifc,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.webp"></label></div>
       <div class="row"><button id="stack" class="primary">Build it in 3D</button></div>
       <h4 id="levelhead" hidden>Show the building up to</h4><div id="levels" role="group" aria-label="Show the building up to" hidden></div></section>
     <section data-panel="cut"><h2>Cut</h2><label id="cutting">Height of the cut <output></output><input id="cut" type="range" min="0" max="1" step="0.001" value="1" aria-label="Height of the cut"></label><p class="note">Pull it down to look into the floor.</p></section>

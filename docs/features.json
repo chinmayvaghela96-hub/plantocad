@@ -647,7 +647,7 @@
   "name": "Room daylight",
   "before": "missing",
   "status": "missing",
-  "owner": "claude",
+  "owner": "astra",
   "stage": 2,
   "scale": "room",
   "needs": [],
@@ -1212,17 +1212,23 @@
   "group": "Collaboration and exchange",
   "name": "IFC import",
   "before": "missing",
-  "status": "missing",
+  "status": "limited",
   "owner": "astra",
   "stage": 1,
   "scale": "building",
   "needs": [],
-  "today": "Nothing",
+  "today": "A model from Revit, ArchiCAD or another program opens like any other plan: every storey is a page with its walls, doors, windows, stairs, columns and room names at true size",
   "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
+  "code": [
+   "plan2cad/ifcread.py",
+   "plan2cad/convert.py"
+  ],
+  "tests": [
+   "tests/test_ifcread.py",
+   "tests/test_ifc.py"
+  ],
+  "proof": "On a Revit house that was kept back from the developer, the width and length of all 47 walls are those the file states. In another house the 7 gross room areas agree. A model made by this program opens again with the same doors on both floors.",
+  "limits": "IFC only, no .rvt. A few curved shapes of curtain walls are left out and counted. Room areas are gross; the net areas a file states can be smaller. The storeys are not stacked into a 3D building by themselves yet",
   "review": ""
  },
  {
@@ -1230,17 +1236,23 @@
   "group": "Collaboration and exchange",
   "name": "GIS files: SHP, GeoJSON, GeoPackage",
   "before": "missing",
-  "status": "missing",
+  "status": "limited",
   "owner": "astra",
   "stage": 1,
   "scale": "city",
   "needs": [],
-  "today": "Nothing",
+  "today": "Shapefile, GeoJSON and GeoPackage are opened, joined with CAD, shown to scale and saved again in the three formats",
   "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
+  "code": [
+   "plan2cad/gis/vector.py",
+   "plan2cad/gis/sheet.py"
+  ],
+  "tests": [
+   "tests/test_gis.py",
+   "tests/test_gis_sheet.py"
+  ],
+  "proof": "Countries, places, rivers and towns of Natural Earth (11,878 shapes) were read and saved in the three formats without a difference.",
+  "limits": "QGIS and ArcGIS were not at hand to open the saved files. No raster maps",
   "review": ""
  },
  {
@@ -1248,20 +1260,27 @@
   "group": "Collaboration and exchange",
   "name": "Georeferenced CAD and GIS",
   "before": "partial",
-  "status": "partial",
+  "status": "limited",
   "owner": "astra",
   "stage": 2,
   "scale": "near",
   "needs": [
    62
   ],
-  "today": "Survey coordinates and KMZ. Missing: UTM, matching two drawings",
+  "today": "A CAD drawing gets its place on the map by its own coordinates or by known points, with the misfit of every point",
   "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "code": [
+   "plan2cad/gis/crs.py",
+   "plan2cad/gis/cad.py",
+   "plan2cad/gis/sheet.py"
+  ],
+  "tests": [
+   "tests/test_gis.py",
+   "tests/test_gis_sheet.py"
+  ],
+  "proof": "Projection both ways against published UTM points; known points are found again on turned and scaled drawings.",
+  "limits": "Longitude/latitude and UTM on WGS 84 only. Old Indian grids (Everest) are not converted",
+  "review": "A surveyor has to check the known points"
  },
  {
   "n": 64,

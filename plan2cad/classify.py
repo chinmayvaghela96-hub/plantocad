@@ -453,14 +453,17 @@ def _drawings(items: list[Item], k: float) -> list[list[Item]]:
     items = [i for i in items if i.kind != "text"]
     if not items:
         return []
-    paths = [np.array(i.outline_points(), dtype=float) * k for i in items]
-    low = np.min([q.min(axis=0) for q in paths], axis=0) - 1
-    size = np.max([q.max(axis=0) for q in paths], axis=0) + 1 - low
+    paths = [i.outline_points() for i in items]
+    ends = np.cumsum([len(q) for q in paths])
+    points = np.array(list(itertools.chain.from_iterable(paths)), dtype=float) * k
+    low = points.min(axis=0) - 1
+    size = points.max(axis=0) + 1 - low
     cell = max(0.1, float(size.max()) / 4000)
     paper = np.zeros((int(size[1] / cell) + 2, int(size[0] / cell) + 2), np.uint8)
-    paths = [((q - low) / cell).astype(np.int32) for q in paths]
-    for item, q in zip(items, paths):
-        cv2.polylines(paper, [q], item.closed, 1)
+    pixels = ((points - low) / cell).astype(np.int32)
+    starts = np.r_[0, ends[:-1]]
+    for item, start, end in zip(items, starts, ends):
+        cv2.polylines(paper, [pixels[start:end]], item.closed, 1)
     reach = max(3, 2 * round(0.25 / cell) + 1)
     count, label, stats, _ = cv2.connectedComponentsWithStats(
         cv2.dilate(paper, np.ones((reach, reach), np.uint8)))
@@ -486,8 +489,8 @@ def _drawings(items: list[Item], k: float) -> list[list[Item]]:
             if shape[my - y + mh // 2, mx - x + mw // 2]:
                 home[m] = home[n]
     groups: dict[int, list[Item]] = defaultdict(list)
-    for item, q in zip(items, paths):
-        groups[home[label[q[0][1], q[0][0]]]].append(item)
+    for item, (x, y) in zip(items, pixels[starts].tolist()):
+        groups[home[label[y, x]]].append(item)
     return list(groups.values())
 
 
@@ -877,9 +880,11 @@ def _cut_walls(items: list[Item], strokes: set[int], solid, k: float) -> list[It
     The hatching itself then ends in a straight line, and that is the other side of the wall.
     """
     hatch = [LineString(_metres(i, k)[0]) for i in items if i.id in strokes]
+    if len(hatch) < 60:
+        return []
     drawn = [LineString(s) for i in items if i.kind == "poly" and i.id not in strokes
              and not i.dashed and i.layer in (WALL, OTHER) for s in _metres(i, k)]
-    if len(hatch) < 60 or not drawn:
+    if not drawn:
         return []
     # Only where the other walls carry this hatching too: a ramp or duct may be hatched as well.
     inside = shapely.dwithin(solid, [line.centroid for line in hatch], 0.02).mean()
@@ -939,7 +944,8 @@ def _party_walls(items: list[Item], runs: list, solid, k: float) -> list[Item]:
             thick[round(run.thickness, 2)] += run.end - run.start
     names = [Point(x * k, y * k) for i in items if i.kind == "text" and is_room(i.text)
              for x, y in [i.text_center()]]
-    names = [at for at in names if solid.envelope.contains(at)]
+    envelope = solid.envelope
+    names = [at for at in names if envelope.contains(at)]
     open_air = [Point(x * k, y * k) for i in items if i.kind == "text" and _OPEN_AIR.search(i.text)
                 for x, y in [i.text_center()]]
     if not thick or len(names) < 2:
@@ -947,28 +953,31 @@ def _party_walls(items: list[Item], runs: list, solid, k: float) -> list[Item]:
     wide = max(thick, key=lambda t: (thick[t], t))
     most = max(pens.values())
     own = {pen for pen, size in pens.items() if size >= 0.2 * most}
-    drawn = [i for i in items if i.kind == "poly" and not i.dashed and i.layer in (WALL, OTHER)]
-    # Strokes of a hatching are short, and thousands of them take minutes.
-    single = [LineString(s) for i in drawn if i.pen in own
-              and sum(math.dist(*s) for s in _metres(i, k)) >= 0.15
-              for s in _metres(i, k) if math.dist(*s) >= 0.05]
-    if not single:
-        return []
+    labels = STRtree(names)
+    outside = STRtree(open_air)
 
     def rooms_of(shape):
-        found, left = [], names
+        found = []
+        waiting = np.ones(len(names), dtype=bool)
         for gap in (0.1, 0.5, 1.0, 1.3):
+            left = labels.geometries[waiting].tolist()
             for hole in cad.rooms_within(shape, gap, left):
-                if any(hole.contains(at) for at in open_air):
+                if not 1.0 <= hole.area <= 200:
+                    continue
+                here = labels.query(hole, predicate="contains")
+                if not waiting[here].any() or len(outside.query(hole, predicate="contains")):
                     continue
                 # A frame round the drawing reaches far past the walls; a side wall does not.
-                near = hole.buffer(0.3).intersection(real).envelope.buffer(0.4)
-                if hole.area > 200 or hole.difference(near).area > 0.1 * hole.area:
-                    continue
-                if hole.area >= 1.0 and any(hole.contains(at) for at in left):
-                    left = [at for at in left if not hole.contains(at)]
-                    found.append(hole)
-        return found, len(names) - len(left)
+                # If all four extremes touch a wall, the envelope already spans the room.
+                xy = shapely.get_coordinates(hole.exterior)
+                tips = xy[np.r_[xy.argmin(axis=0), xy.argmax(axis=0)]]
+                if not shapely.intersects_xy(real, *tips.T).all():
+                    near = hole.buffer(0.3).intersection(real).envelope.buffer(0.4)
+                    if hole.difference(near).area > 0.1 * hole.area:
+                        continue
+                waiting[here] = False
+                found.append(hole)
+        return found, len(names) - int(waiting.sum())
 
     closers = [MultiLineString(_metres(i, k)).buffer(0.004) for i in items
                if i.kind == "poly" and i.layer in (DOOR, WINDOW)]
@@ -977,8 +986,19 @@ def _party_walls(items: list[Item], runs: list, solid, k: float) -> list[Item]:
     before = rooms_of(solid)[1]
     if before == len(names):
         return []
+    # Only an unclosed room needs a second pass with individual pen strokes.
+    single = []
+    for item in items:
+        if item.kind == "poly" and not item.dashed and item.layer in (WALL, OTHER) and (
+                item.pen in own):
+            parts = _metres(item, k)
+            if sum(math.dist(*s) for s in parts) >= 0.15:
+                single.extend(s for s in parts if math.dist(*s) >= 0.05)
+    if not single:
+        return []
     reach = shapely.box(*solid.bounds).buffer(1)
-    single = np.array(single)[shapely.intersects(reach, single)]
+    single = shapely.linestrings(single)
+    single = single[shapely.intersects(reach, single)]
     thin = shapely.union_all(shapely.buffer(single, 0.004, cap_style="square"))
     rooms, closed = rooms_of(shapely.union_all([solid, thin]))
     if closed <= before:
@@ -1256,15 +1276,19 @@ def _filled_walls(items: list[Item], named: dict, page, k: float) -> set[int]:
     without a fill beside new ones, say) nothing is found, and all of the layer counts.
     """
     lines = [i for i in items if named[i.src] == WALL and i.kind == "poly" and not i.filled]
+    if not lines:
+        return set()
+    groups = [members for members in poured._strips(items, page).values()
+              if not poured._columns([s for _, s in members])]
+    if not groups:
+        return set()
     drawn = [s for i in lines for s in _metres(i, k) if s[0] != s[1]]
     if not drawn:
         return set()
     drawn = MultiLineString(drawn)
-    near = drawn.buffer(0.005)
+    near = None
     corners = [(x / k, y / k) for x, y in drawn.envelope.exterior.coords]
-    for members in poured._strips(items, page).values():
-        if poured._columns([s for _, s in members]):
-            continue
+    for members in groups:
         ids = poured._walls(members, 1000 * k, corners)
         shapes = [affinity.scale(s, k, k, origin=(0, 0)) for found, s in members
                   if found[0].id in ids]
@@ -1272,7 +1296,11 @@ def _filled_walls(items: list[Item], named: dict, page, k: float) -> set[int]:
             continue
         solid = shapely.union_all(shapes)
         edge = solid.boundary
-        if edge.length < 10 or edge.intersection(near).length < 0.8 * edge.length:
+        if edge.length < 10:
+            continue
+        if near is None:
+            near = drawn.buffer(0.005)
+        if edge.intersection(near).length < 0.8 * edge.length:
             continue
         rest = shapely.get_parts(drawn.difference(solid.buffer(0.01)))
         others = [tuple(line.coords) for line in rest if line.length >= 0.3]
@@ -2267,10 +2295,12 @@ _YARD = re.compile(r"compound|planter|garden|\blawn|set ?back|plinth protection|
 
 def _without_compound(items: list[Item], areas: list[dict], joined, solid, k: float) -> list[dict]:
     """The wall round the plot, and flower beds in it, are no part of the building."""
-    parts = [(p.buffer(-0.6), p) for p in cad._polygons(joined.buffer(0.6), 0)]
     words = [Point(x * k, y * k) for i in items if i.kind == "text" and _YARD.search(i.text)
              for x, y in [i.text_center()]]
-    if not words or len(parts) < 2:
+    if not words:
+        return areas
+    parts = [(p.buffer(-0.6), p) for p in cad._polygons(joined.buffer(0.6), 0)]
+    if len(parts) < 2:
         return areas
 
     def of(area) -> int:
@@ -2367,11 +2397,15 @@ def _open_gaps(items, gaps, strips, solid, k) -> list[dict]:
         if item.layer in (DOOR, WINDOW) and item.kind != "text"
     ]
     tree = STRtree(symbols)
-    out, seen = [], []
-    for gap, strip in zip(gaps, strips):
-        width = gap.end - gap.start
-        if not 0.55 <= width <= 2.5:
-            continue
+    candidates = [(g, s) for g, s in zip(gaps, strips) if 0.55 <= g.end - g.start <= 2.5]
+    marked = [bool(len(tree.query(s, predicate="dwithin", distance=0.06)))
+              for _, s in candidates]
+    if all(marked):
+        return []
+    # Even a marked opening can suppress a later, overlapping gap.
+    nearby = STRtree([s for _, s in candidates])
+    out, seen = [], set()
+    for n, (gap, strip) in enumerate(candidates):
         # The far side must be the end of a wall in line, not the side of a room.
         beyond = gap.run.strip(gap.end + 0.01, gap.end + 0.12)
         before = gap.run.strip(gap.start - 0.12, gap.start - 0.01)
@@ -2381,11 +2415,13 @@ def _open_gaps(items, gaps, strips, solid, k) -> list[dict]:
         around = strip.buffer(0.15).difference(strip.buffer(0.01))
         if solid.intersection(around).area > 0.45 * around.area:
             continue
-        if any(strip.intersection(s).area > 0.5 * strip.area for s in seen):
+        if any(strip.intersection(candidates[i][1]).area > 0.5 * strip.area
+               for i in nearby.query(strip) if i in seen):
             continue
-        seen.append(strip)
-        if len(tree.query(strip, predicate="dwithin", distance=0.06)):
+        seen.add(n)
+        if marked[n]:
             continue
+        width = gap.end - gap.start
         corners = [(x / k, y / k) for x, y in strip.exterior.coords]
         out.append(_issue("opening", f"A {width:.2f} m gap in the wall has no door or window. "
                           "It will be left as a plain opening.", corners))

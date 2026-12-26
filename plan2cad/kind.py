@@ -28,7 +28,7 @@ PICTURES = ("jpg", "jpeg", "png", "tif", "tiff", "bmp", "webp")
 def find(content: bytes, name: str) -> dict:
     """``kind`` is plan, road, survey or unsure. Unsure is for the user to answer."""
     ending = name.rpartition(".")[2].lower()
-    if ending in PICTURES:
+    if ending == "ifc" or ending in PICTURES:
         return {"kind": "plan"}
     if ending in ("csv", "txt", "xlsx", "asc", "xyz", "pnt"):
         return {"kind": "survey"}
@@ -39,7 +39,7 @@ def find(content: bytes, name: str) -> dict:
     elif ending in ("dwg", "dxf"):
         texts = _cad(dwg.to_dxf(content) if ending == "dwg" else content)
     else:
-        raise DrawingError("Open a photo, PDF, DWG or DXF file, or a list of survey points.")
+        raise DrawingError("Open a photo, PDF, DWG, DXF or IFC file, or a list of survey points.")
     return {"kind": judge(texts)}
 
 

@@ -1,4 +1,7 @@
-"""Writes docs/FEATURES.md from docs/features.json. The json is changed by hand, the table never."""
+"""Writes docs/FEATURES.md and docs/ISSUES.md from the two json files beside them.
+
+The json files are changed by hand, the tables never.
+"""
 
 import json
 import sys
@@ -53,9 +56,28 @@ def table(rows: list[dict]) -> str:
     return "\n".join(out)
 
 
+def issues(rows: list[dict]) -> str:
+    """Every confirmed bug and limit: who found it, where it stands, the test that holds it."""
+    count = Counter(r["status"] for r in rows)
+    out = ["# Issues", "", "Made by `docs/features.py` from `docs/issues.json`.", "",
+           ", ".join(f"{n} {name}" for name, n in sorted(count.items())) + ".", "",
+           "| | Status | Kind | Where | What | Found by | Owner | Test |",
+           "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for r in sorted(rows, key=lambda r: r["status"] == "fixed"):
+        cells = (r[k] for k in ("id", "status", "severity", "file", "what", "found_by", "owner",
+                                "test"))
+        out.append("| " + " | ".join(str(c).replace("|", "\\|") for c in cells) + " |")
+    return "\n".join(out) + "\n"
+
+
 if __name__ == "__main__":
     everything = json.loads((HERE / "features.json").read_text(encoding="utf-8"))
     wrong = problems(everything)
     print("\n".join(wrong) or "The list is in order.")
     (HERE / "FEATURES.md").write_text(table(everything), encoding="utf-8", newline="\n")
     sys.exit(bool(wrong))
+    listed = json.loads((HERE / "issues.json").read_text(encoding="utf-8"))
+    bare = [r["id"] for r in listed if r["status"] == "fixed" and not (
+        HERE.parent / r["test"].split("::")[0]).is_file()]
+    print("Fixed without a test:", ", ".join(bare) or "none")
+    (HERE / "ISSUES.md").write_text(issues(listed), encoding="utf-8", newline="\n")

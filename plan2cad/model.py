@@ -87,6 +87,27 @@ class Items(list):
     key: str = ""  # the same key means the same lines: walls once read are not read again
 
 
+_FAR = 1e12  # drawing units; nothing real lies further from the origin
+
+
+def flaw(item: Item) -> str:
+    """What makes a shape impossible, or nothing: no size, no length, numbers that are none."""
+    numbers = [*(v for p in item.pts for v in p), *(item.c or ()), item.r, item.a0, item.a1,
+               item.h, item.w, item.rot]
+    if not all(math.isfinite(v) and abs(v) < _FAR for v in numbers):
+        return "a coordinate that is not a usable number"
+    if item.kind in ("arc", "circle"):
+        return "" if item.c and item.r > 0 else "a circle or arc without a size"
+    if item.kind == "text":
+        return "" if item.pts else "a text without a place"
+    if item.kind != "poly":
+        return "an unknown kind of shape"
+    corners = len(set(item.pts))
+    if corners < 2:
+        return "a line without length"
+    return "a closed outline with fewer than three corners" if item.closed and corners < 3 else ""
+
+
 def item_from_dict(data: dict) -> Item:
     data = {k: v for k, v in data.items() if k in Item.__dataclass_fields__}
     data["pts"] = [(float(p[0]), float(p[1])) for p in data.get("pts", [])]
@@ -99,15 +120,8 @@ def item_from_dict(data: dict) -> Item:
         if name in data:
             data[name] = str(data[name])
     item = Item(**data)
-    if not all(math.isfinite(v) for p in item.pts for v in p) or not all(map(math.isfinite, (
-            item.r, item.a0, item.a1, item.h, item.w, item.rot, *(item.c or ())))):
-        raise DrawingError("The drawing data is not valid.")
-    if item.kind not in ("poly", "arc", "circle", "text"):
-        raise DrawingError("The drawing data is not valid.")
-    if (item.kind in ("arc", "circle") and not item.c) or (
-        item.kind in ("poly", "text") and not item.pts
-    ):
-        raise DrawingError("The drawing data is not valid.")
+    if wrong := flaw(item):
+        raise DrawingError(f"The drawing data is not valid: {wrong}.")
     return item
 
 

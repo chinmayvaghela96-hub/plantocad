@@ -15,7 +15,7 @@ from ezdxf.lldxf.encoding import decode_dxf_unicode, has_dxf_unicode
 from ezdxf.lldxf.tagger import binary_tags_loader
 
 from .cad_export import _INSUNITS, _WALL_NAME, UNIT_TO_METRES
-from .model import DrawingError, Item
+from .model import DrawingError, Item, flaw
 
 _MAX_DEPTH = 8
 _MAX_ITEMS = 250_000
@@ -311,13 +311,15 @@ def read_doc(doc, most: int = _MAX_ITEMS, space=None) -> dict:
                 if color in (0, 256):
                     color = "" if layer == _INHERIT else colors.get(layer.lower(), 7)
                 linetype = entity.dxf.get("linetype", "BYLAYER").upper()
-                items.append(
-                    Item(
-                        id=len(items), src=layer, handle=top, pen=f"{color}",
-                        dashed=any(k in linetype for k in ("DASH", "HIDDEN", "CENTER", "DOT")),
-                        **shape,
-                    )
+                item = Item(
+                    id=len(items), src=layer, handle=top, pen=f"{color}",
+                    dashed=any(k in linetype for k in ("DASH", "HIDDEN", "CENTER", "DOT")),
+                    **shape,
                 )
+                if flaw(item):  # damaged in the file: left out and counted, never drawn wrong
+                    skipped["damaged shape"] = skipped.get("damaged shape", 0) + 1
+                else:
+                    items.append(item)
             if not found and kind not in ("POINT", "ATTDEF", "VIEWPORT"):
                 skipped[kind] = skipped.get(kind, 0) + 1
 

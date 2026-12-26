@@ -12,6 +12,7 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 
 from .. import boq
+from ..gis import sheet as maps
 from ..model import DrawingError
 from . import (
     analysis,
@@ -43,7 +44,8 @@ from .drawing import Drawing
 
 MAX_BYTES = 50 * 1024 * 1024
 KINDS = {"pdf": "application/pdf", "dxf": "application/dxf", "dwg": "application/acad",
-         "xlsx": boq.XLSX, "dae": "model/vnd.collada+xml", "portal": "application/zip"}
+         "xlsx": boq.XLSX, "dae": "model/vnd.collada+xml", "portal": "application/zip",
+         **maps.SAVED}
 router = APIRouter(prefix="/api")
 _LOCK = threading.Lock()
 _READ: OrderedDict[tuple, object] = OrderedDict()
@@ -283,6 +285,37 @@ def survey_tool(
         points = once(file, survey.read, order)
         return _kept(("survey", points.xyz.tobytes(), tuple(points.codes), step, level, earth),
                      lambda: survey.draw(points, step, level, earth))
+
+    return answer(make, kind, title, date)
+
+
+@router.post("/gis")
+@router.post("/gis/export")
+def gis_tool(
+    file: UploadFile = File(...), own: str = Form("auto", max_length=6),
+    to: str = Form("auto", max_length=6), known: str = Form("", max_length=20000),
+    way: str = Form("auto", max_length=8), words: str = Form("auto", max_length=80),
+    sheet: int = Form(1, ge=1, le=2000), kind: str = Form(""),
+    title: str = Form("", max_length=80), date: str = Form("", max_length=20),
+):
+    """Map files and CAD drawings, moved to their place and saved as another kind of file."""
+    if own not in ("auto", "local") and not (own.isdigit() and maps._known(int(own))):
+        raise HTTPException(422, "Choose the system of the file from the list.")
+    if to not in maps.SYSTEMS or way not in ("auto", "shift", "similar", "affine"):
+        raise HTTPException(422, "Choose the system and the fit from the list.")
+    wish = maps.Wish(own, to, known, way, words)
+
+    def make() -> Drawing:
+        layers = once(file, maps.read)
+        if kind in maps.SAVED:
+            done = maps.prepare(layers, wish)[0]
+            return _File(maps.save([done[sheet - 2]] if 1 < sheet <= len(done) + 1 and
+                                   kind == "geojson" else done, kind))
+        rows = kind == "xlsx"
+        # The layers are kept with the answer, so that their id is not given to another file.
+        _, made = _kept(("gis", id(layers), repr(wish), bool(kind), rows),
+                        lambda: (layers, maps.draw(layers, wish, bool(kind), rows)))
+        return _pick(made, sheet, kind)
 
     return answer(make, kind, title, date)
 

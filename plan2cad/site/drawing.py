@@ -62,6 +62,7 @@ class Drawing:
     graph: bool = False  # it has no scale
     paper: str = "A3"
     signs: list[str] = field(default_factory=list)  # boxes for signatures
+    digits: int = 4  # of a coordinate; degrees need more than metres
 
     def __post_init__(self) -> None:
         x0, y0, x1, y1 = self.box
@@ -71,6 +72,9 @@ class Drawing:
             self.scale = self.scale or math.ceil(need)
         self.scale = self.scale or next((s for s in SCALES if s >= need), math.ceil(need))
 
+    def _points(self, points) -> list[list[float]]:
+        return [[round(float(p[0]), self.digits), round(float(p[1]), self.digits)] for p in points]
+
     # -- drawing -- #
 
     def mm(self, size: float) -> float:
@@ -78,13 +82,13 @@ class Drawing:
         return size * self.scale / 1000
 
     def line(self, points, layer: str, color=INK, width=0.25, closed=False, dash=False) -> None:
-        self.art.append({"kind": "line", "points": _points(points), "layer": layer, "color": color,
-                         "width": width, "closed": closed, "dash": dash})
+        self.art.append({"kind": "line", "points": self._points(points), "layer": layer,
+                         "color": color, "width": width, "closed": closed, "dash": dash})
 
     def area(self, shape, layer: str, color, edge=None, width=0.18, alpha=1.0) -> None:
         for p in shapely.get_parts(shape):
             if p.geom_type == "Polygon" and not p.is_empty:
-                rings = [_points(r.coords[:-1]) for r in (p.exterior, *p.interiors)]
+                rings = [self._points(r.coords[:-1]) for r in (p.exterior, *p.interiors)]
                 self.art.append({"kind": "area", "points": rings, "layer": layer, "color": color,
                                  "edge": edge, "width": width, "alpha": alpha})
 
@@ -92,7 +96,7 @@ class Drawing:
              bold=False, halo=False) -> None:
         turn = (turn + 90) % 180 - 90  # never upside down
         turn = 90 if turn == -90 else turn
-        self.art.append({"kind": "text", "at": _points([at])[0], "text": text, "layer": layer,
+        self.art.append({"kind": "text", "at": self._points([at])[0], "text": text, "layer": layer,
                          "size": self.mm(size), "turn": round(turn, 3), "color": color,
                          "align": align, "bold": bold, "halo": halo})
 
@@ -173,8 +177,8 @@ class Drawing:
     def outline(self) -> dict:
         art = [{**a, "group": a["layer"], "width": max(a.get("width", 0.2) * 4.5, 0.7),
                 "text": a.get("text", "")} for a in self.art]
-        out = {"box": [round(v, 3) for v in self.box], "art": art, "checks": self.checks,
-               "tables": self.tables, "notes": self.notes, **self.more}
+        out = {"box": [round(v, self.digits - 1) for v in self.box], "art": art,
+               "checks": self.checks, "tables": self.tables, "notes": self.notes, **self.more}
         if self.solids:
             out["view"] = building.view(self.solids, self.storeys)
             out["view"]["colors"] |= self.materials
@@ -417,10 +421,6 @@ class Drawing:
         if kind == "dae":
             return self.to_dae()
         return dwg.from_dxf(self.to_dxf()) if kind == "dwg" else self.to_dxf()
-
-
-def _points(points) -> list[list[float]]:
-    return [[round(float(p[0]), 4), round(float(p[1]), 4)] for p in points]
 
 
 def _cell(v, t: dict) -> str:

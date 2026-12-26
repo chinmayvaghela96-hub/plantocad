@@ -4,9 +4,9 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 
 | Status | Features |
 | --- | --- |
-| Missing | 35 |
-| Partial | 23 |
-| Works, with limits | 8 |
+| Missing | 33 |
+| Partial | 22 |
+| Works, with limits | 11 |
 | Works, tested | 1 |
 | Waits for somebody outside | 0 |
 
@@ -63,7 +63,7 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 
 | | Feature | Status | Before | Owner | Stage | Needs | What is there, proof and limits |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 33 | Room daylight | Missing | Missing | Claude | 2 |  | Window share by rule. Missing: daylight factor on a grid. |
+| 33 | Room daylight | Missing | Missing | Astra | 2 |  | Window share by rule. Missing: daylight factor on a grid. |
 | 34 | Natural ventilation | Partial | Partial | Claude | 2 | 35 | Opening area by rule. Missing: air changes, cross ventilation. |
 | 35 | Wind and airflow | Partial | Partial | Claude | 5 |  | Wind rose. Missing: flow between buildings. A screening tool, no certified CFD. |
 | 36 | Urban heat island | Missing | Missing | Claude | 4 | 18 | Nothing. |
@@ -106,9 +106,9 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 | | Feature | Status | Before | Owner | Stage | Needs | What is there, proof and limits |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 60 | Two-way Revit | Partial | Partial | Claude | 5 | 61 | IFC out, not tested in Revit. Missing: IFC back in with changes, Revit add-in. Needs from outside: Revit licence for testing. |
-| 61 | IFC import | Missing | Missing | Astra | 1 |  | Nothing. |
-| 62 | GIS files: SHP, GeoJSON, GeoPackage | Missing | Missing | Astra | 1 |  | Nothing. |
-| 63 | Georeferenced CAD and GIS | Partial | Partial | Astra | 2 | 62 | Survey coordinates and KMZ. Missing: UTM, matching two drawings. |
+| 61 | IFC import | Works, with limits | Missing | Astra | 1 |  | On a Revit house that was kept back from the developer, the width and length of all 47 walls are those the file states. In another house the 7 gross room areas agree. A model made by this program opens again with the same doors on both floors. Limits: IFC only, no .rvt. A few curved shapes of curtain walls are left out and counted. Room areas are gross; the net areas a file states can be smaller. The storeys are not stacked into a 3D building by themselves yet |
+| 62 | GIS files: SHP, GeoJSON, GeoPackage | Works, with limits | Missing | Astra | 1 |  | Countries, places, rivers and towns of Natural Earth (11,878 shapes) were read and saved in the three formats without a difference. Limits: QGIS and ArcGIS were not at hand to open the saved files. No raster maps |
+| 63 | Georeferenced CAD and GIS | Works, with limits | Partial | Astra | 2 | 62 | Projection both ways against published UTM points; known points are found again on turned and scaled drawings. Limits: Longitude/latitude and UTM on WGS 84 only. Old Indian grids (Everest) are not converted For review by: A surveyor has to check the known points. |
 | 64 | Shared projects | Missing | Missing | Claude | 3 |  | Nothing. On an office network; outside it needs a server. Needs from outside: server for use outside the office. |
 | 65 | Comments and markups | Missing | Missing | Claude | 3 | 64 | Nothing. |
 | 66 | Roles and permissions | Missing | Missing | Claude | 3 | 64 | Nothing. |
