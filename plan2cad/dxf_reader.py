@@ -223,8 +223,9 @@ def read_dxf(content: bytes, most: int = _MAX_ITEMS) -> dict:
     return read_doc(load(content), most)
 
 
-def read_doc(doc, most: int = _MAX_ITEMS, space=None) -> dict:
-    """The items of an open drawing, or of one of its blocks (``space``)."""
+def read_doc(doc, most: int = _MAX_ITEMS, space=None, bare: bool = False) -> dict:
+    """The items of an open drawing, or of one of its blocks (``space``). ``bare``: words without
+    any line will do."""
     space = doc.modelspace() if space is None else space
     for insert in [e for e in doc.entitydb.values() if e.dxftype() == "INSERT"]:
         # Some programs write 0 for "not scaled".
@@ -324,7 +325,7 @@ def read_doc(doc, most: int = _MAX_ITEMS, space=None) -> dict:
                 skipped[kind] = skipped.get(kind, 0) + 1
 
     visit(space, None, "", 0, items)
-    if not any(item.kind != "text" for item in items):
+    if not bare and not any(item.kind != "text" for item in items):
         raise DrawingError("This DXF has no lines in model space.")
     unit = _INSUNITS.get(int(doc.header.get("$INSUNITS", 0) or 0))
     return {

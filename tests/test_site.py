@@ -447,6 +447,7 @@ def test_sheets_lie_beside_a_map_at_its_real_place():
         sheet.line([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], "A", closed=True)
     first.pages.append(second)
     doc = ezdxf.read(io.StringIO(first.to_dxf().decode()))
+    assert not doc.modelspace().query("TEXT")  # these sheets have no names
     one, two = (np.array(e.get_points("xy")) for e in doc.modelspace())
     assert one.min(0).tolist() == [252000, 2546000]  # the map keeps its place on the earth
     assert two.min(0)[1] == 2546000 and one.max(0)[0] < two.min(0)[0] < one.max(0)[0] + 50

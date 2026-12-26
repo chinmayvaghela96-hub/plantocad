@@ -5,8 +5,8 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 | Status | Features |
 | --- | --- |
 | Missing | 24 |
-| Partial | 18 |
-| Works, with limits | 24 |
+| Partial | 17 |
+| Works, with limits | 25 |
 | Works, tested | 1 |
 | Waits for somebody outside | 0 |
 
@@ -96,7 +96,7 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 | 53 | Pre-submission auditor | Works, with limits | Works, with limits | Claude | 4 | 56 | 70% of planted wrong sizes found on unseen plans, other kinds 25 of 25. |
 | 54 | Multi-state rules | Partial | Partial | Claude | 3 |  | Gujarat in full; Delhi and Maharashtra room checks. Missing: one engine, more states, NBC editions. |
 | 55 | Rule updates | Missing | Missing | Claude | 4 | 54 | Nothing. Watching the official pages needs internet. Needs from outside: internet. |
-| 56 | Drawing completeness | Partial | Partial | Claude | 2 |  | The approval set is made complete. Missing: checking a set of somebody else. |
+| 56 | Drawing completeness | Works, with limits | Partial | Claude | 2 |  | 36 approved sets never used before: plans of all floors found in every set; 4 of 5 claims of a missing key plan were wrong and led to a fix, after which 2 are left, one of them a title drawn as lines. 9 British sets then read for the first time: every claim of a missing section or elevation was looked up word by word in 4 of them and was true Limits: Reads titles and words, not the drawing itself. Letters drawn as lines are not read. The real sets were from Chennai, none from Gujarat was at hand. Only the list of Gujarat. For review by: Architect or engineer on record. |
 | 57 | Rule impact of a change | Works, with limits | Works, with limits | Claude | 2 | 54 | Rules before and after a change on one floor. |
 | 58 | Municipal portal | Partial | Partial | Claude | 6 | 56 | PreDCR file with the layer names. Sending it needs an interface of the authority, none is open to us. Needs from outside: authority. |
 | 59 | Submission tracking | Missing | Missing | Claude | 3 | 64 | Nothing. |

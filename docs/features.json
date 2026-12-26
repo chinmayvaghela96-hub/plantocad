@@ -1201,18 +1201,24 @@
   "group": "Regulation and approval",
   "name": "Drawing completeness",
   "before": "partial",
-  "status": "partial",
+  "status": "limited",
   "owner": "claude",
   "stage": 2,
   "scale": "plot",
   "needs": [],
-  "today": "The approval set is made complete. Missing: checking a set of somebody else",
+  "today": "A set of anybody, PDF or CAD, against Schedule 4a and 5 of the Gujarat rules: drawings, every floor, scales, what has to be on them, with the sheet where it was found",
   "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "code": [
+   "plan2cad/site/complete.py",
+   "plan2cad/studies.py",
+   "plan2cad/static/tools.js"
+  ],
+  "tests": [
+   "tests/test_complete.py"
+  ],
+  "proof": "36 approved sets never used before: plans of all floors found in every set; 4 of 5 claims of a missing key plan were wrong and led to a fix, after which 2 are left, one of them a title drawn as lines. 9 British sets then read for the first time: every claim of a missing section or elevation was looked up word by word in 4 of them and was true",
+  "limits": "Reads titles and words, not the drawing itself. Letters drawn as lines are not read. The real sets were from Chennai, none from Gujarat was at hand. Only the list of Gujarat.",
+  "review": "Architect or engineer on record"
  },
  {
   "n": 57,

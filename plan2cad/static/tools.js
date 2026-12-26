@@ -326,6 +326,15 @@ const TOOLS = {
       { id: "bikes", label: "Of it for two-wheelers, %", value: 0, min: 0, max: 100 }, { id: "where", label: "They stand", value: "open" },
     ],
   },
+  complete: {
+    name: "Set check", heading: "Is the set of drawings complete?",
+    lead: "Open all sheets of a submission. They are held against the list of the Gujarat rules, Schedule 4a, and you see on which sheet each thing was found.",
+    files: [{ id: "files", label: "Open the sheets", hint: "PDF, DWG or DXF, up to 12 files", accept: ".pdf,.dwg,.dxf", many: true }], go: "Check the set", example: { files: ["approval-set.pdf"] },
+    path: ["Open all sheets", "See what was not found", "Print the list"],
+    doing: "Reading every sheet.", set: "The set", check: "What was found", kinds: ["pdf", "xlsx"],
+    fields: [{ id: "hectares", label: "Area of the plot, hectares", value: 0, min: 0, max: 10000, hint: "over 10: site plan 1:1000" }],
+    tip: "It reads titles and words. Whether a drawing is right, a person has to see.",
+  },
   air: {
     name: "Air", heading: "Does the wind go through?",
     lead: "Open a floor plan. For wind from eight sides you see how often the air of every room changes.",

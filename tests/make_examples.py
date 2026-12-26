@@ -2,6 +2,7 @@
 
 import io
 import math
+from dataclasses import replace
 from pathlib import Path
 
 import ezdxf
@@ -397,6 +398,16 @@ def version(pdf: bytes, late: bool) -> bytes:
     return out.getvalue().encode()
 
 
+def half_a_set() -> bytes:
+    """The approval drawings of the house, without the sheet of the landscape and the
+    wall, and without a key plan."""
+    plans = [rooms.read((OUT / f"house-{n}.pdf").read_bytes(), "a.pdf", 0)
+             for n in ("ground", "first")]
+    made = permit.make(plans, permit.Wish(floors=2, wide=20, deep=26, number="FP 12"))
+    kept = [d for d in made if not d.name.startswith("Landscape")]
+    return replace(kept[0], pages=kept[1:]).to_pdf()
+
+
 def main() -> None:
     OUT.mkdir(exist_ok=True)
     truth = house(4)
@@ -415,6 +426,7 @@ def main() -> None:
     (OUT / "house-first.pdf").write_bytes(to_pdf(bungalow(True))[0])
     (OUT / "flat-wrong.pdf").write_bytes(to_pdf(flat(True))[0])
     (OUT / "flat-mistakes.pdf").write_bytes(to_pdf(mistakes())[0])
+    (OUT / "approval-set.pdf").write_bytes(half_a_set())
     for name, content in a_set().items():
         (OUT / name).write_bytes(content)
     for name, content in zip(("village.dxf", "owners.csv"), village()):

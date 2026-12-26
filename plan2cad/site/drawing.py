@@ -189,7 +189,7 @@ class Drawing:
     def to_pdf(self, title: str = "", date: str = "") -> bytes:
         pages: list[Page] = []
         for sheet in (self, *self.pages):
-            sheet._sheet(pages, title or self.name, date)
+            sheet._sheet(pages, title or sheet.name, date)
         for t in (t for t in self.tables if t.get("wide")):
             _long(pages, t, title or self.name, date)
         return write(pages, title or self.name)
@@ -311,6 +311,12 @@ class Drawing:
                 # or the drawing would open thousands of kilometres high.
                 shift = shift[0], self.box[1] - sheet.box[1]
             sheet._cad(doc, shift)
+            # The names stand on the frames of the paper, which CAD does not have.
+            if self.pages and sheet.name:
+                doc.modelspace().add_text(
+                    sheet.name, height=5 * sheet.scale / 1000,
+                    dxfattribs={"layer": "SHEET-NAME", "style": "P2C"}).set_placement(
+                        (sheet.box[0] + shift[0], sheet.box[3] + shift[1] + 6 * sheet.scale / 1000))
             low, high = min(low, sheet.box[1] + shift[1]), max(high, sheet.box[3] + shift[1])
             end = max(right, sheet.box[2] + shift[0])
             right = end + 0.1 * (sheet.box[2] - sheet.box[0]) + 5

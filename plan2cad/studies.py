@@ -19,7 +19,7 @@ from .light import air, day
 from .model import DrawingError
 from .noise import road as noise
 from .roads import corner, swept
-from .site import demand, land, lists, rooms
+from .site import complete, demand, land, lists, rooms
 from .site.api import _File, _kept, _pick, answer, once
 from .site.drawing import Drawing
 from .sun import solar
@@ -187,6 +187,28 @@ def spaces_tool(
         found = demand.solve(_uses(uses), times(hours), times(weekend), free=free, bikes=bikes,
                              where=where, there=None if there < 0 else there)
         return demand.draw(found)
+
+    return answer(make, kind, title, date)
+
+
+# -- is a set of drawings complete -- #
+
+def _sheets(content: bytes, name: str) -> list[complete.Sheet]:
+    return complete.read([(content, name)])
+
+
+@router.post("/complete")
+@router.post("/complete/export")
+def complete_tool(
+    files: list[UploadFile] = File(...), hectares: float = Form(0, ge=0, le=10_000),
+    kind: str = Form(""), title: str = _WORDS["title"], date: str = _WORDS["date"],
+):
+    if len(files) > 12:
+        raise HTTPException(422, "Give up to 12 files.")
+
+    def make() -> Drawing:
+        sheets = [s for f in files for s in once(f, _sheets)]
+        return complete.draw(complete.check(sheets, hectares))
 
     return answer(make, kind, title, date)
 
