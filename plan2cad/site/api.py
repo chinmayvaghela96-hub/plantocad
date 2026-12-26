@@ -36,6 +36,7 @@ from . import (
     street,
     survey,
     uses,
+    vastu,
     water,
 )
 from .curves import KINDS as ROADS
@@ -586,6 +587,24 @@ def details_tool(
         made = _kept(("details", key, repr(wish)), lambda: details.make(plan, wish) if plan
                      else details.one(room, width, depth, wish))
         return _pick(made, sheet, kind)
+
+    return answer(make, kind, title, date)
+
+
+@router.post("/vastu")
+@router.post("/vastu/export")
+def vastu_tool(
+    file: UploadFile = File(...), page: int = Form(0, ge=0, le=2000),
+    north: float = Form(0, ge=-360, le=360), own: str = Form("", max_length=2000),
+    wet: bool = Form(False), sheet: int = Form(1, ge=1, le=100),
+    kind: str = Form(""), title: str = Form("", max_length=80),
+    date: str = Form("", max_length=20),
+):
+    def make() -> Drawing:
+        plan = once(file, rooms.read, page)
+        wish = vastu.Wish(north, own, wet)
+        return _pick(_kept(("vastu", hash(plan.filled.wkb), repr(wish)),
+                           lambda: vastu.make(plan, wish)), sheet, kind)
 
     return answer(make, kind, title, date)
 

@@ -4,9 +4,9 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 
 | Status | Features |
 | --- | --- |
-| Missing | 27 |
+| Missing | 26 |
 | Partial | 20 |
-| Works, with limits | 19 |
+| Works, with limits | 20 |
 | Works, tested | 1 |
 | Waits for somebody outside | 0 |
 
@@ -21,7 +21,7 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 | 3 | Plumbing and drainage | Works, with limits | Partial | Claude | 2 |  | Gives both flows that the handbook SP 35:1987 works out (26 units: 68 litres a minute; 104 units: 165). On random rooms every pipe starts at its fitting, ends at its stack and never gets thinner. Limits: SP 35:1987 is the edition read. No pressure at the taps, no hot water, no vents of long branches, no route of the building drain outside. Speed in the pipes and filling are assumptions. For review by: A licensed plumber or public health engineer. |
 | 4 | HVAC design and routing | Missing | Missing | Claude | 3 | 38 | Nothing. |
 | 5 | Coordinated MEP drawings | Missing | Missing | Claude | 3 | 2, 3, 4, 7 | Nothing. |
-| 6 | Vastu check and correction | Missing | Missing | Claude | 2 |  | Nothing. |
+| 6 | Vastu check and correction | Works, with limits | Missing | Claude | 2 |  | Directions by hand, best exchange equal to trying all of them, size and light kept Limits: No walls are moved. The 32 door places of the old text are not judged. One home at a time where doors cannot be read. Sources disagree; a consultant may want other rules. For review by: Architect; Vastu consultant if the client wants one. |
 | 7 | Structural design integration | Missing | Missing | Claude | 3 |  | Columns are read, not designed. Missing: grid, loads, first sizes by IS 456. Always for a structural engineer. |
 | 8 | Interior design | Partial | Partial | Claude | 5 |  | site/fitout.py: toilets and kitchens. Missing: living, bedrooms, dining. |
 | 9 | Furniture and making drawings | Missing | Missing | Astra | 4 | 8 | Nothing. |

@@ -68,10 +68,16 @@ class Room:
     openings: list[Opening] = field(default_factory=list)
     lines: list[LineString] = field(default_factory=list)  # what the plan shows inside
     placed: dict = field(default_factory=dict, repr=False, compare=False)  # by fitout.py
+    _sides: tuple = field(default=(None, ()), repr=False, compare=False)  # of the shape beside it
 
     @property
     def sides(self) -> list[tuple[np.ndarray, np.ndarray, float]]:
         """Start, direction and length of every side, counter-clockwise, the room on the left."""
+        if self._sides[0] is not self.shape:
+            self._sides = self.shape, self._find_sides()
+        return list(self._sides[1])
+
+    def _find_sides(self) -> list[tuple[np.ndarray, np.ndarray, float]]:
         ring = shapely.geometry.polygon.orient(self.shape.simplify(0.03))
         p = np.array(ring.exterior.coords)
         out = []

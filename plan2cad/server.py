@@ -270,6 +270,7 @@ def roads_page() -> FileResponse:
 @app.get("/people")
 @app.get("/swept")
 @app.get("/storm")
+@app.get("/vastu")
 @app.get("/daylight")
 @app.get("/noise")
 @app.get("/solar")

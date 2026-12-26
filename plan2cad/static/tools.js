@@ -338,6 +338,19 @@ const TOOLS = {
       { id: "cover", label: "Earth over pipes, m", value: 0.9, min: 0, max: 10, more: true, when: hasFile }, { id: "rough", label: "Roughness of pipes", value: 0.013, min: 0.005, max: 0.1, more: true, when: hasFile },
     ],
   },
+  vastu: {
+    name: "Vastu", heading: "Do the rooms lie in the right directions?",
+    lead: "Every room is held against the old texts and today's custom, with the source beside it. Rooms that could change places are shown on a second sheet.",
+    files: [{ id: "file", label: "Open the floor plan", accept: PLAN }], example: { file: "flat.pdf" },
+    path: ["Open the floor plan", "Set where north is", "Check the rooms and download"],
+    doing: "Finding the rooms and their directions.", set: "The plan", check: "The rooms", kinds: ["pdf", "dwg", "dxf", "xlsx"],
+    fields: [
+      { id: "north", label: "North, degrees clockwise from the top of the drawing", value: 0, min: -360, max: 360, wide: true },
+      { id: "wet", label: "The kitchen may change places", value: "false", options: [["false", "No"], ["true", "Yes"]], wide: true },
+      { id: "own", label: "Your own rules, one a line", type: "area", value: "", wide: true, hint: "Kitchen: SE, NW; not NE\nPooja room: NE, E", more: true },
+    ],
+    tip: "Vastu is custom, not a building rule. Consultants differ, so you can type your own rules.",
+  },
   daylight: {
     name: "Daylight", heading: "How much daylight does a room get?",
     lead: "From your floor plan or a typed room. You see where it is bright, where it is dark, and which window helps most.",

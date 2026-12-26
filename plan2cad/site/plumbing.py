@@ -153,33 +153,45 @@ def _solid(plan: Plan):
     return whole
 
 
+def _any(test, shapes: list, near, x: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """Which points lie in one of the shapes. Only shapes that come near are asked."""
+    out = np.zeros(x.shape, bool)
+    for s in shapes:
+        if s.intersects(near):
+            out |= test(s, x, y)
+    return out
+
+
 def _places(plan: Plan, solid, room: Room,
             goal: np.ndarray) -> list[tuple[float, str, Point, Point]]:
     """Where a stack can stand beside this room: how far, where, and where the pipe goes out."""
     out = []
     shafts = [r.shape for r in plan.rooms if r.kind == "shaft"]
     others = [r.shape for r in plan.rooms if r is not room and r.kind != "shaft"]
+    deeps = np.arange(0.05, 0.75, 0.05)
     for n, (p, d, length) in enumerate(room.sides):
         away = np.array([d[1], -d[0]])
         cut = [(a - 0.12, b + 0.12) for a, b, _ in room.cuts(n)]
-        for t in np.arange(0.12, length - 0.1, 0.1):
-            if any(a < t < b for a, b in cut):
-                continue
-            q = p + d * t
-            for deep in np.arange(0.05, 0.75, 0.05):
-                at = Point(q + away * deep)
-                shaft = next((s for s in shafts if s.contains(at)), None)
-                if shaft is not None:
-                    spot = Point(q + away * (deep + 0.05))
-                    out.append((float(np.hypot(*(q - goal))) - 1.0, "shaft", spot, Point(q)))
-                    break
-                if not solid.covers(at):
-                    spot = Point(q + away * (deep + 0.07))
-                    if not solid.covers(spot):
-                        out.append((float(np.hypot(*(q - goal))), "outer wall", spot, Point(q)))
-                    break
-                if any(r.contains(at) for r in others):
-                    break
+        ts = [t for t in np.arange(0.12, length - 0.1, 0.1) if not any(a < t < b for a, b in cut)]
+        if not ts:
+            continue
+        # All points behind this side at once; then each line is followed outward from the wall.
+        starts = p + d * np.array(ts)[:, None]
+        at = starts[:, None] + away * deeps[None, :, None]
+        strip = shapely.MultiPoint(at.reshape(-1, 2)).envelope.buffer(0.01)
+        x, y = at[..., 0], at[..., 1]
+        in_shaft = _any(shapely.contains_xy, shafts, strip, x, y)
+        in_other = _any(shapely.contains_xy, others, strip, x, y)
+        free = ~shapely.intersects_xy(solid, x, y)
+        first = np.argmax(in_shaft | free | in_other, axis=1)
+        for i, (q, k) in enumerate(zip(starts, first)):
+            far = float(np.hypot(*(q - goal)))
+            if in_shaft[i, k]:
+                out.append((far - 1.0, "shaft", Point(q + away * (deeps[k] + 0.05)), Point(q)))
+            elif free[i, k]:
+                spot = Point(q + away * (deeps[k] + 0.07))
+                if not solid.covers(spot):
+                    out.append((far, "outer wall", spot, Point(q)))
     return sorted(out, key=lambda s: s[0])
 
 

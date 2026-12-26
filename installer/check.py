@@ -181,6 +181,7 @@ def main():
     pages = ("", "plan", "roads", "compare", "plot", "parking", "landuse", "layout", "survey",
              "street", "highway", "scheme", "details", "audit", "update", "approval", "rules",
              "site", "marking", "water", "gis", "people", "swept", "storm", "daylight", "noise",
+             "vastu",
              "solar", "schedule")
     for _ in range(60):  # it may just be starting
         try:
@@ -212,6 +213,7 @@ def main():
     step("swept path", lambda: tool("/api/swept", [(file, "yard.dxf")], ("pdf", "dxf"),
                                     vehicle="refuse"))
     step("storm water", lambda: tool("/api/storm", [(file, "drains.xlsx")], ("pdf", "dxf", "xlsx")))
+    step("vastu", lambda: tool("/api/vastu", [(file, "flat.pdf")], ("pdf", "dxf"), north=20))
     step("daylight", lambda: tool("/api/daylight", [(file, "flat.pdf")], ("pdf", "dxf")))
     step("noise", lambda: tool("/api/noise", [(file, "street-noise.dxf")], ("pdf", "dxf"), wall=3))
     step("solar panels", lambda: tool("/api/solar", [], ("pdf", "dxf", "xlsx")))

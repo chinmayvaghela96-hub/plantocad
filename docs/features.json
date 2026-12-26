@@ -115,18 +115,22 @@
   "group": "Architecture and building design",
   "name": "Vastu check and correction",
   "before": "missing",
-  "status": "missing",
+  "status": "limited",
   "owner": "claude",
   "stage": 2,
   "scale": "floor",
   "needs": [],
-  "today": "Nothing",
+  "today": "Every room by direction, each rule with its source or typed anew; rooms that could change places; turned and mirrored plan; beds and hob",
   "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "code": [
+   "plan2cad/site/vastu.py"
+  ],
+  "tests": [
+   "tests/test_vastu.py"
+  ],
+  "proof": "Directions by hand, best exchange equal to trying all of them, size and light kept",
+  "limits": "No walls are moved. The 32 door places of the old text are not judged. One home at a time where doors cannot be read. Sources disagree; a consultant may want other rules.",
+  "review": "Architect; Vastu consultant if the client wants one"
  },
  {
   "n": 7,

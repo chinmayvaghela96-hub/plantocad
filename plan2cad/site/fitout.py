@@ -44,18 +44,26 @@ def _places(room: Room, size, zone, front: float, taken, corners=False) -> list[
             continue
         spots = [0.0, length - wide] if corners else \
             np.unique(np.round([*np.arange(0, length - wide + 1e-6, STEP), length - wide], 3))
-        for a in spots:
-            body = room.patch(n, a, a + wide, deep)
-            m, half = a + wide / 2, max(zone, wide) / 2
-            if m - half < -0.011 or m + half > length + 0.011:
-                continue
-            free = room.patch(n, m - half, m + half, deep + front)
-            if not inner.contains(body) or not inner.contains(free):
-                continue
-            if taken.intersects(body) and body.intersection(taken).area > 1e-4:
-                continue
-            out.append((n, a, a + wide, body, free, min(a, length - a - wide)))
+        a, half = np.asarray(spots, float), max(zone, wide) / 2
+        m = a + wide / 2
+        a = a[(m - half >= -0.011) & (m + half <= length + 0.011)]
+        m = a + wide / 2
+        bodies = _patches(room, n, a, a + wide, deep)
+        frees = _patches(room, n, m - half, m + half, deep + front)
+        good = shapely.contains(inner, bodies) & shapely.contains(inner, frees)
+        hit = np.nonzero(good & shapely.intersects(taken, bodies))[0]
+        good[hit] = shapely.area(shapely.intersection(bodies[hit], taken)) <= 1e-4
+        out += [(n, a[i], a[i] + wide, bodies[i], frees[i], min(a[i], length - a[i] - wide))
+                for i in np.nonzero(good)[0]]
     return out
+
+
+def _patches(room: Room, side: int, a: np.ndarray, b: np.ndarray, deep: float) -> np.ndarray:
+    """``Room.patch`` for many stretches of one side at once."""
+    p, d, _ = room.sides[side]
+    far = np.array([-d[1], d[0]]) * deep
+    low, high = p + d * a[:, None], p + d * b[:, None]
+    return shapely.polygons(np.stack([low, high, high + far, low + far], axis=1))
 
 
 def _apart(p: list, q: list, shared=False) -> np.ndarray:
@@ -66,14 +74,37 @@ def _apart(p: list, q: list, shared=False) -> np.ndarray:
 
 
 def _clear(a: np.ndarray, b: np.ndarray) -> np.ndarray:
-    """Which pairs do not overlap. Most lie far apart, and their boxes tell that at once."""
-    p, q = shapely.bounds(a), shapely.bounds(b)
-    near = (p[..., 0] < q[..., 2]) & (q[..., 0] < p[..., 2]) & (
-        p[..., 1] < q[..., 3]) & (q[..., 1] < p[..., 3])
-    out = np.ones(near.shape, bool)
-    i, j = np.nonzero(near)
-    out[i, j] = shapely.area(shapely.intersection(a[i, 0], b[0, j])) < 1e-4
+    """Which pairs overlap by less than a square centimetre.
+
+    The boxes round two shapes settle nearly all pairs, in a room that stands askew the boxes
+    along its walls. Only what they leave open is cut out.
+    """
+    out, open_ = _boxes(a, b)
+    if np.count_nonzero(open_) > 50:
+        x, y = np.diff(shapely.get_coordinates(a[0, 0])[:2], axis=0)[0]
+        size = np.hypot(x, y)
+        turn = np.array([[x, -y], [y, x]]) / size
+        clear, still = _boxes(*(shapely.transform(s, lambda q: q @ turn) for s in (a, b)))
+        out, open_ = np.where(open_, clear, out), open_ & still
+    i, j = np.nonzero(open_)
+    if len(i):
+        out[i, j] = shapely.area(shapely.intersection(a[i, 0], b[0, j])) < 1e-4
     return out
+
+
+def _boxes(a: np.ndarray, b: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """What boxes can say: which pairs are clear, and which stay open. Shapes share at most what
+    their boxes share, and at least that less what each shape leaves free of its own box."""
+    p, q = shapely.bounds(a), shapely.bounds(b)
+    sides = np.maximum(np.minimum(p[..., 2:], q[..., 2:]) - np.maximum(p[..., :2], q[..., :2]), 0)
+    most = sides[..., 0] * sides[..., 1]
+    least = most - _free(a, p) - _free(b, q)
+    clear = most < 1e-4 - 1e-9
+    return clear, ~clear & (least <= 1e-4 + 1e-9)
+
+
+def _free(shape: np.ndarray, box_: np.ndarray) -> np.ndarray:
+    return (box_[..., 2] - box_[..., 0]) * (box_[..., 3] - box_[..., 1]) - shapely.area(shape)
 
 
 def _once(place):

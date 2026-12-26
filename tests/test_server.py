@@ -79,7 +79,7 @@ def test_page_loads():
 
 PAGES = ("", "plan", "roads", "marking", "compare", "plot", "layout", "parking", "landuse",
          "survey", "street", "highway", "scheme", "details", "audit", "update", "approval",
-         "rules", "site", "water", "gis", "people", "swept", "storm", "daylight", "noise",
+         "rules", "site", "water", "gis", "people", "swept", "storm", "daylight", "vastu", "noise",
          "solar", "schedule")
 
 
