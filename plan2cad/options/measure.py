@@ -3,7 +3,7 @@ the finished drawing as it is read back."""
 
 import heapq
 import math
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 
 import numpy as np
 from shapely.geometry import Point, Polygon
@@ -86,7 +86,10 @@ def figures(plan: Plan, places: list[Place], front: Opening | None, wish: comply
     far = _walks(plan, places, front)
     if far:
         out.walk, out.farthest = float(np.mean(far)), max(far)
-    issues, out.kept, _ = comply.check(plan, wish)
+    # The rules look at a room for what it is used for now, not at the word that stood in it.
+    used = {id(p.room): p.kind for p in places}
+    judged = replace(plan, rooms=[replace(r, kind=used.get(id(r), r.kind)) for r in plan.rooms])
+    issues, out.kept, _ = comply.check(judged, wish)
     names = {id(p.room): p.room.name for p in mine.values()}
     out.breaks = [i.text for i in issues if i.room in names.values()]
     for p in places:

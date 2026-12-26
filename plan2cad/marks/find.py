@@ -1,6 +1,7 @@
 """From a marked picture to corrections: strokes and words that belong together, on the plan."""
 
 import base64
+import math
 import re
 import unicodedata
 from dataclasses import dataclass, field
@@ -574,7 +575,8 @@ def read(bgr: np.ndarray, items: list[Item], to_plan, placed: place.Placed | Non
         boxes = [s.box for s in parts]
         if note is not None:
             g.text, g.read = tidy(note.text), round(note.sure, 2)
-            g.high = round(note.high * placed.size, 4)
+            foot = at([(note.box[0], note.box[1]), (note.box[0], note.box[1] + note.high)])
+            g.high = round(math.dist(*foot), 4)  # metres of the plan, like all that is sent on
             g.box = box_at(note.box)
             boxes.append(note.box)
         x0, y0, x1, y1 = _around(boxes)

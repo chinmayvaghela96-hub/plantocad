@@ -15,7 +15,7 @@ from dataclasses import dataclass, field, replace
 
 import shapely
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
-from shapely.geometry import Point
+from shapely.geometry import Point, Polygon
 
 from .. import convert, marking, scale
 from ..model import TEXT, WALL, DrawingError, Item, Items, item_from_dict
@@ -210,6 +210,11 @@ def _again(plan: Plan, done: changes.Result, items: dict[int, Item], gone, new: 
     model = reread(done.model, [*(i for n, i in items.items() if n not in out), *new], touched)
     if model is done.model:
         return done
+    for e in done.model.elements.values():  # a lock also holds for the lines it is drawn with
+        now = model.elements.get(e.id)
+        if e.locked and (now is None or e.shape.symmetric_difference(now.shape).area > 2e-3
+                         or math.dist(e.a, now.a) + math.dist(e.b, now.b) > 0.01):
+            raise DrawingError(f"{e.id} is locked, and these lines belong to it. Unlock it first.")
     return replace(done, model=_exact(model, [i for i, e in model.elements.items()
                                               if plan.model.elements.get(i) is not e]),
                    rooms=changes.rooms_of(model))
@@ -262,6 +267,21 @@ def _list(text: str, kind: type) -> list:
     return data
 
 
+def _leaps(plan: Plan, done: changes.Result) -> list[str]:
+    """Rooms that become far larger or smaller: often a slip of a unit or a digit."""
+    out = []
+    for r in name_rooms(done.before, plan.items.values(), plan.model) if done.before else []:
+        old = Polygon(r["ring"], r["holes"]).buffer(0)
+        now = max(done.after, key=lambda q: q.intersection(old).area / q.area,
+                  default=None)
+        if now is None or not r["names"] or old.area < 0.5:
+            continue
+        if not 0.4 < now.area / old.area < 2.5:
+            out.append(f"{r['names'][0]} changes from {old.area:.1f} to {now.area:.1f} m². "
+                       "Is that meant?")
+    return out[:2]
+
+
 @router.post("/say")
 def said(token: str = Form(..., max_length=40), version: int = Form(...),
          text: str = Form(..., max_length=MAX_WORDS), answers: str = Form("[]", max_length=500),
@@ -279,7 +299,9 @@ def said(token: str = Form(..., max_length=40), version: int = Form(...),
             out = got.to_dict()
             walls, _ = _parted(got.steps)
             if walls and not got.ask and not got.refused:
-                out |= _about(plan, _done(plan, walls))
+                done = _done(plan, walls)
+                out |= _about(plan, done)
+                out["doubts"] = got.doubts + _leaps(plan, done)
         except DrawingError as exc:
             return {"steps": [], "said": [], "ask": None, "call": "", "times": 1,
                     "refused": changes.plain(str(exc))}

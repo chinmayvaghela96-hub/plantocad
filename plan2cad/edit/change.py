@@ -728,7 +728,7 @@ def check(before: Model, after: Model, touched: set[str]) -> list[Problem]:
                                        f"its wall by {_mm(max(lo - t0, t1 - hi))}.", _spot(o),
                                        [o.id, wall.id]))
             for _, end, p in row[:n]:
-                if end > t0 + 0.002 and not _met(before, p.id, o.id):
+                if min(end, t1) - t0 > max(0.0, _met(before, p.id, o.id)) + 0.002:
                     out.append(Problem("stop", f"{p.id} and {o.id} would overlap by "
                                        f"{_mm(min(end, t1) - t0)}.", _spot(o), [p.id, o.id]))
     zone = shapely.union_all([after.elements[i].shape for i in touched if i in after.elements])
@@ -825,11 +825,13 @@ def _was_out(m: Model, wall: str, o: str) -> bool:
     return t[0] < float(w.way @ w.a) - 0.002 or t[1] > float(w.way @ w.b) + 0.002
 
 
-def _met(m: Model, one: str, two: str) -> bool:
+def _met(m: Model, one: str, two: str) -> float:
+    """How far two openings of a wall reached over each other before the change."""
     a, b = m.elements.get(one), m.elements.get(two)
-    return a is not None and b is not None and a.host == b.host and a.host in m.elements and (
-        lambda s, t: min(s[1], t[1]) - max(s[0], t[0]) > 0.002)(
-        _span(m.elements[a.host], a), _span(m.elements[a.host], b))
+    if a is None or b is None or a.host != b.host or a.host not in m.elements:
+        return 0.0
+    s, t = _span(m.elements[a.host], a), _span(m.elements[a.host], b)
+    return min(s[1], t[1]) - max(s[0], t[0])
 
 
 def rooms_of(m: Model) -> list[Polygon]:

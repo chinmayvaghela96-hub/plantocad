@@ -17,11 +17,13 @@ import numpy as np
 import shapely
 from shapely.geometry import Polygon, box
 
+from ..model import DrawingError
 from .brief import WAYS, Brief
 
 TINY = 1e-6
 NEAR = 0.15  # walls this close to each other are brought into one line
 KINDS = ("bed", "living", "work", "kitchen", "toilet", "store", "passage")
+MOST = 80.0  # metres: the search keeps tables of the whole flat in memory
 GOALS = ("area", "light", "air", "privacy", "circulation", "cost")
 
 
@@ -32,6 +34,11 @@ class Shell:
         half = b.wall / 2
         self.half = half
         self.whole = b.outline.buffer(half, join_style="mitre")
+        x0, y0, x1, y1 = self.whole.bounds
+        if max(x1 - x0, y1 - y0) > MOST:
+            raise DrawingError(f"This flat is {max(x1 - x0, y1 - y0):.0f} m long. Is the size of "
+                               "the plan right? Layouts are made for flats of up to "
+                               f"{MOST:.0f} m.")
         x, y = (np.unique(np.round(v, 4)) for v in shapely.get_coordinates(self.whole).T)
         square = _square(self.whole)
         if not square:  # slanted walls: a fine grid does it

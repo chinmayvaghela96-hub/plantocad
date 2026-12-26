@@ -26,8 +26,18 @@ SURE = 0.75
 _ODD = "These are not usual words for a room. Check how they were read."
 _N = r"(?:\d+(?:[.,]\d+)?|\d+\s*['-]\s*-?\s*\d+(?:\.\d+)?)"
 _SIZE = re.compile(rf"\s*({_N}\s*(?:mm|cm|mtr|mt|m|ft|feet|inch|in|['\"])*\"?)\s*", re.I)
-_DELETE = re.compile(r"\b(delete|del|remove|omit|cancel|demolish|dismantle|erase|take out|"
+_FEET = re.compile(r"(\d+)\s*(?:ft|feet|foot|')\.?\s*-?\s*(\d+(?:\.\d+)?)(?:\s+(\d/\d+))?\s*"
+                   r"(?:inch(?:es)?|ins?\b|\")", re.I)
+_DELETE = re.compile(r"\b(deleted?|del|removed?|omit(?:ted)?|cancel(?:led|ed)?|demolish(?:ed)?|"
+                     r"dismantled?|erased?|take out|"
                      r"not? (?:required|req\w*|needed|need)|no need)\b", re.I)
+# "do not delete the door", "door not to be removed": what stays is no order to change it.
+_KEEP = re.compile(
+    r"\b(?:do ?n[o']?t|don'?t|never|(?:should |shall |must )?not(?: to)?(?: be)?|no need to|avoid|"
+    r"without)\s+(?:be |to |the |this |it |ever )*(?:delet|remov|omit|cancel|demolish|dismantl|"
+    r"eras|tak|mov|shift|slid|push|pull|chang|mak|clos|block|touch|disturb|alter|widen|reduc|"
+    r"increas|flip|break|cut|add|provid)\w*|"
+    r"\b(?:retain|to remain|remains?|as is|as it is|unchanged|no change)\b", re.I)
 _MOVE = re.compile(r"\b(move|shift|slide|push|pull)\w*\b", re.I)
 _WAY = re.compile(r"\b(left|right|up|down|top|bottom)\b", re.I)
 _THICK = re.compile(r"\b(thk|thick\w*|th|thc?k)\b", re.I)
@@ -57,6 +67,8 @@ class Fix:
 
 def _size_words(text: str) -> str:
     """The one size in the text, as it can be said in a sentence."""
+    if m := _FEET.search(text):  # 3 ft 6 in, 3'-6", 3 feet 6 1/2 inches
+        return f"{m[1]}'{m[2]}{' ' + m[3] if m[3] else ''}\""
     found = re.search(rf"({_N})\s*(mm|cm|mtr|mt|m|ft|feet|inch|'|\")?((?:\s*-?\s*\d+\s*\"))?", text,
                       re.I)
     if not found:
@@ -212,8 +224,9 @@ class _Look:
                     changes.apply(self.m, [cut], self.shapes)
                     fix.ops = [cut]
                     fix.title = f"Take out {mean._mm(hi - lo)} of the {self.r.about(e)}"
-                except Refused:
-                    pass
+                except Refused as why:  # never the whole wall in its place
+                    return Fix("stuck", f"Take out {mean._mm(hi - lo)} of the {self.r.about(e)}",
+                               why=changes.plain(str(why)), at=fix.at)
         try:
             changes.apply(self.m, fix.ops, self.shapes)
             fix.state = "ready"
@@ -574,6 +587,9 @@ def _mean(group: dict, text: str, look: _Look) -> Fix:
     centre = (words or _of(group["parts"][0]["box"])).centroid.coords[0]
     fix = Fix(at=[float(v) for v in centre])
     remark = bool(_REMARK.match(text))
+    if kept := _KEEP.search(text):
+        fix.why = f"“{kept[0]}”: nothing is changed here. Correct the words if a change is meant."
+        return fix
     if re.fullmatch(r"\d\W*", text):
         fix.state, fix.why = "stuck", "A single digit says too little. Correct how it was read."
         return fix

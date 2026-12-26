@@ -804,6 +804,7 @@ def understand(text: str, place: dict, option: dict, answers: list[int] = (),
                     if named := reader.roads(" " + next_.strip(" ,.") + " ")[0]:
                         reader.later = named
                         break
+                reader.part = part
                 did.append(reader.one(" " + part.strip(" ,.") + " "))
             asked = {s for s in reader.said if s.startswith(("Control:", "No control"))}
             if len(asked) > 1:
@@ -830,13 +831,12 @@ def understand(text: str, place: dict, option: dict, answers: list[int] = (),
                     elif words in ("Coming in", "Going out"):
                         extra.append(" incoming" if words == "Coming in" else " outgoing")
                     elif words == "Both ways":
-                        one = understand(text + " incoming", place, option, answers[:-1], chosen,
-                                         today)
-                        if not one["option"]:
-                            return one
-                        two = understand(text + " outgoing", one["place"], one["option"],
-                                         answers[:-1], chosen, today)
-                        return two | {"said": one["said"] + two["said"]}
+                        # Only the part that was asked about; all others are done once.
+                        part = reader.part.strip(" ,.")
+                        if whole.count(part) != 1:
+                            return reply | {"refused": "Say the lanes coming in and the lanes "
+                                            "going out as two sentences."}
+                        whole = whole.replace(part, f"{part} incoming ; {part} outgoing")
                     elif words.isdigit():
                         extra.append(f" {words} lanes")
                     else:

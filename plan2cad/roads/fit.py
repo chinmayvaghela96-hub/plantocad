@@ -32,13 +32,25 @@ def signal_today(option: dict, seen: dict | None, arms: list[int], roads: int) -
     if len(known) != roads or roads < 2:
         return None
     lost, greens = traffic.YELLOW + traffic.ALL_RED, {}
+    spare = {}
     for n, (start, arm) in enumerate(known):
         after = known[n + 1][0] if n + 1 < len(known) else seen["cycle"]
         greens[arm] = round(after - start - lost, 1)
+        shown = next(r["green"] for r, a in zip(seen["roads"], arms) if r and a == arm)
+        spare[arm] = greens[arm] - shown
+    # People walk while all traffic stands. That time lies in the longest stretch without
+    # vehicles; without one as long, the signal has no such time.
+    walk = float(option.get("walk") or 0)
+    if walk:
+        arm = max(spare, key=spare.get)
+        if spare[arm] >= walk and greens[arm] - walk - traffic.ALL_RED >= 5:
+            greens[arm] = round(greens[arm] - walk - traffic.ALL_RED, 1)
+        else:
+            walk = 0
     if min(greens.values()) < 5:
         return None
-    return {**option, "phases": "each", "greens": [greens[arm] for arm in sorted(greens)],
-            "cycle": round(seen["cycle"])}
+    return {**option, "walk": walk, "phases": "each",
+            "greens": [greens[arm] for arm in sorted(greens)], "cycle": round(seen["cycle"])}
 
 
 def _counts(counts: list[dict], arms: list[int], seen: list[dict], minutes: float) -> list[dict]:
@@ -89,8 +101,17 @@ def fit(place: dict, today: dict, counts: list[dict], seen: dict, arms: list[int
     """``seen`` comes from ``observe.whole``; ``arms`` says on which road each line lies."""
     tell = progress or (lambda part: None)
     notes: list[str] = []
-    own = signal_today(today, seen.get("signal"), arms, sum(
-        a["lanes_in"] > 0 for a in place["arms"]))
+    halves = seen.get("halves")
+    # Only the first half may set anything, or the second would be no test.
+    first = (seen.get("signal_first") if halves else None) or seen.get("signal")
+    late = bool(halves and seen.get("signal") and not seen.get("signal_first"))
+    own = signal_today(today, first, arms, sum(a["lanes_in"] > 0 for a in place["arms"]))
+    if own and late:
+        notes.append("The signal times come from the whole video: half of it is too short to show "
+                     "them. The test on the second half is that much weaker.")
+    if own and today.get("walk") and not own["walk"]:
+        notes.append("The video shows no time in which all traffic stands for people to walk, so "
+                     "the signal of today is simulated without it.")
     option = own or today
     if today["control"] == "signal" and not own:
         notes.append(
@@ -100,12 +121,11 @@ def fit(place: dict, today: dict, counts: list[dict], seen: dict, arms: list[int
             "drive together, so the green times are those of the page. Check them.")
     plan = design.layout(place["arms"], option)
     minutes = seen["seconds"] / 60
-    halves = seen.get("halves")
     use, long = (halves[0], minutes / 2) if halves else (seen["roads"], minutes)
     views = [None] * len(place["arms"])
     for arm, road in zip(arms, seen["roads"]):
         views[arm] = road["view"]
-    fast = [r["speed"] / 3.6 for r in seen["roads"] if r["speed"] and (r["view"] or 0) >= FREE]
+    fast = [r["speed"] / 3.6 for r in use if r["speed"] and (r["view"] or 0) >= FREE]
     speed = float(np.clip(statistics.median(fast), 6, 22)) if fast else traffic.SPEED
 
     mine = _counts(counts, arms, use, long)

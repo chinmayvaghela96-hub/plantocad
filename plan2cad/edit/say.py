@@ -11,6 +11,7 @@ import re
 from dataclasses import dataclass, field
 
 from ..site.rooms import kind_of
+from . import unclear
 
 SIDES = ("left", "right", "top", "bottom")
 OTHER = {"left": "right", "right": "left", "top": "bottom", "bottom": "top"}
@@ -365,6 +366,7 @@ class _Parser:
         self.done: list[dict] = []
         self.wall: dict = {}  # the wall that the last change of a room has moved
         self.skipped: list[str] = []
+        self.doubts: list[str] = []  # what the user has to confirm
         self.known = set(_CANON) | _PLAIN | self.names.vocab | {
             w for p in _OF_LONG for w in p.split()}
 
@@ -398,6 +400,11 @@ class _Parser:
                       r"(?! (?:by |\d|to ))", r"remove \1", text)
         text = re.sub(r"\bundone\b(?=.*\bagain\b)", "redo", text)
         text = re.sub(r"\binside (?=walls?\b|partitions?\b)", "inner ", text)
+        text = re.sub(r"\bpartition (?=walls?\b(?! between))(?=.*\ball\b)", "inner ", text)
+        text = re.sub(r"\b(?:so (?:that )?)?(?:i|we) (?:\w+ )?(?:to )?(?:be able to|can|could) (?:move|edit|change|shift|"
+                      r"adjust|touch)\b[^.,;]*(?=[.,;]|$)", lambda m: "unlock" if "again" in m[0] and not re.search(
+                          r"\bunlock|\block", text) else m[0] if not re.search(r"\bunlock|\block", text) else " ", text)
+        text = re.sub(r"\bone (?:half|part|room) (?:above|below|over|under) the other\b", "top and bottom", text)
         text = re.sub(r"\bleave (.{2,60}?) alone\b", r"lock \1", text)
         text = re.sub(r"\bleave (?=(?:the |that |this |its |[a-z]+ )?(?:walls?|partitions?|doors?|windows?)\b)",
                       "lock ", text)
@@ -1443,6 +1450,17 @@ class _Parser:
             return pair[::-1]
         return pair
 
+    def _pair(self, line) -> dict | None:
+        """The two sizes of a room. "1.2 wide by 5 long": long is the longer way, however it lies."""
+        if not (pair := self._size_of(line)):
+            return None
+        words = re.search(rf"{_L} (?:clear )?WIDE ?(?:x|by|and|,)* ?{_L} (?:clear )?LONG|"
+                          rf"{_L} (?:clear )?LONG ?(?:x|by|and|,)* ?{_L} (?:clear )?WIDE", line.text)
+        if words and pair[0] != pair[1]:
+            return {"wide": min(pair), "long": max(pair)} if (pair[0] < pair[1]) == bool(words[1]) else {
+                "wide": pair[0], "deep": pair[1]}
+        return {"wide": pair[0], "deep": pair[1]}
+
     @staticmethod
     def _axis(line) -> str:
         found = re.findall(r"\b(LONG|WIDE|DEEP)\b", line.text)
@@ -1474,8 +1492,8 @@ class _Parser:
         rooms = self.room(line, same)
         if not rooms:
             raise _Ask("Which room?")
-        if pair := self._size_of(line):
-            return [{"do": "size", "room": r, "wide": pair[0], "deep": pair[1]} for r in rooms]
+        if pair := self._pair(line):
+            return [{"do": "size", "room": r} | pair for r in rooms]
         axis, side, to_room = self._axis(line), self.side(line), ""
         if m := re.search(rf"INTO {_THE}<r(\d+)>", text):
             to_room = self.names.rooms[line.rooms[int(m[1])][0][0]]
@@ -1559,8 +1577,8 @@ class _Parser:
         rooms = self.room(line, same)
         if not rooms:
             raise _Ask("What should have this size?")
-        if pair := self._size_of(line):
-            return [{"do": "size", "room": r, "wide": pair[0], "deep": pair[1]} for r in rooms]
+        if pair := self._pair(line):
+            return [{"do": "size", "room": r} | pair for r in rooms]
         order: dict = {"do": "size"}
         for m in re.finditer(rf"(?:{_L} (?:in |of |clear )*(WIDE|DEEP|LONG))|(?:(WIDE|DEEP|LONG) "
                              rf"(?:(?:[A-Za-z]+|<r\d+>) ){{0,6}}?{_L})|(?:{_L} (?:along|in|for|on|as) "
@@ -1653,7 +1671,24 @@ class _Parser:
             self.before = out[-1]["do"]
         if any(o["do"] not in ("ask", "unknown") for o in out):
             out = [o for o in out if not any(o is q for q in soft)]
-        return out or [{"do": "unknown"}]
+        out = self.settled(out)
+        why, self.doubts = unclear.check(
+            self.typed, [k.text for k in lines], out, self.names.rooms, self.known,
+            lambda w: kind_of(w) not in ("room", "shaft"))
+        return [{"do": "ask", "why": why}] if why else out or [{"do": "unknown"}]
+
+    def settled(self, out: list[dict]) -> list[dict]:
+        """The instructions together: a remark that the next one ends, and a place said late."""
+        out = [o for n, o in enumerate(out) if not (
+            o["do"] == "lock" and n + 1 < len(out) and out[n + 1] == o | {"do": "unlock"}
+            and re.search(r"\b(?:is|are|was|were|got|been|still|currently)\b[\w ]*\blocked\b", self.words))]
+        for a, b in zip(out[-2::-1], out[:0:-1]):  # "unlock the door, then move it up on the east wall"
+            one, two = a.get("where") or {}, b.get("where") or {}
+            if a.get("what") == b.get("what") and "side" in two and "side" not in one and (
+                    one.get("rooms") and one == {k: v for k, v in two.items() if k != "side"}) and (
+                    re.search(r"\b(?:it|that|this)\b", self.words)) and a["do"] != "add":
+                a["where"] = dict(two)
+        return out
 
 
 class _Ask(Exception):
@@ -1662,4 +1697,11 @@ class _Ask(Exception):
 
 def parse(text: str, rooms: list[str], feet: bool = False, chosen: bool = False) -> list[dict]:
     """``feet``: a bare "10 x 12" is in feet. ``chosen``: an element is picked on the page."""
-    return _Parser(rooms, feet, chosen).run(text)
+    return read(text, rooms, feet, chosen)[0]
+
+
+def read(text: str, rooms: list[str], feet: bool = False, chosen: bool = False
+         ) -> tuple[list[dict], list[str]]:
+    """The instructions, and what in the sentence has to be confirmed by the user."""
+    parser = _Parser(rooms, feet, chosen)
+    return parser.run(text), parser.doubts

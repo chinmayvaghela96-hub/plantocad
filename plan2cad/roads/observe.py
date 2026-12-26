@@ -5,6 +5,7 @@ is told as not known. Waiting follows the usual field method: look every few sec
 standing vehicles, and share that time among those that drove through.
 """
 
+import copy
 import math
 
 import numpy as np
@@ -361,6 +362,13 @@ def whole(got: dict, turns: list[list[str]], ground: Ground | None) -> dict:
             "slots": slots(groups, seconds), "signal": signal(groups, seconds, left),
             "halves": [period(groups, 0, seconds / 2), period(groups, seconds / 2, seconds)]
             if seconds >= 600 else None}
+    if seen["halves"]:  # what the first half shows alone, for a fair test on the second
+        early = [copy.copy(g) for g in groups]
+        for g in early:
+            g.crossed = [c for c in g.crossed if c[0] < seconds / 2]
+        seen["signal_first"] = signal(early, seconds / 2, left)
+        if seen["signal_first"]:
+            seen["signal_first"]["together"] = together(seen["signal_first"])
     if seen["signal"]:
         seen["signal"]["together"] = together(seen["signal"])
     if got.get("people") is not None:

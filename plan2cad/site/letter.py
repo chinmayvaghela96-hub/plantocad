@@ -927,6 +927,10 @@ _MOST = re.compile(
     re.I,
 )
 _LEAST = re.compile(r"\b(?:not (?:be )?less than|minimum|min|at ?least)\b|ઓછામાં ઓછ", re.I)
+_ABOVE = re.compile(
+    r"\b(?:shall|should|must|ha(?:s|ve) to|needs? to|required to|to|is to|are to)(?: always)? "
+    r"(?:(?:be|have|measure)(?: kept| made| provided)? )?(?:more than|greater than|over|above|"
+    r"in excess of|exceed)\b", re.I)
 _AFTER = re.compile(  # what a word right behind a figure makes of it
     r"[ ,(|]*(?:clear |wide |deep |high |long |each |in all |(?:nos?|cars?"
     r"|numbers?)\.? |square |lifts? |trees? |bays? )*"
@@ -1154,6 +1158,7 @@ def _roles(text: str, found: list[dict]) -> None:
             other = {"need": "have", "have": "need"}  # one is asked for, so the other is shown
             role = role or other[before]
             found[0]["role"] = before or other[role]
+        words = _ABOVE.sub(" minimum ", words)  # "shall be more than 900" asks for at least 900
         f |= {
             "role": role,
             "most": bool(_MOST.search(words) or re.match(r"[^\d]{0,20}વધવ", tail))
@@ -1190,6 +1195,11 @@ def _parts(text: str) -> list[str]:
             a, b = _main(left), _main(new)
             one, two = _measures(left), _measures(new)
             apart = a == b and one and two and not one & two and _figures(left) and _figures(new)
+            sides = [{s for s, p in _SIDES if re.search(rf"\b(?:{p})\b", t, re.I)}
+                     for t in (left, new)]
+            if all(sides) and not sides[0] & sides[1] and _figures(left) and _figures(new) and (
+                    a in ("margin", "projection") and b in ("", a)):
+                apart = True  # "4.5 m front setback and 3 m rear setback"
             if not b and two and not one & two and a and _figures(left) and _figures(new):
                 apart = True  # "stair width 1 m and riser 150 mm"
             if not apart and (not b or a == b or not a and not _figures(left)):

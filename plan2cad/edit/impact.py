@@ -337,7 +337,8 @@ def _drawings(was: State, now: State, changed, lost, rooms, drawn, gone) -> list
         say("Furniture and electrical layout", f"{len(rooms)} rooms change")
         say("Room list, quantities and area statement", "Areas or openings change")
     walls = [e for e in parts if e.kind == "wall" and _moves(was.model.elements.get(e.id), e, lost)]
-    if any(e.kind == "block" for e in parts) or any(e.thick >= 0.2 for e in walls):
+    if any(e.kind == "block" for e in parts) or any(
+            max(e.thick, was.model.elements.get(e.id, e).thick) >= 0.2 for e in walls):
         say("Structure", "A thick wall or a solid part changes. The structural engineer has to "
             "agree", "check")
     if outside or walls:

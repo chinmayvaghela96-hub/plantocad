@@ -43,10 +43,12 @@ class Meant:
     refused: str = ""
     call: str = ""  # "undo" or "redo"
     times: int = 1  # how often
+    doubts: list[str] = field(default_factory=list)  # to be confirmed by the user
 
     def to_dict(self) -> dict:
         return {"steps": self.steps, "said": self.said, "ask": self.ask,
-                "refused": self.refused, "call": self.call, "times": self.times}
+                "refused": self.refused, "call": self.call, "times": self.times,
+                "doubts": self.doubts}
 
 
 @dataclass
@@ -837,7 +839,7 @@ def understand(text: str, m: Model, rooms: list[Polygon], items: dict[int, Item]
                chosen=(), feet: bool = False) -> Meant:
     """The changes a sentence asks for on this plan, or what has to be asked first."""
     reader = _Reader(m, rooms, items, list(answers), list(chosen), feet)
-    orders = say.parse(text, [r.name for r in reader.rooms], feet, bool(chosen))
+    orders, reader.out.doubts = say.read(text, [r.name for r in reader.rooms], feet, bool(chosen))
     if orders[0]["do"] in ("undo", "redo") and all(o == orders[0] for o in orders):
         return Meant(call=orders[0]["do"], times=len(orders))
     for order in orders:

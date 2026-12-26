@@ -158,6 +158,7 @@ def write(token: str = Form(..., max_length=40), version: int = Form(...),
     """Every mark, how it was read and what was done with it."""
     if len(rows) > 40_000_000:
         raise HTTPException(413, "This report is too large.")
+    plan = api._get(token)
     try:
         data = json.loads(rows)
         if not isinstance(data, list) or not data or len(data) > MOST_GROUPS:
@@ -175,7 +176,6 @@ def write(token: str = Form(..., max_length=40), version: int = Form(...),
                 report.picture(str(r.get("crop") or "")) if kind == "docx" else b""))
     except (ValueError, KeyError, TypeError, AttributeError) as exc:
         raise HTTPException(422, "The marks are not valid.") from exc
-    plan = api._get(token)
     today = f"{date.today():%d %B %Y}".lstrip("0")
     if kind == "docx":
         out = report.word(every, title, name, today)

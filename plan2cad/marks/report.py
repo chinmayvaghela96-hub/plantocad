@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 
 import cv2
 import numpy as np
+from PIL import Image
 from shapely.geometry import Point
 
 from ..edit.elements import Model
@@ -64,8 +65,14 @@ def picture(data: str) -> bytes:
         raw = base64.b64decode(data.split(",", 1)[1], validate=True)
     except (binascii.Error, ValueError):
         return b""
-    found = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR) if raw else None
-    if found is None or max(found.shape) > 2000:
+    try:  # the size stands in the head of the file: a small file can hold a huge picture
+        with Image.open(io.BytesIO(raw)) as head:
+            if head.format != "JPEG" or max(head.size) > 2000:
+                return b""
+    except (OSError, ValueError, Image.DecompressionBombError):
+        return b""
+    found = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
+    if found is None:
         return b""
     return cv2.imencode(".jpg", found, [cv2.IMWRITE_JPEG_QUALITY, 85])[1].tobytes()
 
