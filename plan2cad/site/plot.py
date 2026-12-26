@@ -9,13 +9,13 @@ from shapely.geometry import LineString, Polygon
 
 from ..cad_export import _Solid
 from ..model import DrawingError
-from . import land, rules
+from . import land, rules, shapes
 from .drawing import Drawing
 
 PLINTH = 0.45
 STILT = rules.STILT
-COLORS = {"PLOT": 7, "ROAD": 8, "MARGIN": 30, "BUILDABLE": 5, "COMMON-PLOT": 3, "DIMENSIONS": 8,
-          "TEXT": 7}
+COLORS = {"PLOT": 7, "ROAD": 8, "MARGIN": 30, "BUILDABLE": 5, "BUILDING": 5, "COMMON-PLOT": 3,
+          "DIMENSIONS": 8, "TEXT": 7}
 
 
 @dataclass
@@ -27,6 +27,7 @@ class Choice:
     built: float = 0.0
     plate: float = 0.0
     common: Polygon | None = None
+    fit: int = 0  # floors that the height allows
 
 
 @dataclass
@@ -48,6 +49,9 @@ class Wish:
     height: float = 15.0
     cover: float = 100.0
     flat: float = 60.0  # carpet area of one flat, for parking in Maharashtra
+    shape: str = ""  # which building of shapes.py, the full block if empty
+    matters: str = "all"  # what the other buildings are chosen by
+    compare: bool = False
 
 
 def _strip(line: np.ndarray, wide: float, before: float, after: float):
@@ -189,7 +193,7 @@ def solve(plot: Polygon, wish: Wish) -> dict:
                 small = 499.0
         c.plate = min(c.ground.area, cover[0] * area if cover else math.inf, small)
         fit = int((height - PLINTH - counted) / wish.floor + 1e-9)
-        fit = min(fit, wish.most) if wish.most else fit
+        c.fit = fit = min(fit, wish.most) if wish.most else fit
         c.floors = min(fit, math.ceil(allowed * area / c.plate - 1e-6)) if c.plate > 1 else 0
         c.built = min(allowed * area, c.floors * c.plate)
         choices.append(c)
@@ -207,7 +211,10 @@ def _height(c: Choice, wish: Wish, floors: int | None = None) -> float:
 
 
 def draw(plot: Polygon, wish: Wish, notes: list[str] | None = None) -> Drawing:
-    r = solve(plot, wish)
+    first = r = solve(plot, wish)
+    form = shapes.pick(r, wish.shape) if wish.shape else None
+    if form is not None:
+        r = shapes.use(r, form)
     place, c, sides = r["place"], r["pick"], r["sides"]
     if c.plate <= 1:
         raise DrawingError("The margins leave no room to build on this plot. Check its size, the "
@@ -237,8 +244,14 @@ def draw(plot: Polygon, wish: Wish, notes: list[str] | None = None) -> Drawing:
         out.label(c.common, [(name, 2.4, False), (f"{c.common.area:.1f} sq m", 2.4, True)],
                   "COMMON-PLOT", "#22602b")
     out.area(c.ground, "BUILDABLE", "#bcd4f6", "#1259c3", 0.35)
-    out.label(c.ground, [("BUILDING MAY STAND HERE", 2.7, False),
-                         (f"{c.ground.area:.1f} sq m", 3.6, True)], "TEXT", "#0b3f8f")
+    if "form" in r:
+        out.area(form.body, "BUILDING", "#5b8fdc", "#0b3f8f", 0.45)
+        big = max(shapely.get_parts(form.body), key=lambda p: p.area)
+        out.label(big, [(f"{form.name.upper()}, {form.floors} FLOORS", 2.4, False),
+                        (f"{form.plate:.1f} sq m", 3.0, True)], "TEXT", "#ffffff")
+    else:
+        out.label(c.ground, [("BUILDING MAY STAND HERE", 2.7, False),
+                             (f"{c.ground.area:.1f} sq m", 3.6, True)], "TEXT", "#0b3f8f")
     out.line(plot.exterior.coords[:-1], "PLOT", width=0.6, closed=True)
     ends = []
     for i, s in enumerate(sides):
@@ -263,11 +276,24 @@ def draw(plot: Polygon, wish: Wish, notes: list[str] | None = None) -> Drawing:
     out.more["sides"] = ends
     _judge(out, r)
     _tables(out, r)
+    if wish.compare:
+        forms = shapes.find(first, wish.matters)
+        if "form" in r and form.key not in {f.key for f in forms}:
+            forms.append(form)
+        if len(forms) > 1:
+            out.more["options"] = shapes.cards(first, forms, r["form"].key if "form" in r else "full",
+                                               _parking)
+            out.table("Compare buildings", ["", "Floors", "Built area", "FSI", "On the ground",
+                                            "Open ground", "Near daylight"],
+                      [[f.name, f.floors, round(f.built, 1), round(f.built / r["area"], 2),
+                        round(f.plate, 1), round(f.open, 1), f"{100 * f.light:.0f}%"]
+                       for f in forms])
     out.notes += [*(notes or []), f"Rules: {place.code}. Newer changes are not in it. Confirm "
                   "with the authority before you design or buy.",
-                  "This is the largest shape that the rules allow, not a design. Stairs, lifts "
-                  "and parking under the building do not count in FSI." if place.kind == "gujarat"
-                  else "This is the largest shape that the rules allow, not a design."]
+                  ("This is a first shape for the building, not a design." if "form" in r else
+                   "This is the largest shape that the rules allow, not a design.") + (
+                       " Stairs, lifts and parking under the building do not count in FSI."
+                       if place.kind == "gujarat" else "")]
     _model(out, r)
     return out
 
@@ -312,8 +338,14 @@ def _judge(out: Drawing, r: dict) -> None:
         out.check(None, "The second road was counted as the open side",
                   "Ask the authority if a corner plot needs a side margin as well")
     full = c.built >= 0.995 * r["allowed"] * area
+    form = r.get("form")
+    if form and form.gap:
+        out.check(None, f"{form.gap:.1f} m stay open between the blocks. The rule for the distance "
+                  "between buildings of one plot is not in this tool",
+                  "Ask the authority. The tool keeps at least 6 m")
     why = "" if full else ". You asked for fewer floors" if wish.most and c.floors == wish.most \
-        else ". The height and margins stop you first"
+        else ". The height and margins stop you first" if not form else \
+        ". This shape does not use all of it"
     if r["allowed"] >= rules.FREE:
         out.check(True, f"FSI {c.built / area:.2f} fits. There is no upper limit, all over "
                   f"{r['base']:g} is paid" + why, r["fsi_clause"])
@@ -436,7 +468,7 @@ def _model(out: Drawing, r: dict) -> None:
     if c.common is not None:
         solids.append(_Solid("Common plot", "green", c.common, 0.0, 0.08, "Model"))
     parts = [p for p in shapely.get_parts(c.ground) if p.area > 5]
-    shape = _sized(shapely.multipolygons(parts), c.plate)
+    shape = r["form"].body if "form" in r else _sized(shapely.multipolygons(parts), c.plate)
     stilt = STILT if wish.use != rules.HOUSE or place.kind == "delhi" and r["area"] > 100 else 0.0
     z = PLINTH + stilt
     pieces = [p for p in shapely.get_parts(shape) if p.area > 1]

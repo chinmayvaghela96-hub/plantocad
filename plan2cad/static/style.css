@@ -256,3 +256,11 @@ body:has(#empty:not([hidden])) #open { display:none; }
 #optionswish td input[type=number] { width:74px; } #optionswish td select { width:112px; } #optionswish tr.guess th { color:#8a4b00; } #options .wide { overflow-x:auto; } #options td.best { font-weight:700; } #options .wide td, #options .wide thead th { white-space:nowrap; text-align:right; padding-left:8px; } #options .wide tbody th { min-width:128px; }
 #optionslist ol { list-style:none; margin:14px 0; padding:0; } #optionslist li { margin-bottom:20px; } #optionslist h4 { margin:0 0 4px; } #optionslist svg { width:100%; max-height:300px; display:block; margin:4px 0 8px; } #optionslist polygon { stroke:#4a5560; stroke-width:.09; } #optionslist text { fill:#1d2733; }
 .use-bed { fill:#dbe7f7; } .use-living, .use-work { fill:#f7ecd0; } .use-kitchen { fill:#f7ddcf; } .use-toilet { fill:#d6ece2; } .use-store { fill:#e6def0; } .use-passage { fill:#eef0f2; } button.link { background:none; border:0; padding:0; color:var(--blue); text-align:left; font:inherit; text-decoration:underline; }
+
+/* other answers to choose from */
+#options { margin:16px 0; } #options .cards { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+#options .card { display:block; text-align:left; padding:10px; min-height:0; white-space:normal; }
+#options .card[aria-pressed="true"] { border-color:#1259c3; box-shadow:0 0 0 1px #1259c3; background:#f3f7fe; color:inherit; }
+#options .card svg { width:100%; height:110px; display:block; margin-bottom:6px; }
+#options .card b { display:block; margin-bottom:4px; } #options .card span { display:block; font-size:12px; line-height:1.35; margin-top:4px; }
+#options .card small { display:block; color:#5a6675; font-size:11px; } #options .card i { font-style:normal; font-weight:400; }

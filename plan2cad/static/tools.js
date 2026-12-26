@@ -71,6 +71,8 @@ const TOOLS = {
       { id: "most", label: "Floors at most", value: "", hint: "no limit", min: 1, step: 1, more: true }, { id: "floor", label: "Floor height, m", value: 3, min: 2.4, max: 8, more: true },
       { id: "width2", label: "Width at the back, m", value: "", hint: "same", more: true, when: noFile }, { id: "depth2", label: "Depth on the right, m", value: "", hint: "same", more: true, when: noFile },
       { id: "price", label: "Government land rate, Rs per sq m", value: "", hint: "for the FSI cost", more: true },
+      { id: "matters", label: "Other buildings by", value: "all", options: [["all", "A bit of everything"], ["area", "Most floor area"], ["light", "Daylight and air"], ["open", "Open ground"], ["low", "A low building"]] },
+      { id: "shape", value: "", hidden: true },
     ],
   },
   layout: {
@@ -87,6 +89,7 @@ const TOOLS = {
       { id: "road", label: "Road outside, m wide", value: 12, min: 1 }, { id: "common", label: "Common plot, %", value: 10, min: 0, max: 50 },
       { id: "roads", value: "", hidden: true },
       { id: "street_width", label: "Streets inside, m wide", value: "", hint: "by their length", more: true, min: 3 },
+      { id: "choice", value: "", hidden: true },
       { id: "direct", label: "Plots at the road outside", value: "true", options: [["true", "May open to it"], ["false", "Only to streets inside"]], more: true },
       { id: "width2", label: "Land width at the back, m", value: "", hint: "same", more: true, when: noFile }, { id: "depth2", label: "Land depth on the right, m", value: "", hint: "same", more: true, when: noFile },
     ],
@@ -420,6 +423,7 @@ function show() {
   const place = (c) => made.spots?.find((s) => c.text.startsWith(`${s.title.split(" ")[0]} `)); // "3." to its cloud
   $("checks").replaceChildren(...(made.checks || []).map((c) => el("li", { className: c.ok === null ? "ask" : c.ok ? "good" : "bad" }, el("b", { textContent: c.ok === null ? "?" : c.ok ? "✓" : "✗" }), el(place(c) ? "button" : "span", place(c) ? { type: "button", onclick: () => { flat(); sheet.focus(place(c).box); } } : {}, c.text, ...(c.why ? [el("small", { textContent: c.why })] : [])))));
   $("spots").replaceChildren(...(made.spots || []).filter((s) => !(made.checks || []).some((c) => place(c) === s)).map((s) => el("li", {}, el("button", { onclick: () => { flat(); sheet.focus(s.box); } }, el("b", { textContent: s.title }), el("span", { textContent: s.text })))));
+  options(made.options);
   $("tables").replaceChildren(...(made.tables || []).map(table));
   $("notes").replaceChildren(...(made.notes || []).map((t) => el("li", { textContent: t })));
   const kinds = (made.kinds || tool.kinds);
@@ -432,6 +436,18 @@ function show() {
   if (made.view && !$("solid").hidden) solid?.set(made.view); else if (!made.view) flat();
   $("swipe").hidden = !tool.swipe;
   for (const f of tool.fields || []) if (made.used?.[f.id] !== undefined && !values[f.id]) f.box.querySelector("input").placeholder = made.used[f.id];
+}
+// Other answers to the same question, as small pictures. A click puts one of them on the drawing.
+function options(o) {
+  $("options").hidden = !o; if (!o) return $("options").replaceChildren();
+  const svg = (tag, attrs, ...kids) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); e.append(...kids); return e; };
+  const thin = Math.max(o.box[2], o.box[3]) / 300;
+  $("options").replaceChildren(el("h3", { textContent: o.title }), el("div", { className: "cards" }, ...o.list.map((c) => {
+    const on = c.key === o.chosen;
+    return el("button", { type: "button", className: "card", ariaPressed: String(on), onclick: () => { if (!on) { values[o.field] = c.key; run(); } } },
+      svg("svg", { viewBox: o.box.join(" "), "aria-hidden": "true" }, ...c.parts.map(([d, fill, edge]) => svg("path", { d, fill, "fill-rule": "evenodd", stroke: edge || "none", "stroke-width": edge ? thin : 0 }))),
+      el("b", { textContent: c.name }), ...c.rows.map(([what, value, best]) => el("span", {}, el("small", { textContent: what }), el(best ? "strong" : "i", { textContent: value }))));
+  })), el("p", { className: "note", textContent: "Click one to see it on the drawing and in 3D. The best figure of each kind is bold." }));
 }
 function table(t) {
   const cells = (row, tag) => el("tr", {}, ...row.map((c) => el(tag, { className: tag === "td" && /^[^\d]{4}/.test(c) ? "word" : "", textContent: typeof c === "number" ? t.digits ? Number.isInteger(c) && t.rows.every((r) => Number.isInteger(r[row.indexOf(c)])) ? c : c.toFixed(t.digits) : c.toLocaleString("en-IN", { maximumFractionDigits: 2 }) : c })));

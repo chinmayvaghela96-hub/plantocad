@@ -31,6 +31,7 @@ from . import (
     rooms,
     rules,
     scheme,
+    shapes,
     street,
     survey,
     uses,
@@ -126,19 +127,22 @@ def plot_tool(
     front: float = Form(3, ge=0, le=60), rear: float = Form(3, ge=0, le=60),
     side: float = Form(3, ge=0, le=60), fsi: float = Form(1.8, gt=0, le=20),
     height: float = Form(15, ge=3, le=300), cover: float = Form(100, gt=0, le=100),
-    flat: float = Form(60, ge=15, le=1000), kind: str = Form(""),
+    flat: float = Form(60, ge=15, le=1000), shape: str = Form("", max_length=40),
+    matters: str = Form("all", max_length=10), kind: str = Form(""),
     title: str = Form("", max_length=80),
     date: str = Form("", max_length=20),
 ):
     if place not in rules.PLACES or use not in rules.PLACES[place].uses:
         raise HTTPException(422, "Choose a place and a use from the list.")
+    if matters not in shapes.MATTERS:
+        raise HTTPException(422, "Choose what matters from the list.")
 
     def make() -> Drawing:
-        shape, count, picked, notes, check = _shape(file, page, which, width, depth, width2,
-                                                    depth2, roads)
-        wish = plot.Wish(place, zone, use, road, road2, picked, paid, floor, most, price,
-                         front, rear, side, fsi, height, cover, flat)
-        made = plot.draw(shape, wish, notes)
+        ground, count, picked, notes, check = _shape(file, page, which, width, depth, width2,
+                                                     depth2, roads)
+        wish = plot.Wish(place, zone, use, road, road2, picked, paid, floor, most, price, front,
+                         rear, side, fsi, height, cover, flat, shape, matters, True)
+        made = plot.draw(ground, wish, notes)
         if check:
             made.checks.insert(0, check)
         made.more |= {"shapes": count, "roads": list(wish.roads)}
@@ -178,13 +182,14 @@ def layout_tool(
     roads: str = Form("", max_length=40), road: float = Form(12, ge=1, le=200),
     wide: float = Form(9, ge=3, le=200), deep: float = Form(15, ge=4, le=300),
     street_width: float = Form(0, ge=0, le=60), common: float = Form(10, ge=0, le=50),
-    direct: bool = Form(True), kind: str = Form(""), title: str = Form("", max_length=80),
+    direct: bool = Form(True), choice: str = Form("", max_length=10), kind: str = Form(""),
+    title: str = Form("", max_length=80),
     date: str = Form("", max_length=20),
 ):
     def make() -> Drawing:
         shape, count, picked, notes, check = _shape(file, page, which, width, depth, width2,
                                                     depth2, roads)
-        wish = layout.Wish(wide, deep, picked, road, street_width, common, direct)
+        wish = layout.Wish(wide, deep, picked, road, street_width, common, direct, choice)
         made = _kept(("layout", shape.wkb, repr(wish), tuple(notes)),
                      lambda: layout.draw(shape, wish, notes))
         made.checks = ([check] if check else []) + [c for c in made.checks if c != check]

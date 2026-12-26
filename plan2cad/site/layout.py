@@ -5,7 +5,7 @@ streets. Many ways to lay them are tried and the one with the most plots is kept
 """
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 import shapely
@@ -14,7 +14,7 @@ from shapely.geometry import LineString, Point, Polygon, box
 
 from ..cad_export import _Solid
 from ..model import DrawingError
-from . import land, rules
+from . import land, rules, shapes
 from .drawing import Drawing
 from .plot import _common, _middle
 
@@ -32,6 +32,7 @@ class Wish:
     street: float = 0.0  # inside, 0: by its length
     common: float = 10.0  # per cent
     direct: bool = True  # plots may open to the road outside
+    choice: str = ""  # which of the ways of _different, the one with the most plots if empty
 
 
 @dataclass
@@ -285,6 +286,7 @@ def solve(plot: Polygon, wish: Wish) -> dict:
         if all(abs((t - u + 90) % 180 - 90) > 3 for u in turns):
             turns.append(t)
     best, look, found = None, None, None
+    every: list[tuple] = []
     for few in (True, False):  # a few ways everywhere, then every way in the best frame
         for spot in spots:
             rest = _biggest(plot.difference(spot.buffer(1e-6, join_style="mitre"))) \
@@ -311,6 +313,8 @@ def solve(plot: Polygon, wish: Wish) -> dict:
                         shapely.union_all([made.streets.buffer(0.1), edge.buffer(0.1)])).length > 3
                     score = (reached, len(made.plots) - 0.7 * made.ends - 4 * made.tight
                              + 0.2 * sum(p.area for p in made.plots) / (wish.wide * wish.deep))
+                    if reached:
+                        every.append((made, turn, spot, score[1]))
                     if best is None or score > look:
                         best, look = (made, turn, spot), score
         if best is None:
@@ -319,16 +323,96 @@ def solve(plot: Polygon, wish: Wish) -> dict:
     if best is None:
         raise DrawingError("No plots of this size can be reached from the road. Choose the road "
                            "side, or use smaller plots.")
-    made, turn, spot = best
+    others = _different(plot, every, best)
+    made, turn, spot = next((o[1] for o in others if o[0] == wish.choice), best)
+    others = [(key, _back(*o)) for key, o in others]
+    out = _back(made, turn, spot)
+    _order(out, turn)
+    return {"made": out, "turn": turn, "sides": sides, "plot": plot, "wish": wish,
+            "others": others}
 
+
+def _back(made: Layout, turn: float, spot) -> Layout:
+    """From the frame of its streets back to the land."""
     def back(g):
         return affinity.rotate(g, turn, origin=(0, 0))
 
-    made.plots, made.open = [back(p) for p in made.plots], [back(p) for p in made.open]
-    made.streets, made.lines = back(made.streets), [back(g) for g in made.lines]
-    made.common = spot
-    _order(made, turn)
-    return {"made": made, "turn": turn, "sides": sides, "plot": plot, "wish": wish}
+    return replace(made, plots=[back(p) for p in made.plots], open=[back(p) for p in made.open],
+                   streets=back(made.streets), lines=[back(g) for g in made.lines], common=spot)
+
+
+WAYS = {"most": "Most plots", "land": "Most land to sell", "through": "No dead ends",
+        "street": "Least street", "green": "Common plot elsewhere", "turn": "Streets turned"}
+
+
+def _different(plot: Polygon, every: list[tuple], best: tuple) -> list[tuple[str, tuple]]:
+    """Of all the ways that were tried: the best one by other measures, if it really differs."""
+    out = [("most", best)]
+    grid = shapely.points(*(v.ravel() for v in np.meshgrid(*(np.linspace(
+        plot.bounds[k] + 0.5, plot.bounds[k + 2] - 0.5, 48) for k in (0, 1)))))
+    grid = grid[shapely.contains(plot, grid)]
+
+    def cover(made, turn, spot):
+        streets = affinity.rotate(made.streets, turn, origin=(0, 0))
+        shapely.prepare(streets)
+        kind = shapely.intersects(streets, grid).astype(int)
+        return kind + 2 * shapely.intersects(spot, grid) if spot is not None else kind
+
+    seen = [cover(*best)]
+
+    def sold(e):
+        return sum(p.area for p in e[0].plots)
+
+    def figures(e):  # the same way in the mirror is no other way
+        return len(e[0].plots), round(sold(e)), round(e[0].streets.area)
+
+    top = len(best[0].plots), sold(best)
+    good = [e for e in every if not e[0].tight and len(e[0].plots) >= 0.7 * top[0]
+            and sold(e) >= 0.85 * top[1]]
+    same = {figures(best)}
+
+    asks = {
+        "land": (sold, lambda e: sold(e) > 1.01 * sold(best)),
+        "through": (lambda e: e[3], lambda e: not e[0].ends and best[0].ends),
+        "street": (lambda e: -e[0].streets.area,
+                   lambda e: e[0].streets.area < 0.95 * best[0].streets.area),
+        "green": (lambda e: e[3], lambda e: e[2] is not None and best[2] is not None
+                  and e[2].intersection(best[2]).area < 0.5 * best[2].area),
+        "turn": (lambda e: e[3], lambda e: abs((e[1] - best[1] + 90) % 180 - 90) > 3)}
+    for key, (worth, fits) in asks.items():
+        for e in sorted((e for e in good if fits(e)), key=worth, reverse=True)[:12]:
+            here = cover(*e[:3])
+            if figures(e) not in same and all(np.mean(here != s) >= 0.2 for s in seen):
+                same.add(figures(e))
+                out.append((key, e[:3]))
+                seen.append(here)
+                break
+    return out
+
+
+def _cards(r: dict) -> dict:
+    plot, area = r["plot"], r["plot"].area
+    x0, y0, x1, y1 = plot.bounds
+    rows = {k: (len(m.plots), sum(p.area for p in m.plots), m.streets.area, m.ends)
+            for k, m in r["others"]}
+    best = [max(v[0] for v in rows.values()), max(v[1] for v in rows.values()),
+            min(v[2] for v in rows.values()), min(v[3] for v in rows.values())]
+    out = []
+    for key, m in r["others"]:
+        n, sold, street, ends = rows[key]
+        out.append({"key": key, "name": WAYS[key], "rows": [
+            ["Plots", f"{n}", n == best[0]],
+            ["Land to sell", f"{sold:,.0f} sq m, {100 * sold / area:.1f}%", sold > best[1] - 0.5],
+            ["Average plot", f"{sold / n:.1f} sq m", False],
+            ["Streets", f"{street:,.0f} sq m, {100 * street / area:.1f}%", street < best[2] + 0.5],
+            ["Streets without a way out", f"{ends}", ends == best[3]]],
+            "parts": [[shapes.path(plot), "#eef1f4"],
+                      [shapes.path(shapely.multipolygons(m.plots)), "#f7e7c6", "#8a94a1"],
+                      [shapes.path(m.streets), "#9aa5b1"],
+                      *([[shapes.path(m.common), "#8fce9a"]] if m.common is not None else [])]})
+    return {"field": "choice", "chosen": r["wish"].choice or "most",
+            "title": "Other ways to divide this land",
+            "box": [round(v, 2) for v in (x0, -y1, x1 - x0, y1 - y0)], "list": out}
 
 
 def _order(made: Layout, turn: float) -> None:
@@ -388,6 +472,12 @@ def draw(plot: Polygon, wish: Wish, notes: list[str] | None = None) -> Drawing:
                      "road": i in order})
     out.more["sides"] = ends
     _judge(out, r)
+    if len(r["others"]) > 1:
+        out.more["options"] = _cards(r)
+        out.table("Compare ways to divide", ["", "Plots", "Plots, sq m", "Streets, sq m",
+                                             "Dead ends"],
+                  [[WAYS[k], len(m.plots), round(sum(p.area for p in m.plots), 1),
+                    round(m.streets.area, 1), m.ends] for k, m in r["others"]])
     out.notes += [*(notes or []), f"Street widths and turning circles follow {rules.GUJARAT}. "
                   "Land that the authority takes, such as 40% outside a town planning scheme, is "
                   "not taken off. Confirm with the authority."]
