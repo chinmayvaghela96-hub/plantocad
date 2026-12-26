@@ -12,12 +12,14 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from .count import KINDS, MAYBE, SURE, Follower, Gate, Way, overlap
+from .count import KINDS, MAYBE, SURE, Follower, Gate, Way, nearer, overlap
 
 MODEL = Path(__file__).with_name("people.onnx")
 INPUT = 640
 NEAR = 0.9  # how far from the line, in lengths of the line, a crossing still belongs to the road
 SMALL = 64  # pixels of the 640 that the model sees; a third was found at 47
+ROUND = 1.7  # side of the part that is looked at again, in widths of the road
+LOOK = 200  # pixels, its least side
 FAR = 0.45  # part of the road's width that somebody must walk to count as crossing it
 
 
@@ -43,6 +45,22 @@ def detect(picture: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return boxes[good] * [wide, high, wide, high], sure[good]
 
 
+def closer(gates: list[Gate], size) -> list[tuple[int, int, int, int]]:
+    """A square of the picture round every road (x, y, width, height). A second look at it alone
+    shows people who are too small in the whole picture."""
+    wide, high = (int(v) for v in size)
+    out = []
+    for gate in gates:
+        long = math.dist(gate.a, gate.b)
+        side = int(min(max(ROUND * long, LOOK), wide, high))
+        if side > 0.8 * min(wide, high):
+            continue  # hardly nearer than the whole picture
+        x = (gate.a[0] + gate.b[0] - side) / 2
+        y = (gate.a[1] + gate.b[1] - side) / 2 - 0.1 * side  # people stand above their feet
+        out.append((int(min(max(x, 0), wide - side)), int(min(max(y, 0), high - side)), side, side))
+    return out
+
+
 def afoot(boxes: np.ndarray, sure: np.ndarray, vehicles: np.ndarray) -> np.ndarray:
     """Which people are on foot. The feet of a rider are inside the box of the vehicle; somebody
     in front of a vehicle stands lower in the picture than its wheels."""
@@ -62,16 +80,19 @@ def afoot(boxes: np.ndarray, sure: np.ndarray, vehicles: np.ndarray) -> np.ndarr
 class Walkers:
     """Follows the people through the video."""
 
-    def __init__(self) -> None:
+    def __init__(self, gates: list[Gate] = ()) -> None:
+        self.gates = list(gates)
         self.follower = Follower()
         self.tall: list[float] = []  # of those who were surely seen, as the model gets them
 
     def add(self, now: float, picture: np.ndarray, vehicles: np.ndarray, move) -> None:
         """``vehicles``: boxes in the same picture; ``move``: how far the camera has moved."""
-        boxes, sure = detect(picture)
+        parts = closer(self.gates, picture.shape[1::-1])
+        boxes, sure = nearer(detect, picture, parts)
         good = afoot(boxes, sure, vehicles)
         boxes, sure = boxes[good], sure[good]
-        self.tall += list(boxes[sure > SURE, 3] * INPUT / picture.shape[0])
+        scale = max([INPUT / picture.shape[0], *(INPUT / p[3] for p in parts)])
+        self.tall += list(boxes[sure > SURE, 3] * scale)
         boxes[:, :2] -= move
         scores = np.zeros((len(boxes), len(KINDS)), np.float32)
         scores[:, 0] = sure

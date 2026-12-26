@@ -385,6 +385,11 @@ def closer(gates: list[Gate], size) -> list[tuple[int, int, int, int]]:
 
 def vehicles(picture: np.ndarray, parts: list[tuple]) -> tuple[np.ndarray, np.ndarray]:
     """The vehicles of the whole picture, and those that are only seen from nearer."""
+    return nearer(detect, picture, parts)
+
+
+def nearer(detect, picture: np.ndarray, parts: list[tuple]) -> tuple[np.ndarray, np.ndarray]:
+    """What ``detect`` finds in the whole picture and in parts of it, everything once."""
     high, wide = picture.shape[:2]
     found = [detect(picture)]
     for x, y, w, h in parts:
@@ -394,7 +399,7 @@ def vehicles(picture: np.ndarray, parts: list[tuple]) -> tuple[np.ndarray, np.nd
         cut = ((low[:, 0] < 3) & (x > 0) | (low[:, 1] < 3) & (y > 0)
                | (top[:, 0] > w - 3) & (x + w < wide) | (top[:, 1] > h - 3) & (y + h < high))
         found.append((boxes[~cut] + [x, y, 0, 0], scores[~cut]))
-    boxes, scores = (np.vstack(part) for part in zip(*found))
+    boxes, scores = (np.concatenate(part) for part in zip(*found))
     if len(found) == 1 or not len(boxes):
         return boxes, scores
     area = boxes[:, 2:].prod(1)
@@ -402,7 +407,7 @@ def vehicles(picture: np.ndarray, parts: list[tuple]) -> tuple[np.ndarray, np.nd
     both = same_ * (area[:, None] + area[None]) / (1 + same_)
     inside = both / np.minimum(area[:, None], area[None])
     keep: list[int] = []
-    for n in np.argsort(-scores.max(1), kind="stable"):
+    for n in np.argsort(-(scores if scores.ndim == 1 else scores.max(1)), kind="stable"):
         if not (same_[n, keep] >= 0.55).any() and not (inside[n, keep] >= 0.8).any():
             keep.append(int(n))
     return boxes[keep], scores[keep]
@@ -553,6 +558,8 @@ def watch(film: Film, gates: list[Gate], tell, show=lambda picture: None,
                   tuple(np.array(g.into) * size)) for g in gates]
     follower, shake, slits = Follower(), Shake(film.first), [Slit(g) for g in gates]
     parts = closer(gates, size)
+    if walkers:
+        walkers.gates = gates
     due = column = pause = now = 0.0
     looks = 0
     move = np.zeros(2)

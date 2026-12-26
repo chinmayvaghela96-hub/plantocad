@@ -444,3 +444,35 @@ def test_people_who_are_too_small_to_count_are_told(monkeypatch, high, small):
     for n in range(5):
         walkers.add(n / 5, frame, np.zeros((0, 4)), (0, 0))
     assert walkers.small is small
+
+
+def test_small_people_are_looked_at_from_nearer():
+    size = (1920, 1080)
+    far = count.Gate((900.0, 300.0), (1000.0, 310.0), (0.0, 1.0))
+    wide = count.Gate((100.0, 900.0), (1700.0, 950.0), (0.0, 1.0))
+    edge = count.Gate((1850.0, 5.0), (1915.0, 10.0), (0.0, 1.0))
+    parts = people.closer([far, wide, edge], size)
+    assert len(parts) == 2  # the wide road is as near as it gets
+    for x, y, w, h in parts:
+        assert w == h and 0 <= x <= size[0] - w and 0 <= y <= size[1] - h
+    x, y, w, h = parts[0]
+    assert x < 900 and x + w > 1000 and y < 300 and y + h > 310
+
+
+def test_who_is_seen_twice_is_one(monkeypatch):
+    def seen(picture):
+        if picture.shape[1] == 1920:  # the whole picture shows only the near one
+            return np.array([[400.0, 800.0, 60.0, 150.0]]), np.array([0.8])
+        # The part, which starts at 850 and 185: one far away, and nobody else.
+        return np.array([[100.0, 100.0, 10.0, 25.0]]), np.array([0.7])
+
+    monkeypatch.setattr(people, "detect", seen)
+    picture = np.zeros((1080, 1920, 3), np.uint8)
+    boxes, sure = count.nearer(people.detect, picture, [(850, 185, 200, 200)])
+    assert sorted(boxes[:, 0]) == [400, 950] and len(sure) == 2
+    # The same person in the whole picture and in the part counts once.
+    monkeypatch.setattr(people, "detect", lambda p: (
+        np.array([[950.0, 285.0, 10.0, 25.0]] if p.shape[1] == 1920
+                 else [[100.0, 100.0, 10.0, 25.0]]), np.array([0.6])))
+    boxes, sure = count.nearer(people.detect, picture, [(850, 185, 200, 200)])
+    assert len(boxes) == 1

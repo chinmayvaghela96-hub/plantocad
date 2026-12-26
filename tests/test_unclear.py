@@ -93,3 +93,50 @@ def test_the_page_gets_the_doubts():
     far = ask("move the wall between bedroom 1 and bedroom 2 left by 2.6 m")
     assert any("Is that meant?" in d for d in far["doubts"]), far
     assert json.dumps(far)
+
+
+@pytest.mark.parametrize("text", [
+    "don't undo the last step yet, my partner wants to see it",
+    "no change to the kitchen, increase its depth by 200",
+    "make the kitchen a bit wider and lock its door",
+    "reduce the length of bed room 1 slightly",
+    "remove that door near the bed rooms",
+    "put a window in the kitchen on the left wall 600 from the end",
+    "increase the kitchen depth by 300, move the bottom wall 300 up",
+    "narrow the kitchen by 250 by pushing the left wall left 250",
+    "shrink the kitchen depth by 100, take the bottom wall down 100",
+])
+def test_parts_that_do_not_go_together_are_asked(text):
+    got, _ = read(text, ROOMS)
+    assert any(o["do"] in ("ask", "unknown") for o in got), got
+
+
+@pytest.mark.parametrize("text", [
+    "keep the window in the kitchen but change it to a door",
+    "swap the hinge end on the kitchen door, leave the swing side alone",
+    "lock all inner walls, i dont want to nudge anything",
+    "make it 1 metre wide, the opening in the kitchen",
+])
+def test_what_was_not_understood_is_never_built_silently(text):
+    got, doubts = read(text, ROOMS)
+    assert doubts or any(o["do"] in ("ask", "unknown") for o in got), got
+
+
+@pytest.mark.parametrize("text, want", [
+    ("the wall between the kitchen and the passage is showing 150. need 100 mm there.",
+     [{"do": "thick", "thick": 100, "where": {"rooms": ["Kitchen", "Passage"]}}]),
+    ("kitchen door opening is marked 900. knock 75mm off its width",
+     [{"do": "width", "what": "door", "by": -75, "where": {"rooms": ["Kitchen"]}}]),
+    ("kitchen window on the left wall, make that one a door",
+     [{"do": "kind", "what": "window", "into": "door",
+       "where": {"rooms": ["Kitchen"], "side": "left"}}]),
+    ("split the kitchen vertically. 125 thick wall, 1.2 m in from the right",
+     [{"do": "split", "room": "Kitchen", "wall": "upright", "thick": 125,
+       "from": {"side": "right", "mm": 1200}}]),
+    ("extend the kitchen by 0.6 m to the right, sofa finally picked",
+     [{"do": "grow", "axis": "wide", "by": 600, "side": "right", "room": "Kitchen"}]),
+    ("kitchen wall left side, shift 0.5m right",
+     [{"do": "move", "by": 500, "to": "right", "where": {"rooms": ["Kitchen"], "side": "left"}}]),
+])
+def test_what_is_there_now_is_not_what_is_wanted(text, want):
+    assert read(text, ROOMS)[0] == want

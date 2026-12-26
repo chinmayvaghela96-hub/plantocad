@@ -151,7 +151,7 @@ metres meter meters about around only more much than not no or if but where whic
 who when there here was were has had will may over under near beside last first second third
 fourth other way ways closed close shut old quick thanks thank ok okay hey hi bro sir pls plz
 kindly lets go want like bit little name text plan drawing sheet floor part parts plus gone
-extra say reading reads single double stay clear entire whole stays adjust adjusting accommodate
+bang extra say reading reads single double stay clear entire whole stays adjust adjusting accommodate
 suit fit using via accordingly brings brick work nobody anybody
 """.split())
 VERBS = ("DEL", "ADD", "WANT", "MOVE", "DROP", "LOSE", "GAIN", "GO", "LOCK", "UNLOCK", "NAME", "UNDO", "REDO", "FLIP", "TURN", "SPLIT",
@@ -387,7 +387,7 @@ class _Parser:
 
         # A name in quotes; not the marks of feet and inches.
         text = re.sub(r"""(^|[\s(:,])["']([^\W\d][^"']{0,38}[\w.)])["'](?![\w])""", quote, text)
-        text = text.lower()
+        text = unclear.state(text.lower())
         text = re.sub(r"\b(don|can|won|shouldn|mustn|doesn|isn)'?t\b", r"\1t", text)
         text = re.sub(r"\blet's\b", "lets", text)
         text = re.sub(r"\bi'(?:d|ll|m|ve)\b", "i", text)
@@ -550,6 +550,18 @@ class _Parser:
                           r"(?: from (?:the )?(?:LEFT|RIGHT|TOP|BOTTOM)(?: end| side)?)?(?= *(?:$|[.,;]|and\b))",
                           r"\3\2", text)
         text = re.sub(r"(<q\d+>) (?=NAME\b)", r"\1 . ", text)
+        text = re.sub(r"\b(?:knock|chop|lop) (<l\d+>) (?:off|OUT of|from) ((?:the |SAME )*(?:<r\d+> )?(?:DOOR |WINDOW )?"
+                      r"(?:WIDE|DEEP|LONG))\b", r"SHRINK \2 by \1", text)
+        text = re.sub(r"\bMAKE (?:the )?(SAME|THIS) (?:INTO )?a (DOOR|WINDOW)\b(?! (?:<|\w))", r"TURN \1 INTO a \2", text)
+        text = re.sub(r"(<l\d+>) (?:below|under|DOWN from) (?=(?:the )?TOP\b)", r"\1 from ", text)
+        text = re.sub(r"(<l\d+>) (?:above|over|UP from) (?=(?:the )?BOTTOM\b)", r"\1 from ", text)
+        # "window to door. The one on the bottom wall of the kitchen"
+        which = rf"((?:along|on|at|in) {_THE}{_SIDE}(?: side)?(?: WALL)?(?: (?:of|in) {_THE}<r\d+>)?)"
+        text = re.sub(rf"\b(WALL|DOOR|WINDOW)\b([^.;]*)[.;] ?(?:the |that )SAME {which} *(?=$|[.;])",
+                      r"\1 \3 \2", text)
+        # "split it upright. A 125 thick wall, 3.6 m from the right"
+        text = re.sub(rf"\b(SPLIT\b[^.;<]*<r\d+>[^.;<]*|ADD WALL [^.;]*(?:FLAT|UPRIGHT)[^.;]*)[.;] ?(?:(?:MAKE|SAME|MOVE|"
+                      rf"ADD|WALL|a|the|is|to|be|should|{_SIDE}|,) ?)*(?=<l\d+>)(?![^.;]*(?:<r|DOOR|WINDOW))", r"\1 , ", text)
         return self._parts(text, lengths, rooms, quotes)
 
     def renamed(self, text: str, rooms: list, quotes: list) -> str:
@@ -814,6 +826,9 @@ class _Parser:
             if len(found) == 1 and what == "wall" and (m[0].startswith("INTO") or line.has(
                     "MOVE") and m[0].startswith("to")):
                 return self.names.rooms[found[0]]
+        if m := re.search(r"\bMOVE (?:SAME )?(?:by )?<l\d+> (?:to (?:the )?)?(LEFT|RIGHT|UP|DOWN|TOP|BOTTOM)\b"
+                          r"(?! (?:WALL|side|end|hand|of|SAME))", text):
+            return {"TOP": "up", "BOTTOM": "down"}.get(m[1], m[1].lower())
         plain = re.sub(rf"{_SIDE} (?:side |end |hand )?(?:OUTER |INNER )?(?:WALL|DOOR|WINDOW)|"
                        rf"(?:on|at) {_THE}{_SIDE}(?: side| end)?|{_SIDE} (?:side |end )?of", " ", text)
         if m := re.search(rf"\b(?:to|MOVE) {_THE}{_SIDE}\b|\b(LEFT|RIGHT|UP|DOWN|TOP|BOTTOM)\b", plain):
@@ -874,7 +889,8 @@ class _Parser:
         if self.done and "where" in self.done[-1] and re.fullmatch(
                 r"(?:(?:and|the|ALL) )*(?:WALL|DOOR|WINDOW)(?: (?:too|as well|ALL|also))+", text):
             return self.again(line)
-        if not lengths and not line.has("HINGE") and _OTHER.search(text) or not nouns and re.search(
+        if not lengths and not line.has("HINGE") and _OTHER.search(text) or not nouns and not (
+                lengths and rooms and verbs) and re.search(
                 r"\b(?:print|spell|export|email|plot|desk|table|sofa|chair|pdf|dwg|share|mail|whatsapp)s?\b"
                 r"(?! room| area| shop)", text):
             return [{"do": "unknown"}]
