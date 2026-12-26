@@ -473,8 +473,9 @@ Results were judged by scale, by comparison with the source file and by eye, not
 | 17 junctions | 16 laid out, 1 refused for too sharp an angle |
 | 28 more plans with 2,015 written sizes | 94.1% agree within 20 mm (1,897), 84.4% with the version before |
 | 300 real flats from Switzerland (Swiss Dwellings), once, 4 seconds each | 97.7% got at least one layout that passes every check, half of them five or more |
-| 15 flats on real plans | 10 got a layout, 5 were refused; 31 layouts in all, 8 to 13 seconds each |
+| 23 flats on real plans | 8 were refused because no front door was found; of the other 15, 10 got a layout (31 layouts in all), 5 got none; 8 to 13 seconds each |
 | 19 invented objection letters of a kind not used before | 96.9% of the points split right, 74% given the right subject, 84% of the figures right, 2 figures wrong |
+| 192 marks drawn by hand-like pens on 6 sheets, then photographed askew by a simulated phone; once | Simple plans: 69% right, 3% asked with the right answer offered, 15% left to the user, 6% wrong but flagged, 4% missed, 1% wrong without a word. Busy coloured approval sheets: 45% right, 7% asked, 16% left to the user, 10% wrong but flagged, 14% missed, 5% wrong without a word. 3 marks were invented by the software. Since then three causes of silent errors were mended |
 | Mistakes planted in plans, for the drawing check | real plans: 25 of 25 found for short walls, open corners, misspelt words, names used twice, room sizes, a missing window and a missing door; a wrong size only 266 of 404 (66%). On the same plans left alone, about 23 of 4,000 sizes are questioned |
 
 ## Limits

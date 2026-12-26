@@ -23,7 +23,7 @@ from ..site.rooms import kind_of
 from .find import usual
 
 SURE = 0.75
-_ODD = "This is not a usual room name. Check how it was read."
+_ODD = "These are not usual words for a room. Check how they were read."
 _N = r"(?:\d+(?:[.,]\d+)?|\d+\s*['-]\s*-?\s*\d+(?:\.\d+)?)"
 _SIZE = re.compile(rf"\s*({_N}\s*(?:mm|cm|mtr|mt|m|ft|feet|inch|in|['\"])*\"?)\s*", re.I)
 _DELETE = re.compile(r"\b(delete|del|remove|omit|cancel|demolish|dismantle|erase|take out|"
@@ -264,6 +264,9 @@ class _Look:
         way = {"top": "up", "bottom": "down"}.get(way[1], way[1]) if way else arrow
         alone = bool(_SIZE.fullmatch(t))
         if _DELETE.search(t) and not size:
+            named = re.search(r"\b(door|window)\b", t)
+            if kind == "wall" and named:  # never a wall for a door
+                return Fix("stuck", why=f"No {named[1]} was found here.", at=fix.at)
             return self.delete(e, self._on(e, near))
         if kind == "wall":
             other = re.search(r"\b(door|window|win|opening)\b", t)
@@ -348,6 +351,8 @@ class _Look:
         step = step | {"at": (wall.way * spot + n * float(n @ wall.a)).tolist()}
         fix.ops, fix.state = [step], "ready"
         fix.title = got.title
+        if not size:
+            fix.sure, fix.why = 0.6, "No size was read, so the usual width was taken. Is it right?"
         return fix
 
     # ---- printed words that were struck out ------------------------------------
@@ -376,6 +381,8 @@ class _Look:
                 return self.dimension(item, size, fix)
         fix.state, fix.title = "ready", f"Write {text} in place of {old}"
         fix.ops = [{"op": "write", "item": item.id, "text": text}]
+        if re.search("[A-Za-z]{3}", old) and (not usual(text) or re.search(r"\d{2}", text)):
+            fix.sure, fix.why = 0.6, _ODD
         return fix
 
     def rename(self, room: mean._Room, text: str, fix: Fix) -> Fix:
@@ -383,7 +390,7 @@ class _Look:
         if name.lower() == room.name.lower():
             fix.why = f"The room is called {room.name} already."
             return fix
-        known = usual(name)
+        known = usual(name) and not re.search(r"\d{2}", name)
         got = self.say([f"rename {room.name} to {name}"], [], fix)
         if not known and got.state == "ready":
             got.sure = min(got.sure, 0.6)
@@ -643,7 +650,8 @@ def _mean(group: dict, text: str, look: _Look) -> Fix:
         t = text.lower()
         wanted = [k for k in ("door", "window", "wall") if re.search(rf"\b{k}\b", t)]
         adds = re.search(r"\b(add|new|provide|give|put|here)\b", t)
-        if wanted and wanted[0] != "wall" and (adds or all(e.kind == "wall" for e in things)):
+        if wanted and wanted[0] != "wall" and not _DELETE.search(t) and (
+                adds or all(e.kind == "wall" for e in things)):
             walls = [e for e in things if e.kind == "wall"]
             if ring_ is None and not walls:
                 walls = [e for _, e in look.at_tip(tail, tip) if e.kind == "wall"][:1]

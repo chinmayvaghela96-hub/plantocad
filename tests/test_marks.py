@@ -256,6 +256,12 @@ def test_what_the_words_name_counts(world):
     thick = meant(world, middle(door), "wall 200 thick", "arrow",
                   [[middle(door)[0], middle(door)[1] - 1], middle(door)])
     assert thick.ops[0]["op"] == "thick" and thick.ops[0]["id"] == wall.id
+    far = np.add(middle(wall), wall.way * 0.0)
+    if min(np.hypot(*(middle(e) - far)) for e in world["m"].of("door", "window")) > 1.2:
+        none = meant(world, far, "remove door", "arrow", [(far + [0, 1]).tolist(), far.tolist()])
+        assert none.state == "stuck"  # and never the wall
+    new = meant(world, tip, "new window", "arrow", [(tip + [0.3, -1.2]).tolist(), tip.tolist()])
+    assert new.state != "ready" or new.sure <= 0.6 and "usual width" in new.why
     bare = meant(world, tip, "remove", **arrow)
     assert bare.state == "ask" or bare.ops == [{"op": "delete", "id": door.id}]
 
