@@ -11,6 +11,7 @@ import numpy as np
 from shapely.geometry import Point
 
 from ..edit.elements import Model
+from ..marking import is_room
 from ..model import Item
 from ..site.drawing import Drawing
 from ..site.reply import _RELS, _TYPES, _W, _par, _run
@@ -94,6 +95,14 @@ def sheet(rows: list[Row], m: Model, items: list[Item], source: str) -> Drawing:
     for kind, shape in lines:
         if kind == "wall":
             d.area(shape, "WALLS", "#d5d9e0", "#374151", 0.18)
+    for kind, shape in lines:
+        if kind != "wall":
+            d.area(shape, "OPENINGS", "#ffffff" if kind == "door" else "#cfe8f5", "#374151", 0.13)
+    for i in items:
+        if i.kind == "text" and is_room(i.text):
+            p = np.array(m.to_plan(i.text_center()))
+            if (p > low).all() and (p < high).all():
+                d.text(p, _latin(" ".join(i.text.split())), "NAMES", 2.0, color="#6b7280")
     used: list[tuple[float, float]] = []
     for r in rows:
         if r.at is None:
@@ -108,7 +117,7 @@ def sheet(rows: list[Row], m: Model, items: list[Item], source: str) -> Drawing:
         d.text((x, y), str(r.no), "CORRECTIONS", 2.0, color="#ffffff", bold=True)
     d.table("Corrections", None, [["Marks on the print", len(rows)], *(
         [t, sum(r.state == s for r in rows)] for s, t in STATES.items())])
-    d.table("One by one", ["No.", "Drawn", "Written", "Result", "What was done"], [
+    d.table("One by one", ["No.", "Drawn", "Written", "Result", "What was done, or why not"], [
         [r.no, r.drawn, _latin(r.said), STATES[r.state], _latin(r.done)] for r in rows])
     d.tables[-1]["wide"] = True
     d.notes += [f"Marked print: {_latin(source)}." if source else "", NOTE]
@@ -146,7 +155,7 @@ def word(rows: list[Row], title: str, source: str, date: str) -> bytes:
     table = [f'<w:tbl><w:tblPr><w:tblW w:w="{sum(widths)}" w:type="dxa"/><w:tblBorders>{edge}'
              '</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>'
              + "".join(f'<w:gridCol w:w="{w}"/>' for w in widths) + "</w:tblGrid>"]
-    heads = ("No.", "On the print", "Read as", "Result", "What was done")
+    heads = ("No.", "On the print", "Read as", "Result", "What was done, or why not")
     table.append("<w:tr><w:trPr><w:tblHeader/></w:trPr>" + "".join(
         _cell(w, _par(_run(t, True, 10), after=40), "E8ECF2") for w, t in zip(widths, heads))
         + "</w:tr>")

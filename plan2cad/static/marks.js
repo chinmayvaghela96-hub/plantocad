@@ -28,12 +28,12 @@ function Marks({ ask, effect, change, zoom, ring, drawPicture, made, state, act,
     try {
       const got = await ask("marks", { file: from, page, spots: JSON.stringify(pairs) });
       if (mine !== turn || get() !== p) return;
-      if (!got.placed) { p.print = null; place(got, "The plan was not found on this picture. Show the same corners on both."); return; }
-      const same = p.print && p.print.name === from.name ? p.print.groups : [];
+      if (!got.placed) { busy = false; list(); place(got, "The plan was not found on this picture. Show the same corners on both."); return; }
+      if (p.print && !confirm(p.print.name === from.name ? "Use this new reading? How you corrected and decided the earlier one is lost. Changes of the plan stay." : `Put this print in place of ${p.print.name}? Its list is lost. Changes of the plan stay.`)) { note(p.print.notes.join(" ")); return; }
+      const first = p.marksused || 0; // numbers go on, so that History never means two marks by one
       p.print = { name: from.name, page: got.page, pages: got.pages, typed: got.typed, placed: got.placed, notes: got.notes, overlay: got.overlay, lies: got.lies, show: true,
-        groups: got.groups.map((g) => ({ ...g, first: g.text, state: "", checked: false, no: 0 })) };
-      if (same.length && !confirm("Read this print anew? Your corrections of the earlier reading are lost. Changes of the plan stay.")) { p.print.groups = same; }
-      p.print.groups.forEach((g, n) => { g.no = n + 1; });
+        groups: got.groups.map((g, n) => ({ ...g, first: g.text, state: "", checked: false, no: first + n + 1 })) };
+      p.marksused = first + got.groups.length;
       fixes = null; old = true; busy = false; list(); autosave(); draw();
       if (!got.placed.sure) place(got, "Compare the pen with the plan. If it lies wrong, show the same corners on both.");
       await hold();
@@ -54,9 +54,9 @@ function Marks({ ask, effect, change, zoom, ring, drawPicture, made, state, act,
     };
     img.onclick = (e) => { if (spots.at(-1) && !spots.at(-1)[1]) spots.pop(); if (spots.length >= 8) return; spots.push([[e.offsetX / img.clientWidth, e.offsetY / img.clientHeight], null]); tell(); };
     const go = act("Read it with these corners", () => { const pairs = spots.filter((s) => s[1]); spots = null; box.hidden = true; open(file, got.page, pairs); }, { className: "primary" });
-    box.hidden = false; box.replaceChildren(make("p", { textContent: text }), at, said, make("div", { className: "row" }, go, act("Take the last one back", () => { spots.pop(); tell(); }), act(now() ? "It lies right" : "Leave it", () => { spots = null; box.hidden = true; draw(); })));
+    box.hidden = false; box.replaceChildren(make("p", { textContent: text }), at, said, make("div", { className: "row" }, go, act("Take the last one back", () => { spots.pop(); tell(); }), act(got.placed ? "It lies right" : "Leave it", () => { spots = null; box.hidden = true; draw(); })));
     box.tell = tell; tell();
-    if (!now()) note(got.notes.join(" "), true);
+    if (!got.placed) note(got.notes.join(" "), true);
   }
   function pick(p) { // a click on the plan, when a corner is waited for
     const last = spots?.at(-1); if (!last || last[1]) return false;
@@ -65,7 +65,7 @@ function Marks({ ask, effect, change, zoom, ring, drawPicture, made, state, act,
 
   const done = (g) => made(g.no).map((t) => (/^\d+ corrections$/.test(t) && g.asked) || t), closed = (g) => g.state || done(g).length;
   async function hold() { // what every mark asks for on the plan as it is now
-    const p = now(); if (!p?.groups.length) return;
+    const p = now(); if (!p?.groups.length) { if (p) note(p.notes.join(" ")); return; }
     const mine = ++turn, at = state();
     try {
       const got = await ask("marks/hold", { feet: feet(), groups: JSON.stringify(p.groups.map(({ parts, text, read, box, high, checked }) => ({ parts, text, read: checked ? 1 : read, box, high }))) });
@@ -111,7 +111,7 @@ function Marks({ ask, effect, change, zoom, ring, drawPicture, made, state, act,
   function list() {
     const p = now(), box = el("markslist");
     el("marksdrop").hidden = !p; el("marksfile").disabled = busy;
-    if (!p) { box.replaceChildren(); el("markscount").textContent = ""; el("marksout").hidden = true; return; }
+    if (!p) { box.replaceChildren(); el("markstop").replaceChildren(); el("markscount").textContent = ""; el("marksout").hidden = true; return; }
     const left = p.groups.filter((g) => !closed(g)).length, clear = fixes ? p.groups.map((g, n) => [g, fixes[n]]).filter(([g, f]) => steady(g, f)) : [];
     el("markscount").textContent = `(${p.groups.length - left} of ${p.groups.length} done)`;
     el("marksout").hidden = !p.groups.length;

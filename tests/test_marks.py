@@ -6,6 +6,7 @@ import io
 import json
 import math
 import zipfile
+from xml.etree import ElementTree
 
 import cv2
 import numpy as np
@@ -325,6 +326,7 @@ def test_from_the_print_to_the_changed_plan_and_the_report(world, started):
     assert word.status_code == 200, word.text
     pack = zipfile.ZipFile(io.BytesIO(word.content))
     text = pack.read("word/document.xml").decode()
+    ElementTree.fromstring(text)
     assert "Delete it" in text and "Still open" in text and "Left as it is" in text
     assert "first read as" in text and pack.testzip() is None
     pictures = [n for n in pack.namelist() if n.startswith("word/media/")]
@@ -346,6 +348,10 @@ def test_a_picture_of_something_else_asks_for_corners(started):
     got = r.json()
     assert r.status_code == 200 and not (got["placed"] or {}).get("sure")
     assert got["picture"].startswith("data:image/jpeg") and got["notes"]
+    shown = json.dumps([[[0.1, 0.1], [0, 7.5]], [[0.9, 0.1], [10, 7.5]], [[0.9, 0.9], [10, 0]]])
+    r = post("", started | {"spots": shown},
+             {"file": ("a.png", cv2.imencode(".png", noise)[1].tobytes())})
+    assert r.status_code == 200 and r.json()["placed"] is None and r.json()["notes"]
 
 
 @pytest.mark.parametrize("url, form", [

@@ -19,6 +19,7 @@ MOST_BYTES = 60 * 1024 * 1024
 MOST_JSON = 4_000_000
 MOST_GROUPS = 300
 FAR = 1e5  # metres
+UNFIT = 0.15  # of the plan found on the picture: below this, corners shown by hand are wrong
 
 
 @router.post("")
@@ -45,6 +46,11 @@ def read(token: str = Form(..., max_length=40), version: int = Form(...),
             placed = place.by_points(cv2.cvtColor(got.bgr, cv2.COLOR_BGR2GRAY), items,
                                      [(x * w, y * h) for (x, y), _ in pairs],
                                      [q for _, q in pairs])
+            if placed.found < UNFIT:
+                k = min(1.0, 1600 / max(h, w))
+                return {"page": got.page + 1, "pages": got.pages, "placed": None, "picture":
+                        find._data(cv2.resize(got.bgr, None, fx=k, fy=k)), "notes": [
+                            "With these corners the lines of the picture do not lie on the plan."]}
         found = find.read(got.bgr, items, model.to_plan, placed, got.only, got.texts)
     except BROKEN as exc:
         raise HTTPException(422, "This PDF is damaged or locked.") from exc
