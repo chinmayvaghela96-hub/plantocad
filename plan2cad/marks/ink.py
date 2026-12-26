@@ -187,8 +187,14 @@ def pieces(mask: np.ndarray, gap: int, under: np.ndarray | None = None, reach: i
     print, ``under``, up to ``reach`` wide."""
     wide = cv2.dilate(mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (gap, gap)))
     if under is not None:
-        far = cv2.dilate(mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (reach, reach)))
-        wide |= far & under
+        half = reach // 2
+        for a in np.arange(0, 180, 22.5):
+            # Between two pieces of the pen that face each other across the printed line.
+            way = np.cos(np.radians(a)), np.sin(np.radians(a))
+            d = np.round(half * np.array(way)).astype(int)
+            along = np.zeros((2 * half + 1, 2 * half + 1), np.uint8)
+            cv2.line(along, tuple((half - d).tolist()), tuple((half + d).tolist()), 1)
+            wide |= cv2.morphologyEx(mask, cv2.MORPH_CLOSE, along) & under
     n, label, stats, _ = cv2.connectedComponentsWithStats(wide, connectivity=8)
     out = []
     for i in range(1, n):
@@ -237,8 +243,9 @@ def _on_line(p: np.ndarray, a: np.ndarray, b: np.ndarray) -> tuple[np.ndarray, n
 def _filled(p, a, b, near) -> float:
     """The share of a stretch that has ink."""
     off, t = _on_line(p, a, b)
-    hit = np.unique((t[off < near] * 24.99).astype(int))
-    return len(hit) / 25
+    bins = int(np.clip(np.hypot(*(b - a)) / 2, 5, 25))  # a short slanted stroke has few pixels
+    hit = np.unique((t[off < near] * (bins - 0.01)).astype(int))
+    return len(hit) / bins
 
 
 def shape_of(box, part: np.ndarray) -> Mark:
@@ -284,7 +291,8 @@ def shape_of(box, part: np.ndarray) -> Mark:
     ring = None if arrow and len(tips) >= 3 else _loop(small, bone, tips, size)
     if ring is not None:
         return Mark("loop", box, part, ring[1], ring=(ring[0] - 2) / k + o)
-    cross = _cross(p, tips, size)
+    half = float(cv2.distanceTransform(solid, cv2.DIST_L2, 3)[ys, xs].mean())
+    cross = _cross(p, tips, size, half)
     if cross:
         return Mark("cross", box, part, cross)
     hull = cv2.convexHull(p.astype(np.float32))
@@ -351,11 +359,11 @@ def _loop(small, bone, tips, size) -> tuple[np.ndarray, float] | None:
     return cv2.convexHull(ring)[:, 0].astype(float), min(1.0, best / whole + 0.15)
 
 
-def _cross(p, tips, size) -> float:
+def _cross(p, tips, size, half) -> float:
     """How sure it is that these are two strokes across each other."""
     if len(tips) < 3:
         return 0.0
-    near = 0.055 * size + 1
+    near = 0.055 * size + 1 + 0.5 * half  # thick strokes run together where they meet
     far = tips[np.argsort(-np.hypot(*(tips - p.mean(0)).T))][:7]
     pairs = [(np.hypot(*(a - b)), a, b) for i, a in enumerate(far) for b in far[:i]]
     pairs = [q for q in pairs if q[0] > 0.45 * size and _filled(p, q[1], q[2], near) > 0.85]

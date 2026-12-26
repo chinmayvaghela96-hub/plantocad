@@ -17,7 +17,7 @@ from pypdfium2 import raw
 
 from plan2cad import convert
 from plan2cad.edit import change, elements
-from plan2cad.marks import find, ink, mean, place, report, source
+from plan2cad.marks import find, ink, mean, original, place, report, source
 from plan2cad.model import DrawingError, Items, item_from_dict
 from tests.plans import flat, to_pdf
 from tests.test_redraw import client
@@ -107,6 +107,14 @@ def test_a_cross_is_a_cross_at_every_width(wide, angle):
     assert ink.shape_of((0, 0, 280, 280), m > 0).kind == "cross"
 
 
+@pytest.mark.parametrize("size, wide", [(26, 5), (30, 6), (40, 7), (22, 3)])
+def test_a_small_thick_cross(size, wide):
+    m = np.zeros((size + 8, size + 8), np.uint8)
+    cv2.line(m, (4, 6), (size, size + 2), 1, wide)
+    cv2.line(m, (size + 2, 4), (6, size), 1, wide)
+    assert ink.shape_of((0, 0, size + 8, size + 8), m > 0).kind == "cross"
+
+
 def test_the_other_strokes():
     def kind(*lines):
         m = np.zeros((280, 280), np.uint8)
@@ -143,6 +151,38 @@ def test_a_photo_is_laid_on_the_plan_and_read(world):
     for e in (toilet, bed):
         x, y = middle(e)
         assert x0 < x < x1 and y0 < y < y1
+
+
+def test_the_original_print_tells_the_pen_from_coloured_print(world):
+    """The same red as the pen all over the print, and a printer without colour."""
+    items = list(world["items"].values())
+    sheet = original.load(world["pdf"], 0, items)
+    assert sheet is not None
+    for grey in (False, True):
+        busy = cv2.resize(sheet.bgr, world["page"].shape[1::-1], interpolation=cv2.INTER_AREA)
+        for n in range(-2000, 3000, 60):
+            cv2.line(busy, (n, 0), (n + 1700, 1700), (60, 50, 210), 2, cv2.LINE_AA)
+        big = cv2.resize(busy, sheet.bgr.shape[1::-1], interpolation=cv2.INTER_LINEAR)
+        known = original.Original(big, sheet.matrix)
+        im = np.repeat(cv2.cvtColor(busy, cv2.COLOR_BGR2GRAY)[:, :, None], 3, 2) if grey else busy
+        toilet, bed = between(world, "window", "TOILET 2"), between(world, "window", "BED ROOM 1")
+        cross(im, world["px"](middle(toilet)))
+        x, y = world["px"](middle(bed))
+        write(im, (x - 100, y - 170), "1500 wide")
+        cv2.ellipse(im, (int(x), int(y)), (110, 45), 0, 0, 360, RED, 6, cv2.LINE_AA)
+        found, fixes = asked(world, tilted(im), sheet=known)
+        assert found.placed.sure
+        ops = [f.ops for f in fixes]
+        assert [{"op": "delete", "id": toilet.id}] in ops, grey
+        assert len(found.groups) <= 3, grey
+
+
+def test_the_original_has_to_be_that_of_the_plan(world):
+    items = list(world["items"].values())
+    assert original.load(b"no pdf", 0, items) is None
+    assert original.load(world["pdf"], 3, items) is None
+    assert original.load(to_pdf(flat(), ratio=50)[0], 0, items) is None
+    assert original.load(b"%PDF-1.4 broken", 0, items) is None
 
 
 def test_a_clean_print_has_no_marks(world):
@@ -203,6 +243,20 @@ def test_what_is_not_clear_is_asked_or_left(world):
     assert odd.ops[0]["op"] == "move" and odd.sure < mean.SURE
     door = between(world, "door", "KITCHEN")
     assert meant(world, middle(door), "delete", "loop").ops == [{"op": "delete", "id": door.id}]
+
+
+def test_what_the_words_name_counts(world):
+    """An arrow that ends on the wall beside a door, with words about the door."""
+    door = between(world, "door", "KITCHEN")
+    wall = world["m"].elements[door.host]
+    tip = np.add(middle(door), door.way * (door.long / 2 + 0.2))
+    arrow = {"kind": "arrow", "ends": [(tip + [0.3, -1.2]).tolist(), tip.tolist()]}
+    assert meant(world, tip, "remove door", **arrow).ops == [{"op": "delete", "id": door.id}]
+    thick = meant(world, middle(door), "wall 200 thick", "arrow",
+                  [[middle(door)[0], middle(door)[1] - 1], middle(door)])
+    assert thick.ops[0]["op"] == "thick" and thick.ops[0]["id"] == wall.id
+    bare = meant(world, tip, "remove", **arrow)
+    assert bare.state == "ask" or bare.ops == [{"op": "delete", "id": door.id}]
 
 
 def test_words_beside_a_door_are_about_the_door(world):

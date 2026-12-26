@@ -688,7 +688,7 @@ const Edit = (() => {
   const options = Options({ ask, about, figures, effect, act, make, feet, autosave, get: () => now, state: () => now?.at, chosen: () => chosen && get(chosen),
     zoom: ([x, y], reach) => { chosen = room = null; focus = [drawn([x, y])]; zoomTo([...drawn([x - reach, y - reach]), ...drawn([x + reach, y + reach])]); panel(); } });
 
-  const prints = Marks({ ask, effect, act, make, feet, autosave, draw, get: () => now, state: () => now?.at,
+  const prints = Marks({ source: () => (file && /\.pdf$/i.test(file.name) ? { file, page: plan.page || 1 } : null), ask, effect, act, make, feet, autosave, draw, get: () => now, state: () => now?.at,
     made: (no) => trail(now, now.at).map((s) => [/^Marks? ([\d, ]+): (.*)$/.exec(s.text), s.id]).filter(([m]) => m && m[1].split(", ").includes(String(no))).map(([m]) => m[2]),
     zoom: ([x, y], still) => { focus = [drawn([x, y])]; if (!still) { chosen = room = null; zoomTo([...drawn([x - 3, y - 3]), ...drawn([x + 3, y + 3])]); panel(); } else draw(); },
     ring: (p, text) => { const [x, y] = screen(p); ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.fillStyle = "#a34700"; ctx.fill(); ctx.fillStyle = "#fff"; ctx.font = "700 13px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, x, y + 0.5); ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; },

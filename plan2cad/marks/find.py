@@ -11,7 +11,7 @@ import numpy as np
 from ..edit.say import apart
 from ..model import Item
 from ..paper import words
-from . import ink, place
+from . import ink, original, place
 from .ink import Mark
 
 LONGEST = 3400  # pixels; larger pictures are made smaller
@@ -121,7 +121,9 @@ def _writing(soft: np.ndarray, shapes: list[Mark]) -> tuple[list[Note], list[Mar
         if id(s) in alone or inside and tall < 1.5 * w.high and (
                 s.kind != "cross" or len(w.text) > 2):
             letters.append(s)
-        elif s in big or s.kind != "other" and (not high or s.size > 1.6 * high):
+        elif s in big or s.kind != "other" and (not high or s.size > 1.6 * high) or \
+                s.kind == "cross" and s.sure > 0.85 and not real and not any(
+                    o is not s and _between(s.box, o.box) < 0.8 * tall for o in shapes):
             drawn.append(s)
         else:
             letters.append(s)
@@ -131,7 +133,7 @@ def _writing(soft: np.ndarray, shapes: list[Mark]) -> tuple[list[Note], list[Mar
     _numbers(picture(drawn), good)
     lost = [s for s in letters if not any(_inside(s.box, _word_box(w)) > 0.5 for w in good)]
     drawn += [s for s in lost if s.kind in ("cross", "arrow", "loop")
-              and s.size > 0.012 * max(soft.shape)]
+              and s.size > (0.006 if s.kind == "cross" else 0.012) * max(soft.shape)]
     return _notes(good), drawn
 
 
@@ -478,10 +480,11 @@ def _cased(word: str, new: str) -> str:
 
 
 def read(bgr: np.ndarray, items: list[Item], to_plan, placed: place.Placed | None = None,
-         only: np.ndarray | None = None, texts: list[tuple[tuple, str]] = ()) -> Found:
+         only: np.ndarray | None = None, texts: list[tuple[tuple, str]] = (),
+         sheet: original.Original | None = None) -> Found:
     """``to_plan`` turns places of the drawing into metres of the plan. ``only``: the pixels of the
     pen where they are known, as in a PDF with comments. ``texts``: notes that were typed there,
-    (box, words), and need no reading."""
+    (box, words), and need no reading. ``sheet``: the page as it was printed, if it is known."""
     k = min(1.0, LONGEST / max(bgr.shape[:2]))
     if k < 1:
         bgr = cv2.resize(bgr, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
@@ -491,6 +494,11 @@ def read(bgr: np.ndarray, items: list[Item], to_plan, placed: place.Placed | Non
         if placed is not None:
             placed = place.Placed(placed.matrix @ np.diag([1 / k, 1 / k, 1]), placed.found,
                                   placed.sure, placed.size / k, placed.other)
+    seen = None
+    if sheet is not None and only is None:
+        got = original.match(cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY), sheet, items)
+        if got is not None:
+            placed, seen = got
     if placed is None:
         placed = place.place(cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY), items)
     if placed is None:
@@ -500,6 +508,7 @@ def read(bgr: np.ndarray, items: list[Item], to_plan, placed: place.Placed | Non
     if spin:
         bgr = np.ascontiguousarray(np.rot90(bgr, spin))
         only = np.ascontiguousarray(np.rot90(only, spin)) if only is not None else None
+        seen = np.ascontiguousarray(np.rot90(seen, spin)) if seen is not None else None
         h, w = bgr.shape[:2]
         for wide in ((h, w, h) if spin % 2 else (w, h))[:spin]:
             # A quarter turn against the clock: (x, y) to (y, wide - x).
@@ -509,7 +518,10 @@ def read(bgr: np.ndarray, items: list[Item], to_plan, placed: place.Placed | Non
         placed = place.Placed(placed.matrix @ np.array(back, float), placed.found, placed.sure,
                               placed.size, placed.other)
     printed = place.printed(bgr.shape[:2], items, placed, 3)
-    if only is None:
+    under = (printed == 1).astype(np.uint8)
+    if seen is not None:
+        (mask, soft, under), notes = original.pen(bgr, seen), []
+    elif only is None:
         mask, soft, notes = ink.pen(bgr, printed, place.tinted(bgr.shape[:2], items, placed, 9))
     else:
         mask, soft, notes = only, only * 255, []
@@ -524,9 +536,8 @@ def read(bgr: np.ndarray, items: list[Item], to_plan, placed: place.Placed | Non
         x0, y0, x1, y1 = s.box
         rest[y0:y1, x0:x1][s.ink] = 0
         soft[y0:y1, x0:x1][s.ink] = 0
-    reach = max(9, round(0.007 * max(mask.shape))) | 1
-    shapes = [ink.shape_of(*p) for p in ink.pieces(rest, gap, (printed == 1).astype(np.uint8),
-                                                   reach)]
+    reach = max(9, round((0.007 if seen is None else 0.005) * max(mask.shape))) | 1
+    shapes = [ink.shape_of(*p) for p in ink.pieces(rest, gap, under, reach)]
     written, drawn = _writing(soft, shapes)
     for box, said in texts:
         high = max(8.0, min(box[3] - box[1], 0.02 * max(mask.shape)))

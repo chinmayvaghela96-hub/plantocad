@@ -97,7 +97,7 @@ class _Look:
     def room(self, p) -> mean._Room | None:
         return next((r for r in self.r.rooms if r.shape.contains(Point(p))), None)
 
-    def at_tip(self, tail, tip) -> list[tuple[float, Element]]:
+    def at_tip(self, tail, tip, wide=1.0) -> list[tuple[float, Element]]:
         """Doors, windows and walls that a pointer means, the nearest first. The hand stops a
         little before the thing or runs a little past it."""
         d = np.subtract(tip, tail)
@@ -110,7 +110,7 @@ class _Look:
                 continue
             far = min(e.shape.distance(p), 0.25 * self.reach + 0.5 * e.shape.distance(p)
                       if e.shape.intersects(ray) else math.inf)
-            if far <= self.reach:
+            if far <= wide * self.reach:
                 # A door leaves room for its leaf: people point at the leaf as well.
                 out.append((far * (0.55 if e.kind != "wall" else 1.0), e))
         for item in self._leaves(p):
@@ -647,11 +647,24 @@ def _mean(group: dict, text: str, look: _Look) -> Fix:
                 walls = [e for _, e in look.at_tip(tail, tip) if e.kind == "wall"][:1]
             if walls:
                 return look.about(walls[0], text, look._on(walls[0], near), arrow)
-        elif wanted:
-            same = [e for e in things if e.kind == wanted[0]]
+        elif wanted or _THICK.search(t):
+            # What the words name counts for more than what the hand came closest to.
+            kind = wanted[0] if wanted else "wall"
+            around = [e for _, e in (look.at_tip(near, near, 2.0) if ring_ is not None
+                                     else look.at_tip(tail, tip, 2.0)) if e.kind == kind]
+            same = [e for e in things if e.kind == kind] or around[:1]
+            if not same and wanted:
+                fix.state, fix.why = "stuck", f"No {kind} was found here."
+                return fix
             things = same or things
-        elif _THICK.search(t):
-            things = [e for e in things if e.kind == "wall"] or things
+        elif _DELETE.search(t) and things and all(e.kind == "wall" for e in things):
+            # Taking out a wall is much; perhaps the door or the window beside it is meant.
+            beside = [e for _, e in (look.at_tip(near, near, 2.0) if ring_ is not None
+                                     else look.at_tip(tail, tip, 2.0)) if e.kind != "wall"]
+            things = things[:1] + beside[:2]
+            if beside:
+                return look.one_of(fix, "What should go?", [
+                    look.delete(e, look._on(e, near)) for e in things])
         room = look.room(near)
         if printed and ring_ is not None and (not things or len(things) > 2):
             return look.rewrite(printed[0], text, near) if not _DELETE.search(text) else \

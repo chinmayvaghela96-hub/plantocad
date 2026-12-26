@@ -2,7 +2,7 @@
 // A print that was corrected by hand, beside the plan. The server reads the pen and says what each
 // mark asks for; this page shows how it was read, lets the user put it right, and hands every
 // change to the usual preview. Nothing on the plan changes by itself.
-function Marks({ ask, effect, change, zoom, ring, drawPicture, made, state, act, make, feet, autosave, get, draw }) {
+function Marks({ source, ask, effect, change, zoom, ring, drawPicture, made, state, act, make, feet, autosave, get, draw }) {
   const el = (id) => document.getElementById(id);
   const now = () => get()?.print;
   const kinds = { cross: "Cross", strike: "Struck out", loop: "Circle", arrow: "Arrow", line: "Line", scribble: "Scribble", other: "Stroke" };
@@ -26,7 +26,7 @@ function Marks({ ask, effect, change, zoom, ring, drawPicture, made, state, act,
     const mine = ++turn, p = get(); if (!p) return;
     file = from; spots = null; busy = true; list(); note("Reading the marked print: usually 10 to 20 s, longer for a large sheet...");
     try {
-      const got = await ask("marks", { file: from, page, spots: JSON.stringify(pairs) });
+      const pdf = source(), got = await ask("marks", { file: from, page, spots: JSON.stringify(pairs), ...(pdf ? { plan_file: pdf.file, plan_page: pdf.page } : {}) });
       if (mine !== turn || get() !== p) return;
       if (!got.placed) { busy = false; list(); place(got, "The plan was not found on this picture. Show the same corners on both."); return; }
       if (p.print && !confirm(p.print.name === from.name ? "Use this new reading? How you corrected and decided the earlier one is lost. Changes of the plan stay." : `Put this print in place of ${p.print.name}? Its list is lost. Changes of the plan stay.`)) { note(p.print.notes.join(" ")); return; }

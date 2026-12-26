@@ -9,7 +9,7 @@ import numpy as np
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 
-from ..marks import find, mean, place, report, source
+from ..marks import find, mean, original, place, report, source
 from ..model import DrawingError
 from ..pages import BROKEN
 from . import api
@@ -25,21 +25,26 @@ UNFIT = 0.15  # of the plan found on the picture: below this, corners shown by h
 @router.post("")
 def read(token: str = Form(..., max_length=40), version: int = Form(...),
          file: UploadFile = File(...), page: int = Form(0, ge=0, le=5_000),
-         spots: str = Form("[]", max_length=2_000)) -> dict:
+         spots: str = Form("[]", max_length=2_000), plan_file: UploadFile | None = File(None),
+         plan_page: int = Form(1, ge=1, le=5_000)) -> dict:
     """The corrections on a marked print of the open plan. ``page``: 0 for the first page with
     comments. ``spots``: the same corners on the picture (shares of its size) and on the plan, when
-    the user shows where it lies."""
+    the user shows where it lies. ``plan_file``: the PDF that the open plan was read from. With it
+    the pen is told from the print by comparing the two."""
     plan = api._get(token)
     with plan.lock:
         if version != plan.version:
             raise HTTPException(409, "The plan has changed in the meantime.")
         items, model = list(plan.items.values()), plan.model
+    first = plan_file.file.read(MOST_BYTES + 1) if plan_file is not None else b""
     content = file.file.read(MOST_BYTES + 1)
     if len(content) > MOST_BYTES:
         raise HTTPException(413, "This file is too large. Give the marked page alone, up to 60 MB.")
     try:
         got = source.load(content, page - 1 if page else None)
-        placed = None
+        placed, printed = None, None
+        if first and len(first) <= MOST_BYTES and got.only is None:
+            printed = original.load(first, plan_page - 1, items)
         pairs = _spots(spots, model)
         if pairs:
             h, w = got.bgr.shape[:2]
@@ -51,7 +56,7 @@ def read(token: str = Form(..., max_length=40), version: int = Form(...),
                 return {"page": got.page + 1, "pages": got.pages, "placed": None, "picture":
                         find._data(cv2.resize(got.bgr, None, fx=k, fy=k)), "notes": [
                             "With these corners the lines of the picture do not lie on the plan."]}
-        found = find.read(got.bgr, items, model.to_plan, placed, got.only, got.texts)
+        found = find.read(got.bgr, items, model.to_plan, placed, got.only, got.texts, printed)
     except BROKEN as exc:
         raise HTTPException(422, "This PDF is damaged or locked.") from exc
     except DrawingError as exc:
