@@ -455,3 +455,21 @@ def test_only_real_pictures_go_into_the_report():
     assert report.picture(head + base64.b64encode(good).decode())
     for bad in ("", "http://x/y.jpg", head + "!!!", head + base64.b64encode(b"<svg/>").decode()):
         assert report.picture(bad) == b""
+
+
+def test_a_door_that_was_found_twice_is_one_door():
+    from shapely.geometry import box
+
+    from plan2cad.cad_export import Opening, _once
+
+    def door(x, y, wide=0.9, kind="door"):
+        return Opening(kind, box(x, y, x + wide, y + 0.115), wide)
+
+    # On both faces of one wall, exactly on one another, and a slit beside the jamb.
+    assert len(_once([door(0, 0), door(0.01, 0.12, 0.91)])) == 1
+    assert len(_once([door(0, 0), door(0, 0)])) == 1
+    assert [o.width for o in _once([door(0, 0), door(0.9, 0, 0.02)])] == [0.9]
+    # Neighbours, the two sides of a duct, and a door within a glazed front stay.
+    assert len(_once([door(0, 0), door(0.95, 0)])) == 2
+    assert len(_once([door(0, 0), door(0, 0.6)])) == 2
+    assert len(_once([door(0.5, 0, 0.8), door(0, 0, 2.4, "window")])) == 2

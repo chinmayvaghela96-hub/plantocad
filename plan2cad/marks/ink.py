@@ -305,6 +305,59 @@ def shape_of(box, part: np.ndarray) -> Mark:
     return Mark("other", box, part, 0.3)
 
 
+def lengthened(shapes: list[Mark], under: np.ndarray, most: float) -> list[Mark]:
+    """Pieces of one straight stroke that the print cut in two are one stroke again. ``under``:
+    the lines of the print. ``most``: the widest gap, in pixels."""
+    out, apart = list(shapes), set()  # strokes that were tried and are two
+    while True:
+        lines = [s for s in out if s.kind in ("line", "arrow") and len(s.ends) == 2]
+        best = None
+        for i, s in enumerate(lines):
+            a, b = np.array(s.ends)
+            long = float(np.hypot(*(b - a)))
+            if long < 12:
+                continue
+            way = (b - a) / long
+            for t in lines[:i] + lines[i + 1:]:
+                if t.kind == "arrow" and s.kind == "arrow" or (id(s), id(t)) in apart:
+                    continue
+                c, d = np.array(t.ends)
+                other = float(np.hypot(*(d - c)))
+                # t goes on where s ends. An arrow goes on from its tail only.
+                for near, far in ((c, d), (d, c)) if t.kind == "line" else ((c, d),):
+                    for start, end in ((a, b), (b, a)) if s.kind == "line" else ((b, a),):
+                        gap = float(np.hypot(*(near - end)))
+                        v = (end - start) / long
+                        if other < 12 or gap > min(most, 0.7 * (long + other)) or \
+                                (near - end) @ v < -3 or (far - near) @ v < 0.975 * other:
+                            continue
+                        side = np.array([-way[1], way[0]])
+                        if max(abs((near - end) @ side), abs((far - end) @ side)) > \
+                                3 + 0.05 * (long + other + gap):
+                            continue
+                        p = np.round(end + (near - end) * np.linspace(0, 1, 15)[:, None]).astype(
+                            int)
+                        p = p.clip(0, np.array(under.shape[::-1]) - 1)
+                        if gap > 6 and under[p[:, 1], p[:, 0]].mean() < 0.3:
+                            continue  # nothing of the print lies between them
+                        if best is None or gap < best[0]:
+                            best = gap, s, t
+        if best is None:
+            return out
+        _, s, t = best
+        x0, y0 = min(s.box[0], t.box[0]), min(s.box[1], t.box[1])
+        x1, y1 = max(s.box[2], t.box[2]), max(s.box[3], t.box[3])
+        both = np.zeros((y1 - y0, x1 - x0), bool)
+        for m in (s, t):
+            a, b, c, d = m.box
+            both[b - y0:d - y0, a - x0:c - x0] |= m.ink > 0
+        one = shape_of((x0, y0, x1, y1), both)
+        if one.kind not in ("line", "arrow"):
+            apart |= {(id(s), id(t)), (id(t), id(s))}
+            continue
+        out = [m for m in out if m is not s and m is not t] + [one]
+
+
 def _joined(small: np.ndarray) -> np.ndarray:
     """Bridges the gaps where the pen ran under a printed line."""
     small = small.copy()

@@ -9,10 +9,11 @@ from dataclasses import dataclass, field
 import cv2
 import numpy as np
 
+from .. import marking
 from ..edit.say import apart
 from ..model import Item
 from ..paper import words
-from . import ink, original, place
+from . import ink, order, original, place
 from .ink import Mark
 
 LONGEST = 3400  # pixels; larger pictures are made smaller
@@ -29,6 +30,7 @@ class Note:
     box: tuple
     high: float  # of one line
     sure: float
+    other: str = ""  # what it might say instead
 
     @property
     def text(self) -> str:
@@ -45,6 +47,7 @@ class Group:
     box: list = field(default_factory=list)
     crop: str = ""
     high: float = 0.0  # of the writing
+    other: str = ""  # the next best reading, if it is a possible one
 
     def to_dict(self) -> dict:
         return dict(self.__dict__)
@@ -81,8 +84,10 @@ def _word_box(w) -> tuple:
     return w.middle[0] - a / 2, w.middle[1] - b / 2, w.middle[0] + a / 2, w.middle[1] + b / 2
 
 
-def _writing(soft: np.ndarray, shapes: list[Mark]) -> tuple[list[Note], list[Mark]]:
-    """The words of the pen, and the shapes that are none."""
+def _writing(soft: np.ndarray, shapes: list[Mark], names: tuple[str, ...] = (),
+             over=lambda s: False) -> tuple[list[Note], list[Mark]]:
+    """The words of the pen, and the shapes that are none. ``over``: whether a line runs over a
+    printed word."""
     def picture(without):
         clean = soft.copy()
         for s in without:
@@ -104,13 +109,14 @@ def _writing(soft: np.ndarray, shapes: list[Mark]) -> tuple[list[Note], list[Mar
             w.middle = (w.middle[0] + x0, w.middle[1] + y0)
         return found
 
-    big = [s for s in shapes if s.kind != "other" and s.size > 0.02 * max(soft.shape)]
     whole = picture([])
     first = [w for w in read(whole) if _meaning(w)]
+    shapes = _cut_free(shapes, first)
+    big = [s for s in shapes if s.kind != "other" and s.size > 0.02 * max(soft.shape)]
     # Joined letters look like a stroke. Each one is read alone as well.
     doubt = [s for s in big if s.kind != "loop" and s.box[3] - s.box[1] < 0.06 * max(soft.shape)]
     alone = {id(s) for s, (text, sure) in zip(doubt, words.recognise(
-        [_cut(whole, s.box) for s in doubt])) if sure > (0.75 if s.kind != "line" else 0.95)
+        [_alone(soft, s) for s in doubt])) if sure > (0.75 if s.kind != "line" else 0.95)
         and sum(c.isalnum() for c in text) > 2}
     high = float(np.median([w.high for w in first])) if first else 0.0
     drawn, letters = [], []
@@ -119,6 +125,9 @@ def _writing(soft: np.ndarray, shapes: list[Mark]) -> tuple[list[Note], list[Mar
         real = w is not None and sum(c.isalnum() for c in w.text) > 2 and w.sure > 0.7
         inside = w is not None and _inside(s.box, _word_box(w)) > (0.45 if real else 0.7)
         tall = s.box[3] - s.box[1]
+        if w is not None and _no_letter(s, w) or s.kind == "line" and over(s):
+            drawn.append(s)
+            continue
         if id(s) in alone or inside and tall < 1.5 * w.high and (
                 s.kind != "cross" or len(w.text) > 2):
             letters.append(s)
@@ -134,8 +143,100 @@ def _writing(soft: np.ndarray, shapes: list[Mark]) -> tuple[list[Note], list[Mar
     _numbers(picture(drawn), good)
     lost = [s for s in letters if not any(_inside(s.box, _word_box(w)) > 0.5 for w in good)]
     drawn += [s for s in lost if s.kind in ("cross", "arrow", "loop")
-              and s.size > (0.006 if s.kind == "cross" else 0.012) * max(soft.shape)]
-    return _notes(good), drawn
+              and s.size > (0.006 if s.kind == "cross" else 0.012) * max(soft.shape)
+              or s.kind == "line" and s.size > max(0.8 * high, 0.006 * max(soft.shape))
+              and s.sure > 0.6 and (s.sure > 0.8 and s.size > 1.1 * high or not any(
+                  _between(s.box, _word_box(w)) < 0.15 * w.high for w in good))]
+    notes = _notes(good)
+    _again(picture(drawn), notes, names)
+    return notes, drawn
+
+
+def _cut_free(shapes: list[Mark], found: list) -> list[Mark]:
+    """An arrow that touches its words is one piece of ink with them. What lies well outside of the
+    line of words is a shape of its own again."""
+    out = []
+    for s in shapes:
+        near = [w for w in found if not w.upright and w.sure > 0.7 and _between(
+            s.box, _word_box(w)) == 0 and sum(c.isalnum() for c in w.text) > 1]
+        w = max(near, key=lambda w: _shared(s.box, _word_box(w)), default=None)
+        x0, y0, x1, y1 = s.box
+        if w is None or s.kind in ("cross", "loop") or max(
+                w.middle[1] - y0, y1 - w.middle[1]) < 1.6 * w.high:
+            out.append(s)
+            continue
+        a, b = w.middle[1] - 0.62 * w.high, w.middle[1] + 0.62 * w.high
+        rows = np.arange(y0, y1)
+        level = (rows >= a) & (rows <= b)
+        word = _word_box(w)
+        cols = (np.arange(x0, x1) >= word[0] - 0.2 * w.high) & (
+            np.arange(x0, x1) <= word[2] + 0.2 * w.high)
+        inside = s.ink & level[:, None] & cols[None]
+        if inside.sum() < 0.12 * s.ink.sum():
+            out.append(s)
+            continue
+        parts = []
+        for ink_ in (inside, s.ink & ~inside):
+            n, label, stats, _ = cv2.connectedComponentsWithStats(ink_.astype(np.uint8),
+                                                                  connectivity=8)
+            for i in range(1, n):
+                u, v, wide, high, much = stats[i]
+                if much >= 12:
+                    parts.append(ink.shape_of(
+                        (int(x0 + u), int(y0 + v), int(x0 + u + wide), int(y0 + v + high)),
+                        label[v:v + high, u:u + wide] == i))
+        out += parts
+    return out
+
+
+def _shared(a, b) -> float:
+    return max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1]))
+
+
+def _alone(soft: np.ndarray, s: Mark) -> np.ndarray:
+    """One stroke as a picture to be read, without its neighbours."""
+    x0, y0, x1, y1 = s.box
+    pad = max(3, round(0.18 * (y1 - y0)))
+    part = np.where(s.ink, soft[y0:y1, x0:x1], 0)
+    return 255 - np.pad(part, pad).astype(np.uint8)
+
+
+def _no_letter(s: Mark, w) -> bool:
+    """A straight stroke that is longer than any letter of the word beside it, or that lies flat:
+    a pointer, or the line through a printed word."""
+    if s.kind != "line" or s.sure < 0.75 or not s.ends or w.upright:
+        return False
+    (ax, ay), (bx, by) = s.ends
+    long, flat = float(np.hypot(ax - bx, ay - by)), abs(ax - bx) > 3 * abs(ay - by)
+    return long > 1.5 * w.high or flat and long > 0.8 * w.high
+
+
+def _again(gray: np.ndarray, notes: list[Note], names: tuple[str, ...]) -> None:
+    """Every line of a note once more as a whole, as the order that it most likely is."""
+    rows, home = [], []
+    for note in notes:
+        lines: list[list] = []
+        for w in note.lines:
+            if lines and abs(lines[-1][0].middle[1] - w.middle[1]) < 0.6 * note.high:
+                lines[-1].append(w)
+            else:
+                lines.append([w])
+        if any(w.upright for w in note.lines):
+            continue
+        for line in lines:
+            rows.append(_cut(gray, _around([_word_box(w) for w in line])))
+            home.append((note, line))
+    for (note, line), (text, sure, other) in zip(home, order.read(rows, names)):
+        if not text.strip():
+            continue
+        if len(line) == len(note.lines):
+            note.other = other
+        first, n = line[0], next(i for i, w in enumerate(note.lines) if w is line[0])
+        box = _around([_word_box(w) for w in line])
+        note.lines[n:n + len(line)] = [words.Word(
+            text, sure, ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2), box[2] - box[0],
+            first.high)]
+        note.sure = min(w.sure for w in note.lines)
 
 
 def _forgotten(gray: np.ndarray, letters: list[Mark], good: list) -> None:
@@ -538,15 +639,9 @@ def read(bgr: np.ndarray, items: list[Item], to_plan, placed: place.Placed | Non
         rest[y0:y1, x0:x1][s.ink] = 0
         soft[y0:y1, x0:x1][s.ink] = 0
     reach = max(9, round((0.007 if seen is None else 0.005) * max(mask.shape))) | 1
-    shapes = [ink.shape_of(*p) for p in ink.pieces(rest, gap, under, reach)]
-    written, drawn = _writing(soft, shapes)
-    for box, said in texts:
-        high = max(8.0, min(box[3] - box[1], 0.02 * max(mask.shape)))
-        word = words.Word(said, 1.0, ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2),
-                          box[2] - box[0], box[3] - box[1])
-        written.append(Note([word], tuple(map(float, box)), high, 1.0))
-    drawn += struck
-    unit = float(np.median([n.high for n in written])) if written else 0.012 * max(mask.shape)
+    shapes = ink.lengthened([ink.shape_of(*p) for p in ink.pieces(rest, gap, under, reach)],
+                            under, 0.03 * max(mask.shape))
+    names = order.words_of(i.text for i in items if i.kind == "text" and marking.is_room(i.text))
 
     def strike(s):
         a, b = np.array(s.ends)
@@ -554,6 +649,15 @@ def read(bgr: np.ndarray, items: list[Item], to_plan, placed: place.Placed | Non
         p = np.round(p).astype(int)
         inside = (p >= 0).all(1) & (p < printed.shape[::-1]).all(1)
         return (printed[p[inside, 1], p[inside, 0]] == 2).mean() > 0.45 if inside.any() else False
+
+    written, drawn = _writing(soft, shapes, names, strike)
+    for box, said in texts:
+        high = max(8.0, min(box[3] - box[1], 0.02 * max(mask.shape)))
+        word = words.Word(said, 1.0, ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2),
+                          box[2] - box[0], box[3] - box[1])
+        written.append(Note([word], tuple(map(float, box)), high, 1.0))
+    drawn += struck
+    unit = float(np.median([n.high for n in written])) if written else 0.012 * max(mask.shape)
 
     def at(p):
         q = place.to_drawing(p, placed)
@@ -575,6 +679,7 @@ def read(bgr: np.ndarray, items: list[Item], to_plan, placed: place.Placed | Non
         boxes = [s.box for s in parts]
         if note is not None:
             g.text, g.read = tidy(note.text), round(note.sure, 2)
+            g.other = tidy(note.other)
             foot = at([(note.box[0], note.box[1]), (note.box[0], note.box[1] + note.high)])
             g.high = round(math.dist(*foot), 4)  # metres of the plan, like all that is sent on
             g.box = box_at(note.box)

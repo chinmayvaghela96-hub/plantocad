@@ -1203,6 +1203,45 @@ class Layout:
     drawn: BaseGeometry | None = None  # ``filled`` without the walls added round shafts
 
 
+
+def _once(openings: list[Opening]) -> list[Opening]:
+    """Every door and window one time. One that is drawn on both faces of its wall, or twice on
+    one place, was found twice; a slit beside a jamb is no door."""
+    openings = [o for o in openings if o.width >= 0.15]
+    if len(openings) < 2:
+        return openings
+    shapes = [o.footprint for o in openings]
+    tree, gone = shapely.STRtree(shapes), set()
+    out = list(openings)
+    for i in sorted(range(len(out)), key=lambda n: -out[n].width):
+        if i in gone:
+            continue
+        one = out[i]
+        for j in tree.query(shapes[i].buffer(0.3)):
+            other = out[j]
+            if j == i or j in gone or other.kind != one.kind or other.width > one.width:
+                continue
+            c, d = one.footprint.centroid, other.footprint.centroid
+            way = _long_side(one.footprint)
+            gap = np.array([d.x - c.x, d.y - c.y])
+            along, aside = abs(gap @ way), abs(gap[0] * way[1] - gap[1] * way[0])
+            alike = other.width > 0.92 * one.width and abs(_long_side(other.footprint) @ way) > 0.99
+            inside = other.footprint.intersection(one.footprint).area > 0.9 * other.footprint.area
+            if inside or alike and along < 0.1 * one.width and aside < 0.25:
+                gone.add(int(j))
+                if not inside:
+                    whole = shapely.union(one.footprint, other.footprint).convex_hull
+                    one = out[i] = Opening(one.kind, whole, one.width)
+    return [o for n, o in enumerate(out) if n not in gone]
+
+
+def _long_side(shape: Polygon) -> np.ndarray:
+    p = shapely.get_coordinates(shape.minimum_rotated_rectangle)
+    a, b = p[1] - p[0], p[2] - p[1]
+    way = a if a @ a > b @ b else b
+    return way / max(float(np.hypot(*way)), 1e-9)
+
+
 def layout_dxf(
     content: bytes, *, unit: str = "auto", wall_layers: list[str] | None = None,
     cast: Iterable[list[Vec2]] = (),
@@ -1376,6 +1415,7 @@ def layout_dxf(
         warnings.append("No door or window layers were found, so wall gaps are left open.")
 
     filled = safe.union_all([solid, *(o.footprint for o in openings)], grid_size=_GRID)
+    openings = _once(openings)
     return Layout(solid, filled, runs, gaps, openings, (ox, oy), factor, unit, guessed,
                   walls_used, warnings, left)
 

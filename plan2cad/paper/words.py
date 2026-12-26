@@ -3,6 +3,7 @@
 import math
 import re
 import threading
+import unicodedata
 from dataclasses import dataclass, field
 from functools import cache
 
@@ -127,6 +128,44 @@ def recognise(pieces: list[np.ndarray]) -> list[tuple[str, float]]:
     if out.txts is None:
         return [("", 0.0)] * len(pieces)
     return [(t, float(s)) for t, s in zip(out.txts, out.scores)]
+
+
+@cache
+def _classes(signs: str) -> np.ndarray:
+    """Which of ``signs`` each sign of the reader is, 1 for the first; 0 the blank, -1 none."""
+    out = []
+    for n, c in enumerate(_engine().text_rec.postprocess_op.character):
+        plain = "".join(x for x in unicodedata.normalize("NFKD", c) if not unicodedata.combining(x))
+        plain = plain.translate(_SAME).lower()
+        out.append(0 if n == 0 else signs.index(plain) + 1 if len(plain) == 1 and plain in signs
+                   else -1)
+    return np.array(out)
+
+
+def chances(pieces: list[np.ndarray], signs: str) -> list[np.ndarray]:
+    """How likely every narrow slice of each picture shows each of these signs: slices x (1 +
+    signs), the blank between signs first. Large and small letters are one."""
+    if not pieces:
+        return []
+    read = _engine().text_rec
+    kind = _classes(signs)
+    order = np.argsort([p.shape[1] / p.shape[0] for p in pieces])
+    out: list = [None] * len(pieces)
+    _, high, least = read.rec_image_shape
+    for k in range(0, len(order), 6):
+        some = order[k:k + 6]
+        most = max(least / high, *(pieces[i].shape[1] / pieces[i].shape[0] for i in some))
+        batch = np.stack([read.resize_norm_img(cv2.cvtColor(pieces[i], cv2.COLOR_GRAY2BGR), most)
+                          for i in some]).astype(np.float32)
+        found = read.session(batch)
+        for i, p in zip(some, found):
+            own = pieces[i].shape[1] / pieces[i].shape[0] / (batch.shape[3] / high)
+            p = p[:max(1, min(len(p), math.ceil(own * len(p)) + 1))]
+            q = np.zeros((len(p), len(signs) + 1), np.float32)
+            for c in range(len(signs) + 1):
+                q[:, c] = p[:, kind == c].sum(1)
+            out[i] = q
+    return out
 
 
 def turn_of(gray: np.ndarray, places: list[np.ndarray]) -> int:

@@ -93,6 +93,10 @@ def _way_word(v) -> str:
     return word if v @ mean.WAYS[word] > 0.8 else ""
 
 
+_MISS = 0.15  # how far a tip lies from what it means, of the height of the writing
+_CLEAR = math.log(9)  # one reading must be nine times as likely as the next, or it is asked
+
+
 class _Look:
     """One plan, looked at for one correction after another."""
 
@@ -100,6 +104,7 @@ class _Look:
         self.m, self.shapes, self.items, self.feet = m, rooms, items, feet
         self.r = mean._Reader(m, rooms, items, [], [], feet)
         self.reach = max(0.35, off)
+        self.fits = 0.0  # how well the last cross fits what it strikes out, 0 the best
         self.words = [(i, Point(m.to_plan(i.text_center()))) for i in items.values()
                       if i.kind == "text" and i.text.strip()]
         self.long = {i.id: (max(i.w, i.h) / m.per, i.h / m.per) for i, _ in self.words}
@@ -132,6 +137,19 @@ class _Look:
             if e.id not in best or far < best[e.id][0]:
                 best[e.id] = far, e
         return sorted(best.values(), key=lambda q: q[0])
+
+    def meant(self, found: list[tuple[float, Element]]) -> list[Element]:
+        """Of the things near a tip those that may be meant, the likeliest first. Who points at a
+        door or a window means that short stretch; who points at a wall means any place along it,
+        and seldom just the place where a window stands."""
+        miss = _MISS * self.reach
+
+        def odds(far: float, e: Element) -> float:
+            return -0.5 * (far / miss) ** 2 - (1.4 if e.kind == "wall" else 0.0)
+
+        out = sorted(((odds(far, e), n, e) for n, (far, e) in enumerate(found)),
+                     key=lambda q: (-q[0], q[1]))
+        return [e for o, _, e in out if o > out[0][0] - _CLEAR][:3]
 
     def _leaves(self, p: Point) -> list[Element]:
         """The door in whose swing a place lies."""
@@ -188,7 +206,8 @@ class _Look:
 
     def one_of(self, fix: Fix, question: str, options: list[Fix]) -> Fix:
         good = [o for o in options if o.state == "ready"]
-        if len(good) == 1 and len(options) == 1:
+        if len(good) == 1 and options[0] is good[0]:
+            # The likeliest one, and nothing else here can be done.
             good[0].at = good[0].at or fix.at
             return good[0]
         if not good:
@@ -257,7 +276,7 @@ class _Look:
         if not found:
             fix.why = "Nothing of the plan was found under this mark. What should go?"
             return fix
-        best = found[0][0]
+        best = self.fits = found[0][0]
         near = [e for s, e in found if s < best + 0.12][:4]
         fix = self.one_of(fix, "What should go?", [self.delete(e, self._on(e, c)) for e in near])
         return fix
@@ -378,8 +397,8 @@ class _Look:
             fix.state, fix.title = "ready", f"Erase the words {old}"
             fix.ops = [{"op": "erase", "items": [item.id]}]
             return fix
-        room = next((r for r in self.r.rooms if self.r.label_items.get(self.r._name(old)) is item
-                     and r.at == self.m.to_plan(item.text_center())), None)
+        room = next((r for r in self.r.rooms
+                     if r.at == self.m.to_plan(item.text_center())), None)
         size = _size_words(text)
         if room is not None and not _SIZE.fullmatch(text) and not re.match(r"\d", text):
             return self.rename(room, text, fix)
@@ -572,6 +591,14 @@ def mean_of(group: dict, look: _Look) -> Fix:
     """What this correction asks for."""
     text = " ".join(str(group.get("text") or "").split())
     out = _mean(group, text, look)
+    other = " ".join(str(group.get("other") or "").split())
+    if out.state == "stuck" and other and other != text:
+        # 100 for a door cannot be; 700, the next best reading of the same strokes, can.
+        second = _mean(group, other, look)
+        if second.state == "ready":
+            second.sure = 0.5
+            second.why = f"Read as {text}, which does not fit here. Is {other} right?"
+            return second
     if out.why == _ODD and group.get("read") == 1:  # typed, not read
         out.why, out.sure = "", 1.0
     read = float(group.get("read") or 0) if text else 1.0
@@ -603,6 +630,14 @@ def _mean(group: dict, text: str, look: _Look) -> Fix:
         small = printed and (out_["kind"] == "strike" or got.state in ("note", "stuck") or
                              Point(look.m.to_plan(printed[0].text_center())).distance(
                                  box.centroid) < 0.2 * math.sqrt(box.area))
+        if small and got.state == "ready" and out_["kind"] != "strike" and not text:
+            # A cross on a window over which a remark is printed: the better fit of the two.
+            one = printed[0]
+            aside = Point(look.m.to_plan(one.text_center())).distance(box.centroid)
+            size = math.sqrt(box.area)
+            words_ = aside / size + 0.12 * abs(math.log(look.long[one.id][0] / size)) + (
+                0 if one.layer in (TEXT, DIMS) else 0.15)
+            small = words_ < look.fits + 0.12
         if small:
             instead = "" if remark or _DELETE.search(text) else text
             new = look.rewrite(printed[0], instead, box.centroid.coords[0])
@@ -634,8 +669,7 @@ def _mean(group: dict, text: str, look: _Look) -> Fix:
         else:
             tail, tip = pointer["ends"]
             near = tip
-            found = look.at_tip(tail, tip)
-            things = [e for s, e in found if s < found[0][0] + 0.12][:3] if found else []
+            things = look.meant(look.at_tip(tail, tip))
             printed = [i for i in look.words_in(Point(tip).buffer(0.5 * look.reach))][:1]
             arrow = _way_word(np.subtract(tip, tail))
         fix.at = [float(v) for v in near]
@@ -667,12 +701,16 @@ def _mean(group: dict, text: str, look: _Look) -> Fix:
         wanted = [k for k in ("door", "window", "wall") if re.search(rf"\b{k}\b", t)]
         adds = re.search(r"\b(add|new|provide|give|put|here)\b", t)
         if wanted and wanted[0] != "wall" and not _DELETE.search(t) and (
-                adds or all(e.kind == "wall" for e in things)):
+                adds or not any(e.kind == wanted[0] for e in things)):
             walls = [e for e in things if e.kind == "wall"]
             if ring_ is None and not walls:
                 walls = [e for _, e in look.at_tip(tail, tip) if e.kind == "wall"][:1]
-            if walls:
-                return look.about(walls[0], text, look._on(walls[0], near), arrow)
+            for n, wall in enumerate(walls):
+                got = look.about(wall, text, look._on(wall, near), arrow)
+                if got.state == "ready" or n == len(walls) - 1:
+                    if n:
+                        got.sure = min(got.sure, 0.6)
+                    return got
         elif wanted or _THICK.search(t):
             # What the words name counts for more than what the hand came closest to.
             kind = wanted[0] if wanted else "wall"
