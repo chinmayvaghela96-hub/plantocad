@@ -107,6 +107,21 @@ def test_a_floor_can_repeat_and_be_moved():
         building.build(_floors(floors[0]["items"], times=100))
 
 
+@pytest.mark.parametrize("shift", ((0.0, 0.0), (0.5, -0.25)))
+def test_every_floor_knows_where_its_drawing_lies_in_the_building(shift):
+    """The page lays the drawing of a floor under its 3D: the two must be at one place."""
+    floors = _floors(_storey(4, (1, 6)), _storey(54, (1, 6), 1.5), times=2)
+    floors[1] |= {"shift": shift}
+    made = building.build(floors)
+    assert [f["level"] for f in made["floors"]] == [0, 2]
+    for floor, said in zip(floors, made["floors"], strict=True):
+        points = [p for i in floor["items"] if i.kind == "poly" for p in i.pts]
+        low = [min(p[k] for p in points) for k in (0, 1)]
+        assert said["per"] == 1000
+        assert [(low[k] - said["zero"][k]) / said["per"] for k in (0, 1)] == pytest.approx(
+            said["at"], abs=0.0015)
+
+
 def test_from_a_set_to_a_building_through_the_server():
     content, client = sheet(cover=True, floors=TITLES), TestClient(app)
     first = client.post("/api/read", files={"file": ("set.pdf", content)}, data={"page": 0}).json()

@@ -17,7 +17,6 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 
 import ezdxf
-import ezdxf.recover
 import numpy as np
 import openpyxl
 import shapely
@@ -26,6 +25,7 @@ from shapely import affinity
 from shapely.geometry import LineString, Point, Polygon, box
 
 from .. import boq, dwg
+from ..dxf_reader import opened
 from ..model import DrawingError
 from . import permit, rules
 from . import plot as plots
@@ -94,7 +94,7 @@ def names_of(content: bytes, name: str) -> dict[str, int]:
     if name.lower().endswith(".dwg") or content[:2] == b"AC":
         content = dwg.to_dxf(content)
     try:
-        doc, _ = ezdxf.recover.read(io.BytesIO(content))
+        doc = opened(content)
     except (ezdxf.DXFError, OSError, ValueError, IndexError, KeyError) as exc:
         raise DrawingError("The template of the authority could not be read. Save it as DXF or "
                            "DWG and open it again.") from exc

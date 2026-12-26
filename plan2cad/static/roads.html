@@ -2,86 +2,77 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Junction, plan2cad</title>
 <link rel="icon" href="/static/icon.png">
 <link rel="stylesheet" href="/static/style.css">
+<script src="/static/work.js"></script>
 </head>
 <body class="roads">
-<header>
-  <a class="brand" href="/">plan2cad</a>
-  <nav aria-label="Tools"><a href="/#all">All tools</a><a href="/roads" aria-current="page">Junction</a></nav>
-  <span id="filename"></span>
-</header>
 <main>
-  <section id="stage">
-    <canvas id="canvas" tabindex="0" aria-label="Junction plan. Drag to move, scroll to zoom."></canvas>
-    <div id="hint" hidden></div>
-    <div id="key" hidden></div>
-    <div id="tools">
-      <button id="fit">Whole junction</button>
-      <button id="map" aria-pressed="true">Map</button>
-      <button id="pick" aria-pressed="false">Pick on the map</button>
-      <button id="play" hidden>Play traffic</button>
-    </div>
-    <div id="credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
-  </section>
-  <aside>
-    <section>
-      <h2><b>1</b> Find your junction</h2>
-      <p>Search a place, or press Pick on the map.</p>
+  <section id="stage"><canvas id="canvas" tabindex="0" aria-label="Junction plan. Drag to move, scroll to zoom."></canvas><div id="hint" role="status" hidden></div></section>
+  <div id="key" hidden></div>
+  <header id="head">
+    <a id="brand" href="/" aria-label="Plan2CAD, all work"><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M2 9 10 5 18 9 26 5 34 9 34 26 27 30 27 13 18 18 9 13 9 30 2 26Z M12 18 18 21.5 24 18 24 26 18 30 12 26Z"/></svg><b>Plan2CAD</b></a>
+    <div id="where" aria-live="polite"><h1></h1><p></p></div><b id="filename" hidden></b>
+  </header>
+  <nav id="top" aria-label="Project">
+    <button id="undo" type="button" data-icon="undo" disabled title="Undo (Ctrl Z)" aria-label="Undo"></button><button id="redo" type="button" data-icon="redo" disabled title="Redo (Ctrl Y)" aria-label="Redo"></button>
+    <button id="issue" type="button">Drawings</button>
+  </nav>
+  <form id="say"><input id="saytext" maxlength="500" placeholder="Add a lane on road B"></form>
+  <div id="running" role="status" hidden><p id="stage-text"></p><progress id="done" max="1" value="0" aria-label="How far it is"></progress></div>
+  <aside id="side" aria-label="Tool">
+    <div id="ask" role="status" data-panel="ask" hidden></div>
+    <section data-panel="place">
+      <h2>Find your junction</h2>
+      <p>Search a place, or pick it on the map.</p>
       <form id="search"><input id="query" type="search" aria-label="Place name or latitude, longitude" placeholder="Place, or latitude, longitude"><button>Search</button></form>
       <ul id="found"></ul>
+      <div class="row"><button id="pick" type="button" aria-pressed="false">Pick on the map</button><button id="totoday" type="button">Check today's road</button></div>
       <ul id="warnings" class="note"></ul>
     </section>
-    <section>
-      <h2><b>2</b> Check today's road</h2>
-      <details>
-      <summary>Road sizes</summary>
-      <table class="grid" id="arms"></table>
-      <p class="note">Metres. Yellow values are not in the map and are guesses. Measure them on site and type the real ones.</p>
-      </details>
-      <details>
-      <summary>Traffic count</summary>
+    <section data-panel="today">
+      <h2>Today's road</h2>
+      <p id="sample" class="sample">Sizes marked yellow are guesses and the traffic is a sample. Type yours.</p>
+      <h3>Road sizes, m</h3>
+      <div class="roll"><table class="grid" id="arms"></table></div>
+      <p class="note">Yellow values are not in the map and are guesses. Measure them on site and type the real ones.</p>
+      <h3>Traffic count</h3>
       <div class="row"><button id="film-open" type="button">Count from a video</button></div>
       <p class="note" id="film-used" hidden></p>
-      <table class="grid" id="counts"></table>
+      <div class="roll"><table class="grid" id="counts"></table></div>
       <p class="note">Vehicles per hour on each road, in the busiest hour, then the share going each way.</p>
-      </details>
-      <details>
-      <summary>Traffic in the future</summary>
+      <h3>Traffic in the future</h3>
       <div class="fields">
         <label>Plan for, years ahead<input id="years" type="number" min="0" max="30" step="1" value="0"></label>
         <label>Growth, % a year<input id="growth" type="number" min="0" max="15" step="0.5" value="5"></label>
       </div>
       <p class="note" id="future"></p>
-      </details>
-      <details id="now" hidden>
-      <summary>Speed of the traffic now</summary>
-      <p class="note">Measured by TomTom, a map company. Only the place of the junction is sent to them.</p>
-      <div class="row"><button id="live" type="button">Read the speeds</button></div>
-      <table class="grid" id="speeds" hidden></table>
-      <p class="note" id="speeds-text" hidden></p>
-      </details>
-      <p id="sample" class="sample">Sizes marked yellow are guesses and the traffic is a sample. Open both and type yours.</p>
+      <div id="now" hidden>
+        <h3>Speed of the traffic now</h3>
+        <p class="note">Measured by TomTom, a map company. Only the place of the junction is sent to them.</p>
+        <div class="row"><button id="live" type="button">Read the speeds</button></div>
+        <table class="grid" id="speeds" hidden></table>
+        <p class="note" id="speeds-text" hidden></p>
+      </div>
+      <div class="row"><button id="todesign" type="button" class="primary">Go on to the design</button></div>
     </section>
-    <section>
-      <h2><b>3</b> Get the best design</h2>
-      <p>The tool tests this junction with your traffic, finds what is wrong, then tries many new designs and keeps the best.</p>
+    <section data-panel="design">
+      <h2>Get the best design</h2>
+      <p>This junction is tested with your traffic. The tool finds what is wrong, then tries many new designs and keeps the best.</p>
       <button id="improve" class="primary big">Find the best design</button>
-      <h3 style="margin-top:18px">Or compare your own options</h3>
-      <p>Click an option to see it on the map.</p>
+      <h3>Or compare your own options</h3>
       <div id="tabs" role="group" aria-label="Options"></div>
-      <form id="say"><label for="saytext">Say what to change</label>
-        <div class="row"><input id="saytext" maxlength="500" autocomplete="off" placeholder="add a lane on road B"><button class="primary">Show it</button></div>
-        <details id="sayhelp"><summary>What can I say?</summary><ul></ul></details>
-      </form>
-      <div id="ask" role="status" hidden></div>
-      <div class="row"><button id="undo" type="button" disabled>Undo</button><button id="redo" type="button" disabled>Redo</button></div>
-      <details>
-      <summary>Change this option</summary>
+      <p class="note">Click an option to see it on the map. Say a change in the line below, such as “add a lane on road B”.</p>
+      <ul id="streets" class="note"></ul>
+      <p id="conflicts" class="note bad" hidden></p>
+      <div class="row"><button id="compare">Compare these options</button><button id="tochange" type="button">Change this option</button></div>
+    </section>
+    <section data-panel="change">
+      <h2>Change this option</h2>
       <div class="fields">
-        <label>Name<input id="name" maxlength="60"></label>
+        <label class="wide">Name<input id="name" maxlength="60"></label>
         <label>Control<select id="control"><option value="signal">Signal</option><option value="roundabout">Roundabout</option><option value="none">No control</option></select></label>
         <label data-for="signal">Green order<select id="phases"><option value="opposite">Opposite roads together</option><option value="each">One road at a time</option></select></label>
         <label data-for="signal">Green time<select id="timing"><option value="auto">Set for this traffic</option><option value="equal">Equal for all</option></select></label>
@@ -92,30 +83,27 @@
         <label>Corner radius, m<input id="corner" type="number" min="3" max="30" step="0.5"></label>
       </div>
       <table class="grid" id="changes"></table>
-      <div id="own" hidden><h3>Road sizes in this option</h3><table class="grid" id="sizes"></table></div>
+      <div id="own" hidden><h3>Road sizes in this option</h3><div class="roll"><table class="grid" id="sizes"></table></div></div>
       <p class="note">A new street gets the lanes, footpaths and trees that fit its width by the Indian road codes, as on the <a href="/street">street page</a>.</p>
-      </details>
-      <ul id="streets" class="note"></ul>
-      <p id="conflicts" class="note bad" hidden></p>
-      <div class="row"><button id="compare">Compare these options</button></div>
-      <div id="running" hidden><p class="note" id="stage-text">Simulating traffic. This takes one to two minutes.</p><progress id="bar" max="1" value="0"></progress></div>
     </section>
-    <section id="results" hidden>
+    <section id="results" data-panel="results">
       <h2>Result</h2>
-      <p id="answer"></p>
+      <p id="answer">Nothing is tested yet.</p>
+      <div id="tested" hidden>
       <div id="found-flaws" hidden><h3>Wrong today</h3><ul id="flaws" class="plain"></ul></div>
       <div id="found-changes" hidden><h3 id="changes-title">What changes</h3><ul id="new" class="plain"></ul></div>
       <table class="grid" id="table"></table>
       <table class="grid" id="more" hidden></table>
-      <h2 id="detail-title" style="margin-top:14px"></h2>
+      <h3 id="detail-title"></h3>
       <table class="grid" id="detail"></table>
       <p class="note" id="signal-text"></p>
       <ul class="note" id="onfoot"></ul>
       <div id="proof" hidden><h3>Does the simulation behave like the video?</h3><p id="proof-text"></p><table class="grid" id="proof-table"></table><ul class="note" id="proof-notes"></ul></div>
+      </div>
       <p class="note">Each option was simulated three times with different random arrivals, or once if it jammed completely. “Too full” means more vehicles arrive than can pass, so queues keep growing. Use this to compare options, not to predict the exact delay on the real road.</p>
     </section>
-    <section>
-      <h2><b>4</b> Download</h2>
+    <section data-panel="get">
+      <h2>Drawings to take away</h2>
       <p>Everything is made for the option you see on the map.</p>
       <div class="get">
         <h3>Report for the client</h3><p id="report-text">Today, what is wrong, the new design, who drives where and the proof.</p>
@@ -139,8 +127,9 @@
       </div>
       <p class="note">This is a concept from a public map, not a survey. An engineer must check it before anything is built.</p>
     </section>
-    <div id="message" role="alert" hidden></div>
   </aside>
+  <div id="message" role="alert" hidden></div>
+  <div id="credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
 </main>
 <dialog id="film" aria-labelledby="film-title">
   <div class="top"><h2 id="film-title">Count from a video</h2><button id="film-close" type="button">Close</button></div>
@@ -190,6 +179,7 @@
   </div>
   <div id="film-message" class="bad" role="alert" hidden></div>
 </dialog>
+<script src="/static/studio.js"></script>
 <script src="/static/roads.js"></script>
 <script src="/static/count.js"></script>
 </body>

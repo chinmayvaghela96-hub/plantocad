@@ -1,6 +1,7 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
-const canvas = $("canvas"), ctx = canvas.getContext("2d");
+const canvas = $("canvas"), front = canvas.getContext("2d");
+const ctx = front;
 const COLORS = { two_wheeler: "#c2410c", auto: "#ca9a04", car: "#1259c3", bus: "#7c2d92", truck: "#475569" };
 const NAMES = { two_wheeler: "Two-wheeler", auto: "Auto", car: "Car", bus: "Bus", truck: "Truck" };
 const SHORT = { two_wheeler: "2-wh.", auto: "Auto", car: "Car", bus: "Bus", truck: "Truck", left: "Left %", straight: "Ahead %", right: "Right %" };
@@ -53,14 +54,19 @@ async function load(url) {
     if (mine !== loading) return;
     ({ place, options, counts } = data);
     isSample = true; current = 0; results = verdict = job = film = found = lively = watched = fitted = null; playing = false; stale = false;
-    $("filename").textContent = place.name;
-    $("found").replaceChildren();
-    $("warnings").replaceChildren(...place.warnings.map((w) => el("li", { textContent: w })));
     if (wanted) addStreets();
-    past = []; later = []; kept = snapshot(); drop(); steps();
-    tables(); option(); showResults(); showLive(); dispatchEvent(new Event("roads-place"));
-    await redraw(true);
+    fresh(); chosen = !url.endsWith("/sample"); if (chosen) remember();
+    await redraw(true); if (chosen && Studio.shown === "place" && !Studio.narrow) Studio.show("today");
   } catch (e) { say(e.message); } finally { if (mine === loading) $("hint").hidden = true; }
+}
+
+let chosen = false; // the junction of the user, not the one that is there to try
+function fresh() { // everything on the page for the junction that is on the table now
+  $("filename").textContent = place.name;
+  $("found").replaceChildren();
+  $("warnings").replaceChildren(...place.warnings.map((w) => el("li", { textContent: w })));
+  past = []; later = []; kept = snapshot(); drop(); steps();
+  tables(); option(); showResults(); showLive(); dispatchEvent(new Event("roads-place")); Studio.title(); Studio.hand();
 }
 
 $("search").onsubmit = async (event) => {
@@ -137,13 +143,14 @@ function named(o, before) {
   const now = old ? CONTROL[o.control].toLowerCase() : CONTROL[o.control];
   o.name = o.name.slice(0, old) + now + o.name.slice(old + CONTROL[before].length);
 }
+function take(i) { current = i; drop(); option(); showResults(); redraw(); }
 const OPTION = ["name", "control", "phases", "timing", "cycle", "walk", "island", "ring_lanes", "corner"];
 function option() {
   const o = options[current];
   $("tabs").replaceChildren(...options.map((x, i) => {
     const b = el("button", { type: "button", textContent: `${i + 1}. ${x.name}` });
     b.setAttribute("aria-pressed", i === current);
-    b.onclick = () => { current = i; drop(); option(); showResults(); redraw(); };
+    b.onclick = () => take(i);
     return b;
   }));
   for (const key of OPTION) $(key).value = o[key] ?? 0;
@@ -208,11 +215,13 @@ for (const key of OPTION) {
 // ---- steps back, and changes that are typed ----
 
 const snapshot = () => JSON.stringify([place, options, counts, isSample]);
-function steps() { $("undo").disabled = !past.length; $("redo").disabled = !later.length; }
+function steps() { $("undo").disabled = !past.length; $("redo").disabled = !later.length; Studio.hand(); }
+let noting = 0;
+function note() { clearTimeout(noting); noting = setTimeout(() => { if (chosen || past.length) Studio.keep({ name: place.name, state: kept, pic: Studio.picture(canvas) }); }, 1200); }
 function remember() {
   const now = snapshot();
   if (now !== kept) { past.push(kept); if (past.length > 60) past.shift(); later = []; }
-  kept = now; steps();
+  kept = now; steps(); note();
 }
 function step(from, to) {
   if (!from.length) return;
@@ -220,15 +229,14 @@ function step(from, to) {
   const [p, o, c, s] = JSON.parse(kept);
   Object.assign(place, p); options = o; counts = c; isSample = s; current = Math.min(current, options.length - 1);
   if (results) stale = true;
-  film = null; playing = false; drop(); tables(); option(); showResults(); redraw(); steps();
+  film = null; playing = false; drop(); tables(); option(); showResults(); redraw(); steps(); note();
 }
 $("undo").onclick = () => step(past, later);
 $("redo").onclick = () => step(later, past);
 
-function drop() { offer = null; answers = []; $("ask").hidden = true; }
+function drop() { offer = null; answers = []; $("ask").hidden = true; if (Studio.shown === "ask") Studio.show(""); }
 const SAY = ["make it a roundabout with a 12 m island", "make it a signal, opposite roads together", "add a lane on road B", "free left on road A and C", "footpath 2.5 m on all roads", "widen the median on road D by 0.5 m", "give people 20 seconds to walk", "signal cycle 90 seconds", "make road B a street 24 m wide"];
-$("sayhelp").querySelector("ul").replaceChildren(...SAY.map((t) => { const b = el("button", { type: "button", textContent: t }); b.onclick = () => { $("saytext").value = t; $("say").requestSubmit(); }; return el("li", {}, b); }));
-$("saytext").oninput = () => { if (offer) { drop(); redraw(); } else drop(); };
+$("saytext").oninput = () => { if (offer) { drop(); redraw(); } else if (!$("ask").hidden) drop(); };
 $("say").onsubmit = (e) => { e.preventDefault(); answers = []; typed(); };
 async function typed() {
   const text = $("saytext").value.trim(), box = $("ask"), mine = loading;
@@ -245,11 +253,11 @@ async function typed() {
     })), ...(got.ask.choices.length ? [] : [el("p", { className: "note", textContent: "Add it to your sentence." })]));
     else {
       const yes = el("button", { type: "button", className: "primary", textContent: "Do it" }), no = el("button", { type: "button", textContent: "Cancel" });
-      yes.onclick = () => { Object.assign(place, offer.place); const before = options[current].control; options[current] = offer.option; named(offer.option, before); drop(); $("saytext").value = ""; tables(); option(); changed(); };
+      yes.onclick = () => { Object.assign(place, offer.place); const before = options[current].control; options[current] = offer.option; named(offer.option, before); drop(); $("saytext").value = ""; tables(); option(); changed(); Studio.show("design"); };
       no.onclick = () => { drop(); redraw(); };
       box.replaceChildren(el("p", { textContent: current ? `In option ${current + 1}, ${options[current].name}` : "On today's road, so in every option" }), el("ul", {}, ...got.said.map((t) => el("li", { textContent: t }))), el("p", { className: "note", textContent: "The map shows how it would look." }), el("div", { className: "row" }, yes, no));
     }
-    if (offer || had) redraw();
+    Studio.show("ask"); if (offer || had) redraw();
   } catch (e) { say(e.message); }
 }
 
@@ -272,7 +280,8 @@ async function redraw(fit = false) {
     $("conflicts").hidden = !shape.conflicts.length;
     $("conflicts").textContent = `This layout runs into ${shape.conflicts.length} building${shape.conflicts.length > 1 ? "s" : ""} on the map, shown in red.`;
   } catch (e) { if (mine === asked) { shape = null; say(e.message); } }
-  if (fit) fitView(); else paint();
+  if (fit) fitView(true); else paint();
+  Studio.hand();
 }
 
 // ---- traffic now ----
@@ -309,13 +318,14 @@ const futureText = () => { $("future").textContent = growth() > 1 ? `Tested with
 for (const id of ["years", "growth"]) $(id).onchange = () => { $(id).value = limit(id); futureText(); changed(false); };
 futureText();
 
+let busy = false;
 const TEST = ["compare", "improve"];
 $("compare").onclick = () => run("/api/roads/compare", () => ({ place, options, counts: grown(), video: watched?.video ?? null }), "Simulating traffic. This takes one to two minutes.");
 $("improve").onclick = () => run("/api/roads/improve", () => ({ place, today: options[0], counts: grown(), video: watched?.video ?? null, counted: counts }), "Testing today's junction and many new designs. This takes about three to five minutes.");
 
 async function run(url, body, text) {
   say(""); for (const id of TEST) $(id).disabled = true;
-  $("stage-text").textContent = text; $("running").hidden = false; $("bar").value = 0;
+  $("stage-text").textContent = text; $("running").hidden = false; $("done").value = 0; busy = true; Studio.hand();
   const from = loading, before = JSON.stringify([place, options, grown()]), used = JSON.stringify([place, grown()]);
   try {
     const name = (await (await call(url, body())).json()).job;
@@ -323,7 +333,7 @@ async function run(url, body, text) {
     do {
       await new Promise((r) => setTimeout(r, 700));
       state = await (await call("/api/roads/compare/" + name)).json();
-      $("bar").value = state.done;
+      $("done").value = state.done;
       if (state.error) throw new Error(state.error);
     } while (!state.results);
     if (from !== loading) return;
@@ -332,8 +342,8 @@ async function run(url, body, text) {
     results = state.results; verdict = state.verdict; job = name; fitted = state.fit || null;
     stale = found ? JSON.stringify([place, grown()]) !== used : JSON.stringify([place, options, grown()]) !== before;
     showResults(); startFilm();
-    $("results").scrollIntoView({ block: "start" });
-  } catch (e) { if (e.message.startsWith("The video is gone")) watched = null; say(e.message); } finally { for (const id of TEST) $(id).disabled = false; $("running").hidden = true; }
+    Studio.show("results");
+  } catch (e) { if (e.message.startsWith("The video is gone")) watched = null; say(e.message); } finally { for (const id of TEST) $(id).disabled = false; $("running").hidden = true; busy = false; Studio.hand(); }
 }
 const verdict0 = (state) => state.verdict.best ?? Math.min(1, state.options.length - 1);
 
@@ -343,12 +353,10 @@ const metres = (r, a) => (a.beyond ? `over ${Math.floor(a.queue / 10) * 10} m` :
 function showResults() {
   $("report").disabled = !results || stale;
   $("report-text").textContent = !results ? "Press Find the best design first. The report needs its results." : stale ? "You changed something. Run the test again to make the report." : "Today, what is wrong, the new design, who drives where and the proof.";
-  $("results").hidden = !results;
-  $("play").hidden = !results || stale;
+  $("tested").hidden = !results; if (!results) { $("answer").textContent = "Nothing is tested yet. Find the best design, or compare your own options."; $("answer").className = ""; }
   film = results && !stale ? results[current].film : null;
   if (film && !film.frames.length) film = null;
-  $("play").textContent = playing && film ? "Pause traffic" : "Play traffic";
-  $("key").hidden = !film;
+  $("key").hidden = !film; Studio.hand();
   if (!results) return;
   const best = verdict.best, title = (i) => options[i].name;
   const lines = (id, box, all) => { $(box).hidden = !all?.length || stale; $(id).replaceChildren(...(all || []).map((t) => el("li", { textContent: t }))); };
@@ -425,6 +433,16 @@ const scaleAt = (lat) => {
 const toScreen = (x, y) => [canvas.clientWidth / 2 + (x - view.x) * view.k, canvas.clientHeight / 2 - (y - view.y) * view.k];
 const toWorld = (px, py) => [view.x + (px - canvas.clientWidth / 2) / view.k, view.y - (py - canvas.clientHeight / 2) / view.k];
 const tiles = new Map();
+// The map lies on the drawing table: dark at night, and quieter than the design by day and by night.
+const LOOK = {
+  day: { ground: "#ece8df", tile: "saturate(.45) brightness(1.04)", see: 0.62, house: ["#d9d2c5d0", "#a89f8e"], path: ["#c9cdd2", "#8b929a"], road: ["#5b626b", "#2b3138"], green: ["#7da56f", "#4f7544"] },
+  night: { ground: "#1f1d1b", tile: "invert(1) hue-rotate(180deg) saturate(.35) brightness(.86)", see: 0.72, house: ["#4a453ecc", "#6d665b"], path: ["#868a8f", "#a3a8ad"], road: ["#454b53", "#1b1e22"], green: ["#577a4c", "#3b5733"] },
+};
+const look = () => LOOK[Studio.day ? "day" : "night"];
+function toned(img, style) { // coloured once when it arrives, not in every picture
+  if (img.tone !== style) { const c = el("canvas", { width: img.naturalWidth, height: img.naturalHeight }), pen = c.getContext("2d"); pen.filter = style; pen.drawImage(img, 0, 0); img.tone = style; img.copy = c; }
+  return img.copy;
+}
 
 function drawTiles() {
   const { kx, ky } = scaleAt(place.lat), p = place.lat * Math.PI / 180;
@@ -437,13 +455,13 @@ function drawTiles() {
   const x0 = Math.floor(tx(place.lon + w / kx)), x1 = Math.floor(tx(place.lon + e / kx));
   const y0 = Math.floor(ty(place.lat + t / ky)), y1 = Math.floor(ty(place.lat + s / ky));
   if ((x1 - x0 + 1) * (y1 - y0 + 1) > 80) return;
-  ctx.globalAlpha = 0.55;
+  const seen = look(); ctx.globalAlpha = seen.see;
   for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
     const url = `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
     let img = tiles.get(url);
     if (!img) {
       img = new Image();
-      img.onload = () => { if (!playing) paint(); };
+      img.onload = () => { still.key = ""; if (!playing) paint(); };
       img.src = url;
       tiles.set(url, img);
       if (tiles.size > 300) tiles.delete(tiles.keys().next().value);
@@ -451,7 +469,7 @@ function drawTiles() {
     if (!img.complete || !img.naturalWidth) continue;
     const [a, b] = toScreen((lonAt(x) - place.lon) * kx, (latAt(y) - place.lat) * ky);
     const [c, d] = toScreen((lonAt(x + 1) - place.lon) * kx, (latAt(y + 1) - place.lat) * ky);
-    ctx.drawImage(img, a, b, c - a + 0.5, d - b + 0.5);
+    ctx.drawImage(toned(img, seen.tile), a, b, c - a + 0.5, d - b + 0.5);
   }
   ctx.globalAlpha = 1;
 }
@@ -478,19 +496,37 @@ function lights(time) {
   return { group: [], state: "r" }; // everybody stands and people walk
 }
 
+// The map and the layout stand still while the traffic runs: they are drawn once and laid under it.
+const still = { canvas: el("canvas"), key: "" };
 function paint() {
-  const dpr = window.devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
-  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, w, h);
-  if (!place) return;
-  if (showMap) drawTiles();
-  area(place.buildings, "#d9d2c5b0", "#a89f8e");
+  const dpr = Math.min(2, window.devicePixelRatio || 1), w = canvas.clientWidth, h = canvas.clientHeight, W = Math.round(w * dpr), H = Math.round(h * dpr); if (!W || !H) return;
+  if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+  Studio.measured();
+  const key = playing ? [view.x, view.y, view.k, W, H, asked, showMap, Studio.day].join() : "";
+  if (key && key === still.key) { front.setTransform(1, 0, 0, 1, 0, 0); front.drawImage(still.canvas, 0, 0); } else {
+    front.setTransform(dpr, 0, 0, dpr, 0, 0); front.fillStyle = look().ground; front.fillRect(0, 0, w, h); if (!place) return;
+    ground();
+    if (key) { if (still.canvas.width !== W || still.canvas.height !== H) { still.canvas.width = W; still.canvas.height = H; } still.canvas.getContext("2d").drawImage(canvas, 0, 0); still.key = key; }
+  }
+  if (!shape) return;
+  front.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const now = film && lights(film.start + clock);
+  for (const a of shape.marks.arrows) arrow(a, now);
+  if (film?.frames.length) vehicles();
+  shape.labels.forEach((p, i) => {
+    const [x, y] = toScreen(...p);
+    ctx.beginPath(); ctx.arc(x, y, 13, 0, 7); ctx.fillStyle = "#e9a24c"; ctx.fill();
+    ctx.fillStyle = "#1d1712"; ctx.font = "600 14px Studio, system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(letter(i), x, y + 1);
+  });
+}
+function ground() {
+  const c = look(); if (showMap) drawTiles();
+  area(place.buildings, ...c.house);
   if (!shape) return;
   const hit = shape.conflicts.map((c) => c.outline);
-  area(shape.footpaths, "#c9cdd2", "#8b929a");
-  area(shape.road, "#5b626b", "#2b3138");
-  area(shape.medians, "#7da56f", "#4f7544");
+  area(shape.footpaths, ...c.path);
+  area(shape.road, ...c.road);
+  area(shape.medians, ...c.green);
   if (hit.length) area(hit, "#d4261a66", "#d4261a");
   const line = (points, color, width, dash = []) => {
     ctx.beginPath(); trace(points); ctx.strokeStyle = color; ctx.lineWidth = Math.max(0.8, width * view.k); ctx.setLineDash(dash.map((d) => d * view.k)); ctx.stroke(); ctx.setLineDash([]);
@@ -500,16 +536,8 @@ function paint() {
   shape.marks.stops.forEach((l) => line(l, "#fff", 0.35));
   if (shape.island) {
     shape.ring.forEach((r) => { ctx.beginPath(); ctx.arc(...toScreen(0, 0), r * view.k, 0, 7); ctx.strokeStyle = "#fff"; ctx.lineWidth = Math.max(0.8, 0.12 * view.k); ctx.setLineDash([2 * view.k, 2 * view.k]); ctx.stroke(); ctx.setLineDash([]); });
-    ctx.beginPath(); ctx.arc(...toScreen(0, 0), shape.island * view.k, 0, 7); ctx.fillStyle = "#7da56f"; ctx.fill(); ctx.strokeStyle = "#4f7544"; ctx.stroke();
+    ctx.beginPath(); ctx.arc(...toScreen(0, 0), shape.island * view.k, 0, 7); ctx.fillStyle = c.green[0]; ctx.fill(); ctx.strokeStyle = c.green[1]; ctx.stroke();
   }
-  const now = film && lights(film.start + clock);
-  for (const a of shape.marks.arrows) arrow(a, now);
-  if (film?.frames.length) vehicles();
-  shape.labels.forEach((p, i) => {
-    const [x, y] = toScreen(...p);
-    ctx.beginPath(); ctx.arc(x, y, 12, 0, 7); ctx.fillStyle = "#1d2733"; ctx.fill();
-    ctx.fillStyle = "#fff"; ctx.font = "600 14px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(letter(i), x, y + 1);
-  });
 }
 
 function arrow(a, now) {
@@ -564,20 +592,20 @@ function startFilm() {
   clock = 0; playing = !matchMedia("(prefers-reduced-motion: reduce)").matches; last = performance.now();
   showResults(); paint(); cancelAnimationFrame(beat); if (playing) beat = requestAnimationFrame(tick);
 }
-$("play").onclick = () => { playing = !playing; last = performance.now(); showResults(); cancelAnimationFrame(beat); if (playing) beat = requestAnimationFrame(tick); };
+function play() { playing = !playing; last = performance.now(); showResults(); cancelAnimationFrame(beat); if (playing) beat = requestAnimationFrame(tick); else paint(); }
 
-function fitView() {
-  const size = Math.min(canvas.clientWidth, canvas.clientHeight);
-  view = { x: 0, y: 0, k: Math.max(1, size / 190) };
-  paint();
+const glide = Studio.glider(() => ({ ...view }), (v) => { view = v; if (!playing) paint(); });
+function fitView(now = false) {
+  const f = Studio.free(), k = Math.max(1, Math.min(canvas.clientWidth - f.left - f.right, canvas.clientHeight - f.top - f.bottom) / 150);
+  glide.to({ x: (f.right - f.left) / 2 / k, y: (f.top - f.bottom) / 2 / k, k }, now);
 }
-$("fit").onclick = fitView;
-$("map").onclick = () => { showMap = !showMap; $("map").setAttribute("aria-pressed", showMap); paint(); };
+function map() { showMap = !showMap; if (!playing) paint(); Studio.hand(); }
 function pick(on) {
   picking = on; $("pick").setAttribute("aria-pressed", on);
   $("hint").hidden = !on; $("hint").textContent = "Drag the map, then click the middle of a junction";
   canvas.style.cursor = on ? "crosshair" : "";
-  if (on) { showMap = true; $("map").setAttribute("aria-pressed", true); paint(); }
+  if (on) { showMap = true; if (Studio.narrow) Studio.show(""); if (!playing) paint(); }
+  Studio.hand();
 }
 $("pick").onclick = () => pick(!picking);
 
@@ -587,7 +615,7 @@ canvas.onpointermove = (e) => {
   if (!drag) return;
   const dx = e.offsetX - drag.x, dy = e.offsetY - drag.y;
   if (!drag.moved && Math.hypot(dx, dy) < 4) return;
-  drag.moved = true; view.x -= dx / view.k; view.y += dy / view.k; drag.x = e.offsetX; drag.y = e.offsetY;
+  drag.moved = true; glide.stop(); view.x -= dx / view.k; view.y += dy / view.k; drag.x = e.offsetX; drag.y = e.offsetY;
   if (!playing) paint();
 };
 canvas.onpointerup = (e) => {
@@ -599,6 +627,7 @@ canvas.onpointerup = (e) => {
 };
 canvas.onpointercancel = () => { drag = null; };
 function zoom(f, px = canvas.clientWidth / 2, py = canvas.clientHeight / 2) {
+  glide.stop();
   const [x, y] = toWorld(px, py);
   view.k = Math.min(60, Math.max(0.4, view.k * f));
   const [a, b] = toWorld(px, py); view.x += x - a; view.y += y - b;
@@ -607,10 +636,46 @@ function zoom(f, px = canvas.clientWidth / 2, py = canvas.clientHeight / 2) {
 canvas.addEventListener("wheel", (e) => { e.preventDefault(); zoom(Math.exp(-e.deltaY * 0.0015), e.offsetX, e.offsetY); }, { passive: false });
 canvas.onkeydown = (e) => {
   const step = 60 / view.k, move = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[e.key];
-  if (move) { view.x += move[0]; view.y += move[1]; paint(); } else if (e.key === "+" || e.key === "=") zoom(1.25); else if (e.key === "-") zoom(0.8); else return;
+  if (move) { glide.stop(); view.x += move[0]; view.y += move[1]; paint(); } else if (e.key === "+" || e.key === "=") zoom(1.25); else if (e.key === "-") zoom(0.8); else return;
   e.preventDefault();
 };
 new ResizeObserver(() => paint()).observe(canvas);
 
 $("key").replaceChildren(...Object.keys(NAMES).map((k) => { const i = el("i"); i.style.background = COLORS[k]; return el("span", {}, i, NAMES[k]); }));
-load("/api/roads/sample");
+
+// ---- the shell round the map ----
+const card = (name) => () => Studio.show(Studio.shown === name ? "" : name);
+$("issue").onclick = card("get"); $("totoday").onclick = card("today"); $("todesign").onclick = card("design"); $("tochange").onclick = card("change");
+const bar = () => [
+  { id: "j-place", label: "Place", icon: "place", key: "P", name: "Find your junction", on: Studio.shown === "place", work: card("place") },
+  { id: "j-today", label: "Today", icon: "junction", key: "T", name: "Today's road: sizes and traffic", off: !place, on: Studio.shown === "today", work: card("today") },
+  { id: "j-count", label: "Count", icon: "film", key: "C", name: "Count traffic from a video", off: !place, work: () => $("film-open").click() },
+  { id: "j-design", label: "Design", icon: "star", key: "D", name: "Get the best design, or compare your own", off: !place, on: ["design", "change"].includes(Studio.shown), work: card("design") },
+  { id: "j-result", label: "Result", icon: "amounts", key: "R", name: "What the test found", off: !results, on: Studio.shown === "results", work: card("results") },
+  { id: "j-play", label: playing && film ? "Pause" : "Traffic", icon: playing && film ? "pause" : "play", key: "M", name: playing && film ? "Pause the traffic" : "Play the traffic", off: !film, work: play },
+  { id: "j-map", label: "Map", icon: "layers", key: "G", name: "Show the map under the drawing", on: showMap, work: map },
+];
+const guessed = () => place?.arms.reduce((n, a) => n + a.assumed.length, 0) || 0;
+Studio.start({
+  levels: [2], level: 2, bar: { get 2() { return bar(); } }, hints: { 2: "Say a change, or find a tool" },
+  own: { junction: card("place"), count: () => $("film-open").click(), report: card("get") },
+  title: () => ({ name: "Junction", line: place?.name || Work.SCALES[2].line }),
+  count: () => { if (!place) return null; const hit = shape?.conflicts.length, n = guessed() + (isSample ? 1 : 0); return hit ? { label: `${hit} building${hit > 1 ? "s" : ""} in the way`, work: card("design") } : n ? { label: isSample ? "Sample traffic" : `${guessed()} sizes guessed`, open: true, work: card("today") } : { label: "All numbers are yours", done: true, work: card("today") }; },
+  say: () => (place ? { ok: true, small: "You see it before it is made", intro: "Say a change to this option in plain English, or type the name of a tool.", examples: SAY } : null),
+  find: () => options.map((o, i) => ({ name: `${i + 1}. ${o.name}`, where: "Option", icon: "layouts", lift: 20, work: () => { take(i); Studio.show("design"); } })),
+  ongo: () => fitView(), onclose: () => { if (offer || !$("ask").hidden) { const had = offer; drop(); if (had) redraw(); } }, onpanel: () => {},
+  tour: [["This is a junction on the real map. Search your own, or pick it on the map.", () => Studio.show("place")], ["Type the sizes and the traffic you measured, or count the traffic from a video. Yellow numbers are guesses.", () => Studio.show("today")], ["Find the best design tests today's junction and many new ones with your traffic, and says which one is best and why.", () => Studio.show("design")], ["Drawings gives you the report, the CAD drawing, the 3D model and all figures.", () => Studio.show("get")]],
+});
+Studio.rule({ read: () => (place ? 1000 / view.k : null), write: (mm) => zoom(1000 / mm / view.k), fit: () => fitView(), stops: () => [[1, 1000], [2, 1000 / Math.max(1, Math.min(innerWidth, innerHeight) / 190)]] });
+Studio.wheel(canvas, () => bar().filter((t) => !t.off)); Studio.lit(() => { still.key = ""; if (!playing) paint(); });
+addEventListener("keydown", (e) => {
+  if (!(e.ctrlKey || e.metaKey) || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || document.querySelector("dialog[open]")) return;
+  const k = e.key.toLowerCase(); if (k !== "z" && k !== "y") return;
+  e.preventDefault(); $(k === "y" || e.shiftKey ? "redo" : "undo").click();
+});
+const first = Studio.wish();
+(async () => {
+  const old = await Studio.asked();
+  if (old) { [place, options, counts, isSample] = JSON.parse(old.state); chosen = true; fresh(); await redraw(true); } else await load("/api/roads/sample");
+  if (first === "count") $("film-open").click(); else Studio.show(first === "report" ? "get" : old ? "today" : Studio.narrow ? "" : "place");
+})();

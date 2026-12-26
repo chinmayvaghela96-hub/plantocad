@@ -2,118 +2,63 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Floor plan, plan2cad</title>
 <link rel="icon" href="/static/icon.png">
 <link rel="stylesheet" href="/static/style.css">
+<script src="/static/work.js"></script>
 </head>
 <body>
-<header>
-  <a class="brand" href="/">plan2cad</a>
-  <nav aria-label="Tools"><a href="/#all">All tools</a><a href="/plan" aria-current="page">Floor plan</a></nav>
-  <span id="filename"></span>
-  <button id="saveproject" hidden title="The original file and every change in one file">Save project</button>
-  <label class="button" id="open">Open another<input id="file" type="file" accept=".pdf,.dwg,.dxf,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.webp,.p2c"></label>
-</header>
 <main>
   <section id="stage">
-    <canvas id="canvas" tabindex="0" aria-label="Drawing. Drag to move, scroll to zoom, click a line to select it."></canvas>
-    <canvas id="solid" tabindex="0" hidden aria-label="3D model. Drag to turn, scroll or pinch to zoom, right drag to move. The arrow keys turn it too."></canvas>
+    <canvas id="canvas" tabindex="0" aria-label="Drawing. Drag to move, scroll to zoom, click a wall, a door, a room or a line to select it. Hold for the tools, 5 floor, 6 room."></canvas>
+    <canvas id="solid" tabindex="0" hidden aria-label="3D model. Drag to move, scroll to come closer, right drag to lean and turn. The arrow keys turn it too."></canvas>
     <div id="empty">
-      <h1>Turn a plan into clean CAD and 3D</h1>
-      <p>A photo or scan of a paper plan, or a PDF, DWG or DXF.</p>
+      <h1>Put a plan on the table</h1>
+      <p id="purpose">A photo or scan of a paper plan, a PDF, DWG or DXF. It becomes clean, measured CAD and 3D.</p>
       <div class="row"><label class="button primary big">Choose a file<input id="file2" type="file" accept=".pdf,.dwg,.dxf,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.webp,.p2c"></label><button class="big" data-example="house.pdf">Try a PDF plan</button><button class="big" data-example="house-photo.jpg">Try a paper photo</button></div>
       <div id="recent" hidden><h2>Go on where you stopped</h2><ul></ul></div>
       <p class="note">You can also drop the file anywhere on this page. It stays on this computer.</p>
-      <ol class="path"><li><b>1</b><span>Open your plan</span></li><li><b>2</b><span>Check the size and the marked spots</span></li><li><b>3</b><span>Download CAD, 3D or sheets</span></li></ol>
+      <img class="sheetpic" src="/static/examples/plan.svg" alt="">
     </div>
     <div id="hint" role="status" hidden></div>
-    <div id="tools" hidden>
-      <button id="edit" class="primary">Edit plan</button>
-      <button id="solidview">3D view</button>
-      <button id="fit" title="Show the whole drawing">Whole plan</button>
-      <button id="box" aria-pressed="false" title="Or hold Shift and drag">Select area</button>
-      <button id="undo" disabled>Undo</button>
-      <label id="under" class="button" hidden><input type="checkbox" id="photo" checked> Show photo</label>
-    </div>
-    <div id="edittools" role="toolbar" aria-label="Edit the plan" hidden>
-      <span><button data-tool="select" aria-pressed="true" title="Click to select, drag to move (V)">Select</button><button data-tool="wall" title="Click where the wall starts and where it ends (W)">Wall</button><button data-tool="door" title="Click on a wall (D)">Door</button><button data-tool="window" title="Click on a wall (N)">Window</button></span>
-      <span><button id="editundo" disabled title="Ctrl+Z">Undo</button><button id="editredo" disabled title="Ctrl+Y">Redo</button></span>
-      <span><button id="editfit">Whole plan</button><button id="editdone" class="primary">Done</button></span>
-    </div>
-    <div id="levels" role="group" aria-label="Show the building up to" hidden></div>
-    <div id="tools3d" hidden>
-      <button id="flat">Back to plan</button>
-      <button id="home3d">Whole view</button>
-    </div>
   </section>
-  <aside id="side" hidden>
-    <div id="message" role="alert" hidden></div>
-    <section id="editor" hidden aria-label="Edit the plan">
-      <h2>Edit the plan</h2>
-      <p id="edithelp" class="note"></p>
-      <form id="say"><label for="saytext">Say what to change</label>
-        <div class="row"><input id="saytext" maxlength="1000" autocomplete="off" placeholder="make the kitchen 500 wider"><button class="primary">Show it</button></div>
-        <details id="sayhelp"><summary>What can I type?</summary><p class="note">Plain English, one or more changes in a sentence. Names of rooms as on the drawing. A bare number is in millimetres. Nothing changes before you have seen it.</p><ul></ul></details></form>
-      <div id="ask" role="alertdialog" aria-label="Check this change" hidden></div>
-      <div id="chosen"></div>
-      <details id="unsure" open><summary>Places to check <span id="unsurecount"></span></summary><p class="note" id="unsurenote"></p><ul id="unsurelist"></ul></details>
-      <details id="figures"><summary>Your project</summary>
-        <label class="tick"><input type="checkbox" id="effects"> Show the effect of every change before it is made</label>
-        <p class="note">Leave empty what you do not know. It is then left out, not guessed.</p>
-        <div id="figurelist"></div>
-        <details id="ratelist"><summary>Your rates</summary><p class="note">Costs are shown only for work with a rate typed here.</p><div></div></details></details>
-      <details id="audit"><summary>Check the whole plan <span id="auditcount"></span></summary>
-        <p class="note">Sizes, rooms, doors, walls, stairs and words. Building rules only when you choose them under Your project.</p>
-        <button id="auditgo">Check now</button><p class="note" id="auditnote" role="status"></p><ul id="auditlist"></ul></details>
-      <details id="options"><summary>Find other layouts <span id="optionscount"></span></summary>
-        <p class="note">Other ways to lay out the same rooms of a flat between the same outer walls. Each one is drawn, read back and measured before you see it.</p>
-        <div id="optionswish"></div>
-        <div class="row"><button id="optionsgo" class="primary" disabled>Find layouts</button><button id="optionsmore" class="quiet">Try others</button></div>
-        <p class="note" id="optionsnote" role="status"></p><div id="optionslist"></div></details>
-      <details id="marks"><summary>Take over a marked print <span id="markscount"></span></summary>
-        <p class="note">A photo, a scan or a PDF with comments of this plan with corrections on it. Each mark is read and turned into a change that you look at first. The file stays on this computer.</p>
-        <div class="row"><label class="button">Open the marked print<input id="marksfile" type="file" accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.webp"></label><button id="marksexample" class="quiet" hidden>Try the example print</button><button id="marksdrop" class="quiet" hidden>Remove it</button></div>
-        <p class="note" id="marksnote" role="status"></p><div id="marksplace" hidden></div><div id="markstop"></div><ol id="markslist"></ol>
-        <div id="marksout" hidden><div class="row"><button data-kind="docx" class="primary">Correction report (Word)</button><button data-kind="pdf">On the plan (PDF)</button><button data-kind="xlsx">Excel</button></div></div></details>
-      <details id="letter"><summary>Answer an objection letter <span id="lettercount"></span></summary>
-        <p class="note">Open the letter of the office: PDF, photo, Word or text. Every objection is measured on this plan. You decide each answer. The letter stays on this computer.</p>
-        <div class="row"><label class="button">Open the letter<input id="letterfile" type="file" accept=".pdf,.docx,.txt,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.webp"></label><button id="letterdrop" class="quiet" hidden>Remove it</button></div>
-        <details><summary>Paste its text instead</summary><textarea id="lettertext" rows="5" maxlength="200000" aria-label="Text of the letter" placeholder="1. Side margin of 2.5 m is shown, 3.0 m is required."></textarea><button id="letterread">Read it</button></details>
-        <p class="note" id="letternote" role="status"></p><ol id="letterlist"></ol>
-        <div id="letterout" hidden>
-          <details id="letterhead"><summary>For the head of the reply</summary><div class="asked">
-            <label class="wide">To<input data-head="to" maxlength="600" placeholder="Name and address of the office"></label><label>Letter no.<input data-head="ref" maxlength="200"></label><label>Its date<input data-head="letter_date" maxlength="60"></label>
-            <label class="wide">Subject<input data-head="subject" maxlength="600"></label><label>Your name<input data-head="by" maxlength="200"></label><label>Licence no.<input data-head="licence" maxlength="100"></label></div></details>
-          <div class="row"><button data-kind="docx" class="primary">Reply letter (Word)</button><button data-kind="pdf">Measurements (PDF)</button><button data-kind="xlsx">Excel</button></div>
-          <p class="note">The software measures and writes down. A registered architect or engineer checks and signs, and the office decides.</p></div></details>
-      <details id="steps"><summary>History <span id="stepcount"></span></summary>
-        <div class="row"><input id="versionname" maxlength="60" placeholder="Name this version" aria-label="Name this version"><button id="keepversion">Keep</button></div>
-        <ol id="steplist"></ol></details>
-      <p id="saved" class="note" role="status"></p>
-    </section>
-    <div id="offer" hidden><p></p><button class="primary">Build it in 3D</button></div>
-    <section>
-      <h2><b>1</b> Check the size</h2>
-      <div class="fields"><label id="pages" hidden>Page<select id="page"></select></label><label id="plans" hidden>Plan on this sheet<select id="area"></select></label></div>
+  <header id="head">
+    <a id="brand" href="/" aria-label="Plan2CAD, all work"><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M2 9 10 5 18 9 26 5 34 9 34 26 27 30 27 13 18 18 9 13 9 30 2 26Z M12 18 18 21.5 24 18 24 26 18 30 12 26Z"/></svg><b>Plan2CAD</b></a>
+    <div id="where" aria-live="polite"><h1></h1><p></p><button id="meta" class="quiet" title="How the size was found" hidden></button></div><b id="filename" hidden></b>
+  </header>
+  <nav id="top" aria-label="Project">
+    <button id="editundo" data-icon="undo" disabled title="Undo (Ctrl Z)" aria-label="Undo"></button><button id="editredo" data-icon="redo" disabled title="Redo (Ctrl Y)" aria-label="Redo"></button>
+    <button id="saveproject" data-icon="save" hidden title="Save the original file and every change in one project file (Ctrl S)" aria-label="Save project"></button>
+    <label class="button" id="open" data-icon="bring" title="Open another drawing"><span class="sr">Open</span><input id="file" type="file" aria-label="Open another drawing" accept=".pdf,.dwg,.dxf,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.webp,.p2c"></label>
+    <button id="issue" disabled>Drawings</button>
+  </nav>
+  <div id="lean" role="group" aria-label="View"><button id="flat" aria-pressed="true" title="Plan (M)">Plan</button><button id="solidview" aria-pressed="false" title="Model (M)">Model</button></div>
+  <form id="say"><input id="saytext" maxlength="1000" placeholder="Make the kitchen 500 wider"></form>
+  <div id="offer" hidden><p></p><button class="primary">Build it in 3D</button></div>
+  <aside id="side" aria-label="Tool">
+    <div id="ask" role="alertdialog" aria-label="Check this change" data-panel="ask item unsure figures audit options marks letter versions" hidden></div>
+    <section data-panel="size">
+      <h2>The size</h2>
       <p id="scale"></p>
-      <button id="measure">Size is wrong? Set it myself</button>
+      <div class="fields"><label id="pages" hidden>Page<select id="page"></select></label><label id="plans" hidden>Plan on this sheet<select id="area"></select></label></div>
+      
+      <div class="row"><button id="sizeok" class="primary" hidden>Go on with this size</button><button id="measure">Set it myself</button></div>
       <form id="known" hidden>
         <label>Real length <input id="length" placeholder="12'-6&quot; or 3.8 m or 3800 mm" autocomplete="off"></label>
         <button class="primary">Apply</button>
       </form>
     </section>
-    <section>
-      <h2><b>2</b> Look it over <span id="count"></span></h2>
+    <section data-panel="lines">
+      <h2>Look it over <span id="count"></span></h2>
       <ul id="issues"></ul>
-      <details id="layerbox">
-        <summary>Correct a line</summary>
-        <p id="selection">Click a line to change its layer.</p>
+      <div id="view" class="row" hidden><button id="box" data-icon="box" aria-pressed="false" title="Select an area of lines. Or hold Shift and drag.">Select area</button>
+        <label id="under" class="tick" hidden><input type="checkbox" id="photo" checked> Show photo</label></div>
+      <h4>Layers</h4>
+      <p id="selection">Click a line to change its layer.</p>
         <ul id="layers"></ul>
-      </details>
-      <details id="marking">
-        <summary>Sizes, tags and room areas</summary>
-        <p id="marknote">Added automatically from the walls, doors and windows.</p>
+    </section>
+    <section data-panel="sizes" id="marking"><h2>Sizes, tags and areas</h2><p id="marknote">Added automatically from the walls, doors and windows.</p>
         <div class="checks">
           <label><input type="checkbox" data-part="dims" checked> Sizes</label>
           <label><input type="checkbox" data-part="tags" checked> Door and window tags</label>
@@ -122,32 +67,53 @@
         </div>
         <label>Units <select id="units"><option value="mm">Millimetres</option><option value="ft">Feet and inches</option></select></label>
         <table id="schedule" hidden></table>
-        <p id="assumed" hidden>* Heights are standard sizes. A floor plan does not show them, so confirm them.</p>
-      </details>
-    </section>
-    <section>
-      <h2><b>3</b> Download</h2>
-      <div class="get">
-        <h3>CAD drawing</h3><p>For AutoCAD, with sizes and tags on their own layers.</p>
-        <div class="row"><button class="primary" id="dwg">DWG</button><button id="dxf">DXF</button></div>
-      </div>
-      <div class="get">
-        <h3>3D model</h3><p>Turn it here, or open the DAE in SketchUp: File, Import, COLLADA.</p>
-        <details id="floorbox">
-          <summary>Floors in the building <span id="floorcount"></span></summary>
-          <p class="note" id="floornote"></p>
+        <p id="assumed" hidden>* Heights are standard sizes. A floor plan does not show them, so confirm them.</p></section>
+    <section data-panel="floors" id="floorbox"><h2>Floors <span id="floorcount"></span></h2><p class="note" id="floornote"></p>
           <ol id="floors"></ol>
           <div class="row"><button id="addthis">Add this plan</button><label class="button">Add from a file<input id="addfile" type="file" accept=".pdf,.dwg,.dxf,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.webp"></label></div>
-        </details>
-        <div class="row"><button class="primary" id="see">See in 3D</button><button id="model">SketchUp (DAE)</button><button id="bim">Revit (IFC)</button>
-        <label>Wall height <input id="height" type="number" min="2.2" max="10" step="0.1" value="3"> m</label>
-        <label>Railing <input id="rail" type="number" min="0.6" max="2" step="0.05" value="1"> m</label>
-        <label class="check"><input id="dashed" type="checkbox" checked> Dashed outline is roof</label></div>
+      <div class="row"><button id="stack" class="primary">Build it in 3D</button></div>
+      <h4 id="levelhead" hidden>Show the building up to</h4><div id="levels" role="group" aria-label="Show the building up to" hidden></div></section>
+    <section data-panel="cut"><h2>Cut</h2><label id="cutting">Height of the cut <output></output><input id="cut" type="range" min="0" max="1" step="0.001" value="1" aria-label="Height of the cut"></label><p class="note">Pull it down to look into the floor.</p></section>
+    <section data-panel="item unsure"><div id="chosen"></div><p id="edithelp" class="note"></p></section>
+    <section data-panel="unsure" id="unsure"><h2>Places to check <span id="unsurecount"></span></h2><p class="note" id="unsurenote"></p><ul id="unsurelist"></ul></section>
+    <section data-panel="figures" id="figures"><h2>Your project</h2><label class="tick"><input type="checkbox" id="effects"> Show the effect of every change before it is made</label>
+        <p class="note">Leave empty what you do not know. It is then left out, not guessed.</p>
+        <div id="figurelist"></div>
+        <details id="ratelist"><summary>Your rates</summary><p class="note">Costs are shown only for work with a rate typed here.</p><div></div></details></section>
+    <section data-panel="audit" id="audit"><h2>Check the whole plan <span id="auditcount"></span></h2><p class="note">Sizes, rooms, doors, walls, stairs and words. Building rules only when you choose them under Your project.</p>
+        <button id="auditgo">Check now</button><p class="note" id="auditnote" role="status"></p><ul id="auditlist"></ul></section>
+    <section data-panel="options" id="options"><h2>Other layouts <span id="optionscount"></span></h2><p class="note">Other ways to lay out the same rooms of a flat between the same outer walls. Each one is drawn, read back and measured before you see it.</p>
+        <div id="optionswish"></div>
+        <div class="row"><button id="optionsgo" class="primary" disabled>Find layouts</button><button id="optionsmore" class="quiet">Try others</button></div>
+        <p class="note" id="optionsnote" role="status"></p><div id="optionslist"></div></section>
+    <section data-panel="marks" id="marks"><h2>A marked print <span id="markscount"></span></h2><p class="note">A photo, a scan or a PDF with comments of this plan with corrections on it. Each mark is read and turned into a change that you look at first. The file stays on this computer.</p>
+        <div class="row"><label class="button">Open the marked print<input id="marksfile" type="file" accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.webp"></label><button id="marksexample" class="quiet" hidden>Try the example print</button><button id="marksdrop" class="quiet" hidden>Remove it</button></div>
+        <p class="note" id="marksnote" role="status"></p><div id="marksplace" hidden></div><div id="markstop"></div><ol id="markslist"></ol>
+        <div id="marksout" hidden><div class="row"><button data-kind="docx" class="primary">Correction report (Word)</button><button data-kind="pdf">On the plan (PDF)</button><button data-kind="xlsx">Excel</button></div></div></section>
+    <section data-panel="letter" id="letter"><h2>An objection letter <span id="lettercount"></span></h2><p class="note">Open the letter of the office: PDF, photo, Word or text. Every objection is measured on this plan. You decide each answer. The letter stays on this computer.</p>
+        <div class="row"><label class="button">Open the letter<input id="letterfile" type="file" accept=".pdf,.docx,.txt,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.webp"></label><button id="letterdrop" class="quiet" hidden>Remove it</button></div>
+        <details><summary>Paste its text instead</summary><textarea id="lettertext" rows="5" maxlength="200000" aria-label="Text of the letter" placeholder="1. Side margin of 2.5 m is shown, 3.0 m is required."></textarea><button id="letterread">Read it</button></details>
+        <p class="note" id="letternote" role="status"></p><ol id="letterlist"></ol>
+        <div id="letterout" hidden>
+          <details id="letterhead"><summary>For the head of the reply</summary><div class="asked">
+            <label class="wide">To<input data-head="to" maxlength="600" placeholder="Name and address of the office"></label><label>Letter no.<input data-head="ref" maxlength="200"></label><label>Its date<input data-head="letter_date" maxlength="60"></label>
+            <label class="wide">Subject<input data-head="subject" maxlength="600"></label><label>Your name<input data-head="by" maxlength="200"></label><label>Licence no.<input data-head="licence" maxlength="100"></label></div></details>
+          <div class="row"><button data-kind="docx" class="primary">Reply letter (Word)</button><button data-kind="pdf">Measurements (PDF)</button><button data-kind="xlsx">Excel</button></div>
+          <p class="note">The software measures and writes down. A registered architect or engineer checks and signs, and the office decides.</p></div></section>
+    <section data-panel="versions" id="steps"><h2>Versions <span id="stepcount"></span></h2><div class="row"><input id="versionname" maxlength="60" placeholder="Name this version" aria-label="Name this version"><button id="keepversion">Keep</button></div>
+        <ol id="steplist"></ol>
+      <p id="saved" class="note" role="status"></p></section>
+    <section data-panel="cad"><h2>CAD drawing</h2><p>For AutoCAD, with sizes and tags on their own layers.</p>
+        <div class="row"><button class="primary" id="dwg">DWG</button><button id="dxf">DXF</button></div></section>
+    <section data-panel="model"><h2>3D model</h2><p>Turn it here, or open the DAE in SketchUp: File, Import, COLLADA.</p>
+        
+        <div class="row"><button class="primary" id="see">Show it</button><button id="model">SketchUp (DAE)</button><button id="bim">Revit (IFC)</button></div>
+        <div class="fields"><label>Wall height, m<input id="height" type="number" min="2.2" max="10" step="0.1" value="3"></label>
+        <label>Railing, m<input id="rail" type="number" min="0.6" max="2" step="0.05" value="1"></label></div>
+        <label class="check"><input id="dashed" type="checkbox" checked> Dashed outline is roof</label>
         <p id="report"></p>
-        <div id="check" hidden><h4>Check against the drawing</h4><ul id="scores"></ul><ul id="doubts"></ul></div>
-      </div>
-      <div class="get">
-        <h3>Working drawings</h3><p>Plan, four elevations and two sections on sheets.</p>
+        <div id="check" hidden><h4>Check against the drawing</h4><ul id="scores"></ul><ul id="doubts"></ul></div></section>
+    <section data-panel="sheets"><h2>Working drawings</h2><p>Plan, four elevations and two sections on sheets.</p>
         <div class="row"><button class="primary" id="sheetpdf">PDF</button><button id="sheetdxf">DXF</button></div>
         <details>
           <summary>Title block and sheet size</summary>
@@ -158,21 +124,19 @@
             <label>Plinth height, m <input id="plinth" type="number" min="0" max="3" step="0.05" value="0.45"></label>
           </div>
         </details>
-        <p class="note">Door and window heights are standard sizes, because a floor plan does not show them. Confirm them.</p>
-      </div>
-      <div class="get">
-        <h3>Quantities and areas</h3><p>Brickwork, plaster, paint, floor, doors and windows, with room for your rates. Room areas, built-up area and FSI.</p>
-        <div class="row"><button class="primary" id="xlsx">Excel</button></div>
-      </div>
-    </section>
+        <p class="note">Door and window heights are standard sizes, because a floor plan does not show them. Confirm them.</p></section>
+    <section data-panel="amounts"><h2>Quantities and areas</h2><p>Brickwork, plaster, paint, floor, doors and windows, with room for your rates. Room areas, built-up area and FSI.</p>
+        <div class="row"><button class="primary" id="xlsx">Excel</button></div></section>
   </aside>
+  <div id="message" role="alert" hidden></div>
 </main>
+<script src="/static/studio.js"></script>
 <script src="/static/view3d.js"></script>
 <script src="/static/handoff.js"></script>
 <script src="/static/app.js"></script>
 <script src="/static/letter.js"></script>
-<script src="/static/marks.js"></script>
 <script src="/static/options.js"></script>
+<script src="/static/marks.js"></script>
 <script src="/static/edit.js"></script>
 </body>
 </html>

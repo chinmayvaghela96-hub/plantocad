@@ -1,0 +1,265 @@
+{
+ "id": "ahmedabad-2023-24",
+ "name": "Ahmedabad City, building works 2023-24",
+ "year": "2023-24",
+ "city": "Ahmedabad",
+ "publisher": "Roads and Buildings Department, Government of Gujarat",
+ "tax": "without GST",
+ "url": "https://pub-0eaebe23788c45d09640d811ac674d7a.r2.dev/amc-ahmedabad-building-2023-24.pdf",
+ "checked": "Labour, hire and extra rates compared with the official Ahmedabad District book 2023-24 on ahmedabadcity.gov.in: 104 of 104 equal",
+ "items": {
+  "04001A": {
+   "text": "Excavation for foundations up to 1.5 m deep, loose or soft soil",
+   "unit": "cu m",
+   "rate": 115.92,
+   "page": 46
+  },
+  "04007A": {
+   "text": "Sand filling in plinth, watered and rammed",
+   "unit": "cu m",
+   "rate": 455.63,
+   "page": 48
+  },
+  "04008A": {
+   "text": "Murrum or selected soil filling in plinth, in 20 cm layers",
+   "unit": "cu m",
+   "rate": 286.2,
+   "page": 48
+  },
+  "05007A": {
+   "text": "Cement concrete 1:3:6 with brick aggregate, foundation and plinth",
+   "unit": "cu m",
+   "rate": 2956.44,
+   "page": 52
+  },
+  "05024AA": {
+   "text": "RCC M20 in footings, without formwork and steel",
+   "unit": "cu m",
+   "rate": 3977.88,
+   "page": 56
+  },
+  "05024CA": {
+   "text": "RCC M20 in slabs, beams and lintels, without formwork and steel",
+   "unit": "cu m",
+   "rate": 4460.36,
+   "page": 57
+  },
+  "05024DA": {
+   "text": "RCC M20 in columns, without formwork and steel",
+   "unit": "cu m",
+   "rate": 4558.2,
+   "page": 57
+  },
+  "05024EA": {
+   "text": "RCC M20 in stairs, without formwork and steel",
+   "unit": "cu m",
+   "rate": 5418.91,
+   "page": 57
+  },
+  "05014C": {
+   "text": "Steel bars Fe 500D, cut, bent and tied",
+   "unit": "kg",
+   "rate": 75.46,
+   "page": 54
+  },
+  "09001AA": {
+   "text": "Formwork, footings",
+   "unit": "sq m",
+   "rate": 171.68,
+   "page": 78
+  },
+  "09001B1A": {
+   "text": "Formwork, slabs up to 200 mm",
+   "unit": "sq m",
+   "rate": 252.0,
+   "page": 78
+  },
+  "09001G1A": {
+   "text": "Formwork, rectangular columns",
+   "unit": "sq m",
+   "rate": 297.68,
+   "page": 79
+  },
+  "09001H1A": {
+   "text": "Formwork, beams up to 1 m deep",
+   "unit": "sq m",
+   "rate": 192.15,
+   "page": 79
+  },
+  "09001MA": {
+   "text": "Formwork, stairs",
+   "unit": "sq m",
+   "rate": 242.55,
+   "page": 80
+  },
+  "06002BA": {
+   "text": "Brick work, conventional bricks, cement mortar 1:6",
+   "unit": "cu m",
+   "rate": 3981.21,
+   "page": 70
+  },
+  "06002CA": {
+   "text": "Brick work, fly ash bricks, cement mortar 1:6",
+   "unit": "cu m",
+   "rate": 4742.1,
+   "page": 70
+  },
+  "06006B": {
+   "text": "Extra for brick work above plinth, conventional bricks",
+   "unit": "cu m",
+   "rate": 272.25,
+   "page": 71
+  },
+  "06006C": {
+   "text": "Extra for brick work above plinth, fly ash bricks",
+   "unit": "cu m",
+   "rate": 272.25,
+   "page": 71
+  },
+  "06008B2A": {
+   "text": "Half-brick wall, conventional bricks, cement mortar 1:5",
+   "unit": "sq m",
+   "rate": 583.49,
+   "page": 72
+  },
+  "06008B3A": {
+   "text": "Half-brick wall, fly ash bricks, cement mortar 1:5",
+   "unit": "sq m",
+   "rate": 660.0,
+   "page": 73
+  },
+  "06010B": {
+   "text": "Extra for half-brick wall above plinth, conventional bricks",
+   "unit": "sq m",
+   "rate": 52.8,
+   "page": 74
+  },
+  "06010C": {
+   "text": "Extra for half-brick wall above plinth, fly ash bricks",
+   "unit": "sq m",
+   "rate": 52.8,
+   "page": 74
+  },
+  "17002C": {
+   "text": "Inside plaster 15 mm, cement mortar 1:6",
+   "unit": "sq m",
+   "rate": 137.34,
+   "page": 129
+  },
+  "17001C": {
+   "text": "Plaster 10 mm, cement mortar 1:6",
+   "unit": "sq m",
+   "rate": 102.38,
+   "page": 129
+  },
+  "17006": {
+   "text": "Extra for plaster on ceilings",
+   "unit": "sq m",
+   "rate": 24.57,
+   "page": 130
+  },
+  "17009": {
+   "text": "Sand-faced outside plaster 20 mm, two coats",
+   "unit": "sq m",
+   "rate": 297.68,
+   "page": 130
+  },
+  "18022": {
+   "text": "Washable oil-bound distemper, two coats",
+   "unit": "sq m",
+   "rate": 76.08,
+   "page": 134
+  },
+  "18031": {
+   "text": "Plastic emulsion paint inside, two coats",
+   "unit": "sq m",
+   "rate": 78.44,
+   "page": 135
+  },
+  "18033": {
+   "text": "Extra for emulsion paint on ceilings",
+   "unit": "sq m",
+   "rate": 5.36,
+   "page": 135
+  },
+  "19031": {
+   "text": "Weatherproof outside emulsion, two coats",
+   "unit": "sq m",
+   "rate": 113.4,
+   "page": 139
+  },
+  "19014": {
+   "text": "Oil paint on wood, two coats",
+   "unit": "sq m",
+   "rate": 104.12,
+   "page": 137
+  },
+  "14008BA": {
+   "text": "Ceramic tile floor",
+   "unit": "sq m",
+   "rate": 960.47,
+   "page": 120
+  },
+  "14008CA": {
+   "text": "Vitrified tile floor, 600 x 600",
+   "unit": "sq m",
+   "rate": 1062.5,
+   "page": 120
+  },
+  "14008DA": {
+   "text": "Vitrified tile floor, 900 x 900",
+   "unit": "sq m",
+   "rate": 1469.91,
+   "page": 120
+  },
+  "14012AA": {
+   "text": "Polished Kota stone floor, 25 mm",
+   "unit": "sq m",
+   "rate": 982.83,
+   "page": 121
+  },
+  "14009BA": {
+   "text": "Ceramic tile skirting",
+   "unit": "sq m",
+   "rate": 1028.11,
+   "page": 120
+  },
+  "14009CA": {
+   "text": "Vitrified tile skirting",
+   "unit": "sq m",
+   "rate": 1130.15,
+   "page": 121
+  },
+  "14013A": {
+   "text": "Kota stone skirting, 25 mm",
+   "unit": "sq m",
+   "rate": 1176.03,
+   "page": 121
+  },
+  "14035": {
+   "text": "China mosaic on the terrace",
+   "unit": "sq m",
+   "rate": 739.89,
+   "page": 124
+  },
+  "10001A": {
+   "text": "Wood in door frames",
+   "unit": "cu m",
+   "rate": 60204.0,
+   "page": 83,
+   "note": "602.04 for 10 cu dm in the book"
+  },
+  "10011": {
+   "text": "Flush door shutter 35 mm, block board core",
+   "unit": "sq m",
+   "rate": 1779.97,
+   "page": 85
+  },
+  "11026": {
+   "text": "Aluminium window with tinted glass",
+   "unit": "sq m",
+   "rate": 2119.14,
+   "page": 107
+  }
+ }
+}

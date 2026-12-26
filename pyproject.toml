@@ -32,12 +32,15 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["plan2cad", "plan2cad.paper", "plan2cad.roads", "plan2cad.site"]
+packages = ["plan2cad", "plan2cad.cost", "plan2cad.edit", "plan2cad.marks", "plan2cad.options",
+            "plan2cad.paper", "plan2cad.project", "plan2cad.roads", "plan2cad.site"]
 
 [tool.setuptools.package-data]
-plan2cad = ["static/*"]
+plan2cad = ["static/*", "static/*/*"]
+"plan2cad.cost" = ["*.json"]
 "plan2cad.paper" = ["*.onnx"]
 "plan2cad.roads" = ["*.json", "*.onnx"]
+"plan2cad.site" = ["*.json", "*.json.gz"]
 
 [tool.ruff]
 line-length = 100

@@ -1,0 +1,115 @@
+# The 67 features
+
+Made by `docs/features.py` from `docs/features.json`, the working list of both developers.
+
+| Status | Features |
+| --- | --- |
+| Missing | 37 |
+| Partial | 26 |
+| Works, with limits | 3 |
+| Works, tested | 1 |
+| Waits for somebody outside | 0 |
+
+“Works, tested” needs code, tests and a comparison with reference figures. “Works, with limits” names the limits. Stage: the order of work, 1 comes first; 0 was there before.
+
+## Architecture and building design
+
+| | Feature | Status | Before | Owner | Stage | Needs | What is there, proof and limits |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | Generative floor plans | Partial | Partial | Claude | 5 | 44, 54 | options/: other layouts inside the outer walls of a flat that is there. Missing: from an empty plot and a written brief. |
+| 2 | Electrical layout and load | Partial | Partial | Claude | 2 |  | site/wiring.py: points and switches on a detail sheet. Missing: connected load, demand, circuits, cable and breaker sizes. |
+| 3 | Plumbing and drainage | Partial | Partial | Claude | 2 |  | Drain on the approval site plan only. Missing: fixture units, pipe sizes, routes, falls, stacks. |
+| 4 | HVAC design and routing | Missing | Missing | Claude | 3 | 38 | Nothing. |
+| 5 | Coordinated MEP drawings | Missing | Missing | Claude | 3 | 2, 3, 4, 7 | Nothing. |
+| 6 | Vastu check and correction | Missing | Missing | Claude | 2 |  | Nothing. |
+| 7 | Structural design integration | Missing | Missing | Claude | 3 |  | Columns are read, not designed. Missing: grid, loads, first sizes by IS 456. Always for a structural engineer. |
+| 8 | Interior design | Partial | Partial | Claude | 5 |  | site/fitout.py: toilets and kitchens. Missing: living, bedrooms, dining. |
+| 9 | Furniture and making drawings | Missing | Missing | Astra | 4 | 8 | Nothing. |
+| 10 | Photorealistic rendering | Missing | Missing | Claude | 6 |  | WebGL model with plain light only. |
+
+## Urban design and town planning
+
+| | Feature | Status | Before | Owner | Stage | Needs | What is there, proof and limits |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 11 | Masterplan generation | Partial | Partial | Claude | 5 | 13, 15, 18, 19 | Cut land into plots and TP scheme. Missing: land use, roads and amenities together. |
+| 12 | Zoning optimisation | Missing | Missing | Claude | 5 | 13, 14 | Nothing. |
+| 13 | Population and density forecast | Missing | Missing | Astra | 1 |  | Nothing. |
+| 14 | Land use scenarios | Partial | Partial | Claude | 4 | 13, 15, 19 | Land use map with hectares. Missing: scenarios side by side. |
+| 15 | Public amenity demand | Missing | Missing | Claude | 2 | 13 | Nothing. |
+| 16 | Walkability | Partial | Partial | Claude | 3 | 62 | Distances to the nearest places. Missing: along the streets, score, barriers. |
+| 17 | Public transport access | Partial | Partial | Claude | 3 | 62 | Nearest bus stop. Missing: frequency, reach, level. |
+| 18 | Green space optimisation | Partial | Partial | Claude | 4 | 13, 16 | Common plot by rule. Missing: per person, reach, best new places. |
+| 19 | Infrastructure demand | Missing | Missing | Claude | 2 | 13, 43 | Nothing. |
+| 20 | Parametric 3D city model | Partial | Partial | Claude | 4 | 54 | Neighbours in 3D from the map. Missing: built from rules, changed by numbers. |
+| 21 | Urban growth simulation | Missing | Missing | Astra | 4 | 13, 62 | Nothing. |
+| 22 | Development potential | Partial | Partial | Claude | 3 | 44 | Plot tool: FSI, margins, height. Missing: comparing uses by worth. |
+
+## Transportation and traffic engineering
+
+| | Feature | Status | Before | Owner | Stage | Needs | What is there, proof and limits |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 23 | Junction redesign from footage | Works, tested | Works, tested | Claude | 0 |  | Video count, simulation, many designs, report. Being improved: small and far vehicles. |
+| 24 | Signal optimisation | Partial | Partial | Claude | 3 |  | Greens are tuned for one junction. Missing: own tool, time plans by hour, coordination along a road. |
+| 25 | City traffic demand forecast | Missing | Missing | Astra | 3 | 13, 62 | Nothing. |
+| 26 | Pedestrian movement simulation | Partial | Partial | Claude | 4 |  | How long people wait to cross. Missing: people moving, crowding, level of service. |
+| 27 | Public transport network simulation | Missing | Missing | Astra | 4 | 25 | Nothing. |
+| 28 | Road safety and hotspots | Missing | Missing | Astra | 2 | 62 | Nothing. Needs the accident list of the user. |
+| 29 | Swept path | Missing | Missing | Astra | 1 |  | Nothing. |
+| 30 | Road alignment optimisation | Partial | Partial | Claude | 4 |  | Levels are optimised on a given line. Missing: the line itself. |
+| 31 | Multi-modal planning | Missing | Missing | Astra | 4 | 25, 27 | Nothing. |
+| 32 | Parking demand | Partial | Partial | Claude | 2 | 13 | Spaces the rules ask for. Missing: demand by use and hour, sharing. |
+
+## Environment and sustainability
+
+| | Feature | Status | Before | Owner | Stage | Needs | What is there, proof and limits |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 33 | Room daylight | Missing | Missing | Claude | 2 |  | Window share by rule. Missing: daylight factor on a grid. |
+| 34 | Natural ventilation | Partial | Partial | Claude | 2 | 35 | Opening area by rule. Missing: air changes, cross ventilation. |
+| 35 | Wind and airflow | Partial | Partial | Claude | 5 |  | Wind rose. Missing: flow between buildings. A screening tool, no certified CFD. |
+| 36 | Urban heat island | Missing | Missing | Claude | 4 | 18 | Nothing. |
+| 37 | Noise mapping | Missing | Missing | Astra | 2 | 62 | Nothing. |
+| 38 | Building energy | Missing | Missing | Claude | 3 | 33 | Nothing. |
+| 39 | Embodied carbon | Missing | Missing | Claude | 2 | 44 | Nothing. |
+| 40 | Flood risk | Missing | Missing | Astra | 3 | 41 | Contours and falls exist. Missing: flow paths, depth. Official flood lines need the authority. |
+| 41 | Stormwater | Partial | Partial | Astra | 2 |  | Recharge pit by rule. Missing: runoff, drain sizes, storage. |
+| 42 | Solar potential | Partial | Partial | Astra | 2 |  | Sun and shadows on a site. Missing: energy on roofs, panels, pay back. |
+| 43 | Water demand | Missing | Missing | Claude | 1 |  | Nothing. |
+
+## Construction and cost
+
+| | Feature | Status | Before | Owner | Stage | Needs | What is there, proof and limits |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 44 | Market-rate BOQ | Partial | Partial | Claude | 1 |  | Quantities measured, rates left empty by design. Missing: dated rate books, analysis of rates. |
+| 45 | Live cost | Partial | Partial | Claude | 2 | 44 | Cost of a change with typed rates. Missing: whole project, always on. |
+| 46 | Material cost optimisation | Missing | Missing | Claude | 3 | 44, 51 | Nothing. |
+| 47 | Budget-based design | Missing | Missing | Claude | 5 | 1, 44 | Nothing. |
+| 48 | Infrastructure cost | Missing | Missing | Claude | 3 | 19, 44 | Road earthwork and marking amounts only. |
+| 49 | Construction schedule | Missing | Missing | Astra | 2 | 44 | Nothing. |
+| 50 | Phasing and cash flow | Missing | Missing | Astra | 3 | 49 | Nothing. |
+| 51 | Material wastage | Missing | Missing | Claude | 2 | 44 | Nothing. |
+
+## Regulation and approval
+
+| | Feature | Status | Before | Owner | Stage | Needs | What is there, proof and limits |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 52 | Municipal rejection resolution | Works, with limits | Works, with limits | Claude | 4 | 56, 57 | Reads a letter, measures each objection, writes the answer. Tested on written examples, no real letters yet. |
+| 53 | Pre-submission auditor | Works, with limits | Works, with limits | Claude | 4 | 56 | 70% of planted wrong sizes found on unseen plans, other kinds 25 of 25. |
+| 54 | Multi-state rules | Partial | Partial | Claude | 3 |  | Gujarat in full; Delhi and Maharashtra room checks. Missing: one engine, more states, NBC editions. |
+| 55 | Rule updates | Missing | Missing | Claude | 4 | 54 | Nothing. Watching the official pages needs internet. Needs from outside: internet. |
+| 56 | Drawing completeness | Partial | Partial | Claude | 2 |  | The approval set is made complete. Missing: checking a set of somebody else. |
+| 57 | Rule impact of a change | Works, with limits | Works, with limits | Claude | 2 | 54 | Rules before and after a change on one floor. |
+| 58 | Municipal portal | Partial | Partial | Claude | 6 | 56 | PreDCR file with the layer names. Sending it needs an interface of the authority, none is open to us. Needs from outside: authority. |
+| 59 | Submission tracking | Missing | Missing | Claude | 3 | 64 | Nothing. |
+
+## Collaboration and exchange
+
+| | Feature | Status | Before | Owner | Stage | Needs | What is there, proof and limits |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 60 | Two-way Revit | Partial | Partial | Claude | 5 | 61 | IFC out, not tested in Revit. Missing: IFC back in with changes, Revit add-in. Needs from outside: Revit licence for testing. |
+| 61 | IFC import | Missing | Missing | Astra | 1 |  | Nothing. |
+| 62 | GIS files: SHP, GeoJSON, GeoPackage | Missing | Missing | Astra | 1 |  | Nothing. |
+| 63 | Georeferenced CAD and GIS | Partial | Partial | Astra | 2 | 62 | Survey coordinates and KMZ. Missing: UTM, matching two drawings. |
+| 64 | Shared projects | Missing | Missing | Claude | 3 |  | Nothing. On an office network; outside it needs a server. Needs from outside: server for use outside the office. |
+| 65 | Comments and markups | Missing | Missing | Claude | 3 | 64 | Nothing. |
+| 66 | Roles and permissions | Missing | Missing | Claude | 3 | 64 | Nothing. |
+| 67 | Real-time editing together | Missing | Missing | Claude | 6 | 64, 66 | Nothing. Needs from outside: server for use outside the office. |

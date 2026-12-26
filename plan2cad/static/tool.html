@@ -2,48 +2,53 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>plan2cad</title>
 <link rel="icon" href="/static/icon.png">
 <link rel="stylesheet" href="/static/style.css">
+<script src="/static/work.js"></script>
 </head>
-<body class="tool">
-<header>
-  <a class="brand" href="/">plan2cad</a>
-  <nav aria-label="Tools"><a href="/#all">All tools</a><a aria-current="page" id="name"></a></nav>
-  <span id="filename"></span>
-  <button id="again">Start again</button>
-</header>
+<body>
 <main>
   <section id="stage">
     <canvas id="canvas" tabindex="0" hidden aria-label="The drawing. Drag to move, scroll or pinch to zoom."></canvas>
-    <canvas id="solid" tabindex="0" hidden aria-label="3D view. Drag to turn, scroll or pinch to zoom."></canvas>
+    <canvas id="solid" tabindex="0" hidden aria-label="3D view. Drag to move, scroll to come closer, right drag to lean and turn. The arrow keys turn it too."></canvas>
     <div id="empty">
       <h1 id="heading"></h1>
       <p id="lead"></p>
       <div id="start"></div>
       <p class="note" id="private">Your drawing stays on this computer.</p>
       <ol class="path" id="path"></ol>
+      <img class="sheetpic" id="sample" alt="" hidden>
     </div>
     <div id="working" role="status" hidden>
       <svg viewBox="0 0 120 90" aria-hidden="true"><path pathLength="1" d="M10 80V10H110V80H70M50 80H10M10 45H45M60 45H110M60 45V10"/><path pathLength="1" d="M50 80A20 20 0 0 1 70 60V80"/><path pathLength="1" d="M45 45A15 15 0 0 1 60 30"/></svg>
       <p id="doing"></p>
     </div>
     <label id="swipe" hidden><span>Old</span><input type="range" min="0" max="100" value="100" aria-label="Slide between the old and the new drawing"><span>New</span></label>
-    <div id="sheets" role="group" aria-label="Sheets" hidden></div>
-    <div id="tools" hidden><button id="fit">Show all</button><span id="groups"></span><button id="turn3d" aria-pressed="false" hidden>3D view</button></div>
   </section>
-  <aside id="side" hidden>
-    <div id="message" role="alert" hidden></div>
-    <section><h2><b>1</b> <span id="setname">Set it up</span></h2><form id="fields" class="fields"></form><details id="extra" hidden><summary>More settings</summary><div id="fields2" class="fields"></div></details></section>
-    <section id="found"><h2><b>2</b> <span id="checkname">Check it</span></h2><ul id="checks"></ul><div id="options" hidden></div><ol id="spots"></ol><div id="tables"></div><ul id="notes" class="note"></ul></section>
-    <section id="get"><h2><b>3</b> Download</h2>
-      <div class="fields"><label>Name on the sheet<input id="title" maxlength="80"></label></div>
+  <header id="head">
+    <a id="brand" href="/" aria-label="Plan2CAD, all work"><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M2 9 10 5 18 9 26 5 34 9 34 26 27 30 27 13 18 18 9 13 9 30 2 26Z M12 18 18 21.5 24 18 24 26 18 30 12 26Z"/></svg><b>Plan2CAD</b></a>
+    <div id="where" aria-live="polite"><h1></h1><p></p></div><b id="filename" hidden></b>
+  </header>
+  <nav id="top" aria-label="Project">
+    <button id="again" data-icon="bring" title="Start again with other files" aria-label="Start again"></button>
+    <button id="issue">Drawings</button>
+  </nav>
+  <div id="sheets" role="group" aria-label="Sheets" hidden></div>
+  <aside id="side" class="wide" aria-label="Tool">
+    <section data-panel="work" id="setting"><h2 id="setname">Settings</h2><form id="fields" class="fields"></form><details id="extra" hidden><summary>More settings</summary><div id="fields2" class="fields"></div></details></section>
+    <section data-panel="work" id="found"><h2 id="checkname">Results</h2><ul id="checks"></ul><div id="options" hidden></div><ol id="spots"></ol><div id="tables"></div><ul id="notes" class="note"></ul></section>
+    <section data-panel="seen"><h2>Shown on the drawing</h2><div id="groups"></div></section>
+    <section data-panel="get" id="get"><h2>Drawings to take away</h2>
+      <div class="fields"><label class="wide">Name on the sheet<input id="title" maxlength="80"></label></div>
       <div id="files"></div>
-      <p id="next" style="margin-top:14px" hidden><a class="button"></a></p>
+      <p id="next" hidden><a class="button"></a></p>
       <p class="note">This is an automatic draft. A professional must check it before it is used.</p></section>
   </aside>
+  <div id="message" role="alert" hidden></div>
 </main>
+<script src="/static/studio.js"></script>
 <script src="/static/view3d.js"></script>
 <script src="/static/handoff.js"></script>
 <script src="/static/sheet.js"></script>

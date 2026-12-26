@@ -843,7 +843,7 @@ def _shut(elements, grid=0.001) -> list[Polygon]:
     shapes = [e.shape for e in elements if e.kind != "way" or e.long <= OPEN]
     if not shapes:
         return []
-    return cad._polygons(safe.union_all(shapes, grid).buffer(0.04, join_style="mitre"), 0)
+    return cad._polygons(safe.union_apart(shapes, grid).buffer(0.04, join_style="mitre"), 0)
 
 
 def _shut_after(old: list[Polygon], m: Model, near) -> list[Polygon]:

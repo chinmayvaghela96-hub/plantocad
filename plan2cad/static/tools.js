@@ -270,15 +270,18 @@ const sheet = Sheet($("canvas")), chosen = {}, values = {};
 let lists = {};
 var made = null; let solid = null, asked = 0, timer = 0;
 
-document.title = `${tool.name}, plan2cad`; $("name").textContent = tool.name;
+document.title = `${tool.name}, plan2cad`;
+const mine = Object.keys(Work.TOOLS).find((id) => Work.TOOLS[id].page === location.pathname), at = Work.SCALES.findIndex((s) => s.tools.includes(mine)); // the scale this tool belongs to
+if (Work.TOOLS[mine].pic) { $("sample").src = `/static/examples/${Work.TOOLS[mine].pic}.svg`; $("sample").hidden = false; }
 $("heading").textContent = tool.heading; $("lead").textContent = tool.lead;
 $("path").replaceChildren(...tool.path.map((t, n) => el("li", {}, el("b", { textContent: n + 1 }), el("span", { textContent: t }))));
 if (tool.set) $("setname").textContent = tool.set;
 if (tool.check) $("checkname").textContent = tool.check;
 if (!tool.files?.length) $("private").hidden = true;
 
-function say(text) { $("message").textContent = text; $("message").hidden = !text; if (text) $("side").hidden = false; }
-function working(text) { $("doing").textContent = text; $("working").hidden = !text; $("empty").hidden = !!text || !!made; }
+function say(text) { $("message").textContent = text; $("message").hidden = !text; }
+function working(text) { $("doing").textContent = text; $("working").hidden = !text; $("working").classList.toggle("again", !!made); $("empty").hidden = !!text || !!made; }
+function called(text) { $("filename").textContent = text; Studio.title(); } // what is on the table
 
 // ---- the first screen
 function start() {
@@ -326,7 +329,7 @@ function finder(row) {
 function go(p) {
   Object.assign(values, { lat: p.lat, lon: p.lon, x: 0, y: 0, paint: "" });
   const name = p.name.split(",").slice(0, 2).join(",");
-  $("filename").textContent = name; $("title").value = `${tool.name}, ${name}`.slice(0, 80); fields(); run();
+  called(name); $("title").value = `${tool.name}, ${name}`.slice(0, 80); fields(); run();
 }
 function ready() { if ($("go")) $("go").disabled = !tool.files.every((f) => f.optional || chosen[f.id]); }
 function take(id, file, all) {
@@ -335,7 +338,7 @@ function take(id, file, all) {
   const fits = (x) => kind.accept.split(",").some((e) => x.name.toLowerCase().endsWith(e));
   if (![...(kind.many ? all : [file])].every(fits)) return say(`Open one of these: ${kind.accept.replaceAll(".", "").replaceAll(",", ", ").toUpperCase()}.`);
   say(""); chosen[id] = kind.many ? [...(chosen[id] || []), ...all].slice(0, 12) : file; kind.show?.();
-  $("filename").textContent = Object.values(chosen).filter((f) => f.name).map((f) => f.name).join(" and ");
+  called(Object.values(chosen).filter((f) => f.name).map((f) => f.name).join(" and "));
   if (tool.go) return ready();
   if (tool.files.every((f) => f.optional || chosen[f.id])) run();
 }
@@ -349,7 +352,7 @@ async function example() {
       }));
       chosen[id] = Array.isArray(name) ? files : files[0]; tool.files.find((f) => f.id === id).show?.();
     }
-    $("filename").textContent = "Example"; Object.assign(values, tool.preset); fields(); run();
+    called("Example"); Object.assign(values, tool.preset); fields(); run();
   } catch { say("The example could not be loaded. Check that the server is running."); }
 }
 
@@ -411,13 +414,12 @@ async function run() {
     working(""); say(e.message); if (!made) sections(false);
   }
 }
-function sections(on) { for (const id of ["found", "get"]) $(id).hidden = !on; $("setname").closest("section").hidden = !(tool.fields || []).length && !on; }
+function sections(on) { $("found").hidden = !on; $("setting").hidden = !(tool.fields || []).length; }
 function show() {
-  sections(true); $("setname").closest("section").hidden = !(tool.fields || []).length;
-  [...document.querySelectorAll("#side section")].filter((s) => !s.hidden).forEach((s, n) => { s.querySelector("h2 b").textContent = n + 1; });
-  $("empty").hidden = true; $("side").hidden = $("tools").hidden = $("canvas").hidden = false;
+  const first = $("canvas").hidden && $("solid").hidden; sections(true);
+  $("empty").hidden = true; if ($("solid").hidden) $("canvas").hidden = false;
   $("sheets").hidden = !(made.sheets?.length > 1);
-  sheet.top = ($("sheets").hidden ? 0 : 52) + (tool.swipe ? 48 : 0); sheet.bottom = 56; // the buttons lie over the drawing
+  if (first && !Studio.narrow) Studio.show("work"); // on a phone the drawing comes first
   layoutFields(); sheet.set(made.art, made.box);
   $("sheets").replaceChildren(...(made.sheets || []).map((name, n) => el("button", { textContent: name, ariaPressed: String(made.sheet === n + 1), onclick: () => { made.sheet = n + 1; run(); } })));
   const place = (c) => made.spots?.find((s) => c.text.startsWith(`${s.title.split(" ")[0]} `)); // "3." to its cloud
@@ -432,9 +434,8 @@ function show() {
     const [text, url] = tool.next, go = url({ ...Object.fromEntries(tool.fields.map((f) => [f.id, f.value])), ...values });
     $("next").hidden = !go; Object.assign($("next").firstElementChild, { textContent: text, href: go });
   }
-  $("turn3d").hidden = !made.view;
   if (made.view && !$("solid").hidden) solid?.set(made.view); else if (!made.view) flat();
-  $("swipe").hidden = !tool.swipe;
+  $("swipe").hidden = !tool.swipe; Studio.hand(); Studio.title(); remember();
   for (const f of tool.fields || []) if (made.used?.[f.id] !== undefined && !values[f.id]) f.box.querySelector("input").placeholder = made.used[f.id];
 }
 // Other answers to the same question, as small pictures. A click puts one of them on the drawing.
@@ -466,24 +467,48 @@ async function save(kind, button) {
   } catch (e) { say(e.message); } finally { button.disabled = false; working(""); }
 }
 
-// ---- the buttons on the drawing
-$("fit").onclick = () => solid && !$("solid").hidden ? solid.home() : sheet.fit();
-for (const [group, text] of Object.entries(tool.groups || {})) {
-  const b = el("button", { textContent: text, ariaPressed: "true", onclick: () => { const on = b.ariaPressed !== "true"; b.ariaPressed = String(on); sheet.hide(group, !on); } });
-  $("groups").append(b);
-}
-function flat() { $("solid").hidden = true; $("canvas").hidden = !made; $("turn3d").setAttribute("aria-pressed", false); $("groups").hidden = false; }
-$("turn3d").onclick = () => {
+// ---- the shell round the drawing: its tools, its scale, what was done before
+function flat() { $("solid").hidden = true; $("canvas").hidden = !made; Studio.hand(); }
+function turn3d() {
   if (!$("solid").hidden) return flat();
   $("solid").hidden = false; $("canvas").hidden = true;
   solid ||= View3d($("solid"));
   if (!solid) { flat(); return say("This browser cannot show 3D. Download the file for SketchUp instead."); }
-  solid.set(made.view); $("turn3d").setAttribute("aria-pressed", true); $("groups").hidden = true;
-};
+  solid.set(made.view); solid.rise(); Studio.hand();
+}
+function card(part) { // settings and results lie on one card: the button leads to its part of it
+  if (Studio.shown === "work" && card.at === part) { card.at = ""; return Studio.show(""); }
+  Studio.show("work"); card.at = part; Studio.hand();
+  $(part).scrollIntoView({ block: part === "setting" ? "end" : "start", behavior: Studio.calm ? "auto" : "smooth" }); if (part === "setting") $("side").scrollTo({ top: 0 });
+}
+let noting = 0;
+function remember() { // kept in this browser, to go on with later
+  clearTimeout(noting); noting = setTimeout(() => {
+    const files = Object.values(chosen).flat(), name = $("filename").textContent || tool.name; if (files.reduce((n, f) => n + f.size, 0) > 40e6) return;
+    Studio.keep({ name, chosen: { ...chosen }, values: { ...values }, title: $("title").value, pic: $("canvas").hidden ? "" : Studio.picture($("canvas")) });
+  }, 1200);
+}
 if (tool.swipe) $("swipe").querySelector("input").oninput = (e) => { const v = e.target.value / 100; sheet.swipe = v; sheet.draw(); };
+$("groups").replaceChildren(...Object.entries(tool.groups || {}).map(([group, text]) => el("label", { className: "tick" }, el("input", { type: "checkbox", checked: true, onchange: (e) => sheet.hide(group, !e.target.checked) }), text)));
 $("again").onclick = () => { location.reload(); };
-$("stage").ondragover = (e) => e.preventDefault();
-$("stage").ondrop = (e) => { e.preventDefault(); const next = (tool.files || []).find((f) => !chosen[f.id]) || tool.files?.at(-1); if (next) take(next.id, e.dataTransfer.files[0]); };
+$("issue").onclick = () => Studio.show(Studio.shown === "get" ? "" : "get");
+$("stage").ondragover = (e) => { e.preventDefault(); $("stage").classList.add("drop"); };
+$("stage").ondragleave = (e) => { if (!$("stage").contains(e.relatedTarget)) $("stage").classList.remove("drop"); };
+$("stage").ondrop = (e) => { e.preventDefault(); $("stage").classList.remove("drop"); const next = (tool.files || []).find((f) => !chosen[f.id]) || tool.files?.at(-1); if (next) take(next.id, e.dataTransfer.files[0], e.dataTransfer.files); };
+const wrong = () => (made?.checks || []).filter((c) => c.ok === false).length;
+const local = [
+  { id: "p-set", label: "Settings", icon: "spare", key: "S", name: "Settings of this drawing", work: () => card("setting") },
+  { id: "p-found", label: "Results", icon: "check", key: "R", name: "What was found and worked out", work: () => card("found") },
+  { id: "p-turn", label: "3D", icon: "model", key: "M", name: "See it in 3D", work: turn3d },
+  { id: "p-seen", label: "Show", icon: "layers", key: "G", name: "What the drawing shows", work: () => Studio.show(Studio.shown === "seen" ? "" : "seen") },
+  { id: "p-fit", label: "All", icon: "fit", key: "F", name: "See the whole drawing", work: () => whole() },
+];
+const whole = () => { if (solid && !$("solid").hidden) solid.home(); else if (made) sheet.fit(); };
+function bar() {
+  const open = Studio.shown;
+  return local.filter((t) => (t.id !== "p-set" || tool.fields?.length) && (t.id !== "p-seen" || tool.groups) && (t.id !== "p-turn" || !made || made.view)).map((t) => ({ ...t, off: !made, count: t.id === "p-found" ? wrong() || 0 : 0,
+    on: { "p-set": open === "work" && card.at === "setting", "p-found": open === "work" && card.at === "found", "p-turn": !$("solid").hidden, "p-seen": open === "seen" }[t.id] }));
+}
 // Click the side of a plot that lies at a road.
 if (tool.sides) sheet.onpick = (x, y, reach) => {
   let best = null, near = reach;
@@ -515,6 +540,19 @@ else if (tool.place) sheet.onpick = (x, y) => {
   }
   values.x = Math.round(x * 10) / 10; values.y = Math.round(y * 10) / 10; run();
 };
+Studio.start({
+  paper: true,
+  levels: [at], level: at, own: { [mine]: () => (made ? card("setting") : $("start").querySelector("input,button")?.focus()) },
+  bar: { get [at]() { return bar(); } }, hints: { [at]: "Find a tool, a sheet or a setting" },
+  title: () => ({ name: tool.name, line: $("filename").textContent || Work.SCALES[at].line }),
+  count: () => { const n = wrong(), q = (made?.checks || []).filter((c) => c.ok === null).length; return made?.checks?.length ? { label: n ? `${n} to put right` : q ? `${q} to look at` : "Nothing wrong found", done: !n && !q, open: !n && !!q, work: () => { card.at = ""; card("found"); } } : null; },
+  find: () => (made ? [...(made.sheets || []).map((name, n) => ({ name, where: "Sheet", icon: "sheets", lift: 20, work: () => { made.sheet = n + 1; run(); } })),
+    ...(tool.fields || []).filter((f) => f.label && !f.box.hidden).map((f) => ({ name: f.label, where: "Setting", icon: "spare", work: () => { Studio.show("work"); if (f.more) $("extra").open = true; $(`f-${f.id}`).scrollIntoView({ block: "center" }); $(`f-${f.id}`).focus(); } }))] : []),
+  ongo: () => whole(), onpanel: (now) => { if (!now) card.at = ""; },
+  tour: [["This page does one job, and it lies at its own scale. Open your file or type the size, and the drawing comes onto this table.", null], ["Settings and results lie on one card. Change a number and the drawing follows.", () => made && Studio.show("work")], ["Drawings gives you the sheet as PDF, CAD, Excel and 3D. The rule at the right leads to all the other work.", null]],
+});
+Studio.rule({ read: () => null, write: () => {}, fit: whole });
+Studio.wheel($("canvas"), () => bar().filter((t) => !t.off)); Studio.wheel($("solid"), () => bar().filter((t) => !t.off));
 (async () => {
   start();
   if (tool.choices) {
@@ -522,6 +560,8 @@ else if (tool.place) sheet.onpick = (x, y) => {
     for (const f of tool.fields) if (!f.by && Array.isArray(lists[f.id])) f.options = lists[f.id];
   }
   fields();
+  const old = await Studio.asked();
+  if (old) { Object.assign(chosen, old.chosen); Object.assign(values, old.values); $("title").value = old.title || ""; for (const f of tool.files || []) f.show?.(); called(old.name); fields(); return run(); }
   const given = tool.files && await Handoff.take().catch(() => null);
   if (given) [given].flat().forEach((file, n) => tool.files[n] && take(tool.files[n].id, file));
 })();

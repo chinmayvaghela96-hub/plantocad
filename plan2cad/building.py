@@ -42,6 +42,7 @@ class _Floor:
         self.slab = shapely.union_all([s.polygon for s in self.solids if s.material == "floor"])
         self.openings = shapely.union_all([o.footprint for o in plan.openings])
         k = 1000 / mm_per_unit
+        self.origin, self.per = origin, k
         self.marks = defaultdict(list)
         reach = self.walls.envelope.buffer(1)
         for item in items:
@@ -419,7 +420,7 @@ def build(floors: list[dict], wall_height_m: float | None = 3.0, rail_height_m: 
         doubts.append(f"The stair is drawn with {risers} steps, so the walls were made "
                       f"{wall_height_m:.1f} m high. Type the wall height if you know it.")
     for n, floor in enumerate(made):
-        sure = True
+        sure, dx, dy = True, -floor.shift[0], -floor.shift[1]
         if n:
             dx, dy, sure = _place(made[n - 1], floor)
             floor.move(dx + floor.shift[0], dy + floor.shift[1])
@@ -431,6 +432,10 @@ def build(floors: list[dict], wall_height_m: float | None = 3.0, rail_height_m: 
         report.append({"name": floor.name, "sure": sure, "doors": floor.counts["door"],
                        "windows": floor.counts["window"], "times": floor.times,
                        "at": [round(x0, 3), round(y0, 3)],
+                       # Where the drawing has the zero of the model, and its units in a metre.
+                       "zero": [floor.origin[0] - (dx + floor.shift[0]) * floor.per,
+                                floor.origin[1] - (dy + floor.shift[1]) * floor.per],
+                       "per": floor.per,
                        "size_m": [round(x1 - x0, 3), round(y1 - y0, 3)],
                        "sizes": [{"text": s["text"], "off_mm": s["off_mm"]}
                                  for s in floor.found.sizes],
@@ -440,6 +445,8 @@ def build(floors: list[dict], wall_height_m: float | None = 3.0, rail_height_m: 
                                   for p in floor.found.places]})
     levels = [(made[n], name) for n, name in storeys.stacked(
         [{"name": f.name, "times": f.times} for f in made])]
+    for n, floor in enumerate(made):  # the first storey made from it, in the order of the groups
+        report[n]["level"] = min((i for i, (f, _) in enumerate(levels) if f is floor), default=0)
     solids: list = []
     stories: list[ifc.Storey] = []
     groups = [name for _, name in levels]

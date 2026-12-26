@@ -112,9 +112,32 @@ def of_plan(items: list[Item], mm_per_unit: float, box=None, height: float = 3.0
                   ["Area under walls", max(0.0, built - carpet)],
                   ["Built-up area", built]],
         "rooms": table,
+        "walls": _by_thickness(plan, walls, height, openings),
+        "openings": [{"tag": r["tag"], "kind": r["kind"], "width": r["width"],
+                      "height": r["height"], "count": r["count"]} for r in marks["schedule"]],
         "not_in": "Foundations, columns, beams, slabs, steel, wiring and plumbing are not in the "
                   "plan and so not in this list. One floor is measured.",
     }
+
+
+def _by_thickness(plan, volume: float, height: float, openings) -> dict[str, float]:
+    """Half-brick walls are paid by their face, thicker ones by volume."""
+    half = 0.0749  # half of 150 mm: what is thinner disappears
+    thick = plan.filled.buffer(-half, join_style="mitre").buffer(half, join_style="mitre")
+    thin = [p for p in shapely.get_parts(plan.filled.difference(thick.buffer(1e-6)))
+            if p.geom_type == "Polygon" and p.area > 0.02]
+    face = solid = 0.0
+    for p in thin:
+        ring = p.length / 2  # with its inner edges: thin walls often close a room
+        wide = (ring - max(0.0, ring * ring - 4 * p.area) ** 0.5) / 2  # as a rectangle
+        face += p.area / max(wide, 0.05) * height
+        solid += p.area * height
+    thin = shapely.union_all(thin)
+    for opening, _, high in openings:
+        if opening.footprint.intersection(thin).area > 0.5 * opening.footprint.area:
+            face -= opening.width * high
+            solid -= opening.footprint.area * high
+    return {"thick_m3": max(0.0, volume - solid), "thin_m2": max(0.0, face)}
 
 
 def _outline(plan, rooms, gaps) -> list:

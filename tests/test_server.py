@@ -2,6 +2,7 @@ import json
 import re
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from plan2cad import server
@@ -76,9 +77,42 @@ def test_page_loads():
     assert client.get("/static/app.js").status_code == 200
 
 
+PAGES = ("", "plan", "roads", "marking", "compare", "plot", "layout", "parking", "landuse",
+         "survey", "street", "highway", "scheme", "details", "audit", "update", "approval",
+         "rules", "site")
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_every_page_has_all_it_asks_for(page):
+    """All pages share one shell, and every file and every id that they name is there."""
+    text = client.get("/" + page).text
+    files = re.findall(r'(?:src|href)="(/static/[^"]+)"', text)
+    assert "/static/work.js" in files and "/static/studio.js" in files
+    for file in files:
+        assert client.get(file).status_code == 200, file
+    ids = re.findall(r'\bid="([^"]+)"', text)
+    assert len(ids) == len(set(ids)), "an id stands twice"
+    if page and page != "plan":  # the plan page makes some of its parts itself
+        named = set()
+        for file in files:
+            if file.endswith(("roads.js", "count.js", "marking.js", "tools.js")):
+                script = client.get(file).text
+                named |= set(re.findall(r'\$\("([\w-]+)"\)', script))
+                named -= set(re.findall(r'\{ id: "([\w-]+)"', script))  # made by the script
+        assert named <= set(ids), named - set(ids)
+
+
+def test_every_tool_leads_to_a_page():
+    work = client.get("/static/work.js").text
+    pages = set(re.findall(r'page: "/([\w]*)"', work))
+    assert pages == set(PAGES) - {""}
+    for picture in set(re.findall(r'pic: "(\w+)"', work)):
+        assert client.get(f"/static/examples/{picture}.svg").status_code == 200, picture
+
+
 def test_the_shared_scripts_do_not_use_names_that_a_page_takes_for_itself():
     """app.js keeps its undo list in ``history``: the browser's own must be asked for by name."""
     static = Path(server.__file__).parent / "static"
     taken = re.compile(r"(?<![.\w])(?:history|name|open)\s*[.(]")
-    for name in ("handoff.js", "view3d.js", "sheet.js"):
+    for name in ("handoff.js", "view3d.js", "sheet.js", "work.js"):
         assert not taken.search((static / name).read_text(encoding="utf-8")), name

@@ -16,7 +16,7 @@ function Marks({ source, ask, effect, change, zoom, ring, drawPicture, made, sta
     img.onload = () => { if (shown?.img === img) { shown.ready = true; draw(); } }; img.src = p.overlay;
   }
   function paint() {
-    const p = now(); if (!p || !el("marks").open) return;
+    const p = now(); if (!p || Studio.shown !== "marks") return;
     overlay();
     if (shown?.ready && p.show !== false) drawPicture(shown.img, p.lies);
     if (spots) spots.forEach(([, b], n) => b && ring(b, String(n + 1)));

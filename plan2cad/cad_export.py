@@ -6,7 +6,6 @@ faces into solid walls -> locate doors/windows in those walls -> extrude -> writ
 Everything after reading works in metres, with the plan on X/Y and Z up.
 """
 
-import io
 import math
 import re
 from collections import defaultdict
@@ -15,7 +14,6 @@ from dataclasses import dataclass, field
 from statistics import median
 from xml.sax.saxutils import escape, quoteattr
 
-import ezdxf.recover
 import numpy as np
 import shapely
 from shapely.geometry import LineString, MultiLineString, MultiPolygon, Point, Polygon
@@ -1208,7 +1206,9 @@ def layout_dxf(
 ) -> Layout:
     """``cast`` are the outlines of solid concrete in the units of the drawing."""
     try:
-        doc, _ = ezdxf.recover.read(io.BytesIO(content))
+        from . import dxf_reader  # which needs this module itself
+
+        doc = dxf_reader.opened(content)
         work = _read_linework(doc)
     except CadConversionError:
         raise

@@ -66,7 +66,7 @@ async function mark(fresh, fit) {
     $("amounts").replaceChildren(...AMOUNTS.map(([name, of]) => el("tr", {}, el("td", { textContent: name }), el("td", { textContent: of(data.summary) }))));
     if (data.kind === "pdf") $("scale").placeholder = Math.round(data.unit);
     build();
-    $("empty").hidden = true; $("tools").hidden = $("side").hidden = false;
+    $("empty").hidden = true;
     if (fit) fitView();
     for (const name of FILES) $(name).disabled = false;
   } catch (e) {
@@ -75,7 +75,7 @@ async function mark(fresh, fit) {
     if (e.about) choices(e.about, fresh);
     say(e.message);
   } finally {
-    if (mine === asked) { kind(); sketch($("hint"), ""); $("tools").hidden = !plan; $("empty").hidden = !!plan; $("side").hidden = false; sections(); paint(); }
+    if (mine === asked) { kind(); sketch($("hint"), ""); $("empty").hidden = !!plan; $("issue").disabled = !plan; sections(); paint(); Studio.hand(); Studio.title(); if (fresh && (!plan || !Studio.narrow) && ($("kerb").options.length || plan)) Studio.show("road"); if (plan) remember(); }
   }
 }
 
@@ -91,10 +91,7 @@ function kind() {
   $("cadname").textContent = cuts ? "CAD drawing" : "Marked drawing";
   $("cadnote").textContent = cuts ? "Real size in metres. The height in CAD is the true level: Y 80 is level 80." : "Your own drawing is kept. The marking is on new layers that start with LM.";
   $("tablenote").textContent = cuts ? "Widths, levels and ground points. Type a length and the areas follow." : "Paint, arrows and cat eyes, with room for your rates.";
-  $("last").textContent = cuts ? 2 : 3;
-  $("fit").textContent = cuts ? "Whole section" : "Whole road";
-  $("base").textContent = cuts ? "Trees and people" : "Rest of the drawing";
-  $("get3d").hidden = $("street").hidden = !(cuts && plan.view);
+  $("get3d").hidden = !(cuts && plan.view);
   $("paintbox").hidden = cuts;
   if (!cuts) street(false);
 }
@@ -105,7 +102,7 @@ function showCuts(data) {
   if (![...$("page").options].length) $("page").replaceChildren(...[...$("page2").options].map((o) => o.cloneNode(true)));
   $("page").value = data.page;
   $("cutlist").replaceChildren(...data.sections.map((s, n) => el("button", { textContent: s.title, onclick: () => pickCut(n) })));
-  $("empty").hidden = true; $("tools").hidden = $("side").hidden = false;
+  $("empty").hidden = true;
   const first = data.sections.findIndex((s) => s.strips.length);
   pickCut(Math.max(first, 0));
   for (const name of FILES) $(name).disabled = false;
@@ -130,19 +127,17 @@ function street(on) {
   if (on) {
     $("solid").hidden = false;
     solid ||= View3d($("solid"));
-    if (solid) solid.set(plan.view); else { on = false; say("This browser cannot show 3D. Download the DAE instead."); }
+    if (solid) { solid.set(plan.view); solid.rise(); } else { on = false; say("This browser cannot show 3D. Download the DAE instead."); }
   }
   $("solid").hidden = !on; canvas.hidden = on;
-  $("street").setAttribute("aria-pressed", on);
-  $("base").hidden = on;
+  Studio.hand();
 }
-$("street").onclick = () => { street($("street").getAttribute("aria-pressed") !== "true"); paint(); };
 
 function open(f) {
   if (!f) return;
-  if (!/\.(dwg|dxf|pdf)$/i.test(f.name)) { $("side").hidden = false; sections(); return say("Open a DWG, DXF or PDF drawing."); }
+  if (!/\.(dwg|dxf|pdf)$/i.test(f.name)) { return say("Open a DWG, DXF or PDF drawing."); }
   file = f; ways = []; picked = null; plan = null; paths = {};
-  $("filename").textContent = f.name;
+  $("filename").textContent = f.name; Studio.title(); Studio.show("");
   $("title").value = f.name.replace(/\.[^.]+$/, "").slice(0, 80);
   for (const id of ["kerb", "centre", "page"]) $(id).replaceChildren();
   $("unit").value = "0"; $("scale").value = ""; $("scale").placeholder = "Automatic"; $("flip").setAttribute("aria-pressed", "false");
@@ -158,7 +153,7 @@ for (const b of document.querySelectorAll("[data-example]")) b.onclick = async (
     const reply = await fetch("/static/examples/" + b.dataset.example);
     if (!reply.ok) throw new Error();
     open(new File([await reply.blob()], b.dataset.example));
-  } catch { $("side").hidden = false; say("The example could not be loaded. Check that the server is running."); }
+  } catch { say("The example could not be loaded. Check that the server is running."); }
   b.disabled = false;
 };
 const stage = $("stage");
@@ -219,6 +214,7 @@ function pick(spot) {
   const road = plan?.drawing.roads.find((r) => inside(r.shape, spot));
   picked = road ? { road, shape: road.shape, spot } : null;
   show(); paint();
+  if (road) Studio.show("ways", { at: () => { const [x, y] = seen(spot); return { x, y, half: 20 }; } }); else if (Studio.shown === "ways") Studio.show("");
 }
 
 // ---- drawing ----
@@ -232,12 +228,16 @@ function build() {
   }
 }
 
-function fitView() {
+const glide = Studio.glider(() => ({ ...view }), (v) => { view = v; paint(); });
+let paper = [0, 0, 1, 1]; // the sheet that lies on the table under the road
+function fitView(now = true) {
   const all = isCuts() ? plan.sections[cut].art.filter((a) => a.kind !== "area").flatMap((a) => a.points) : null;
   const least = (i) => all.reduce((m, p) => Math.min(m, p[i]), Infinity), most = (i) => all.reduce((m, p) => Math.max(m, p[i]), -Infinity);
   const room = all ? (most(0) - least(0)) * 0.12 : 0; // words at both ends
   const [a, b, c, d] = all ? [least(0) - room, least(1), most(0) + room, most(1)] : plan.drawing.box;
-  view = { x: (a + c) / 2, y: (b + d) / 2, k: 0.94 * Math.min(canvas.clientWidth / Math.max(c - a, 1), canvas.clientHeight / Math.max(d - b, 1)) };
+  const f = Studio.free(), k = 0.94 * Math.min((canvas.clientWidth - f.left - f.right) / Math.max(c - a, 1), (canvas.clientHeight - f.top - f.bottom) / Math.max(d - b, 1)), more = Math.max(c - a, d - b) * 0.03;
+  paper = [a - more, b - more, c + more, d + more];
+  glide.to({ x: (a + c) / 2 - (f.left - f.right) / 2 / k, y: (b + d) / 2 + (f.top - f.bottom) / 2 / k, k }, now);
 }
 
 function paint() {
@@ -246,12 +246,13 @@ function paint() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (!plan) return;
-  const k = view.k * dpr;
+  const k = view.k * dpr; Studio.measured();
+  { const x = canvas.width / 2 + (paper[0] - view.x) * k, y = canvas.height / 2 - (paper[3] - view.y) * k; ctx.save(); ctx.shadowColor = "#0007"; ctx.shadowBlur = 34 * dpr; ctx.shadowOffsetY = 14 * dpr; ctx.fillStyle = "#f6f2e9"; ctx.fillRect(x, y, (paper[2] - paper[0]) * k, (paper[3] - paper[1]) * k); ctx.restore(); }
   if (isCuts()) return paintCut(k, dpr);
   ctx.setTransform(k, 0, 0, -k, canvas.width / 2 - view.x * k, canvas.height / 2 + view.y * k);
   const line = (name, color, width, least = 0.8) => { ctx.strokeStyle = color; ctx.lineWidth = Math.max(width, least * dpr / k); ctx.stroke(paths[name]); };
   ctx.fillStyle = "#4d5863"; ctx.fill(paths.surface, "evenodd");
-  if (picked) { ctx.beginPath(); picked.road.shape.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.fillStyle = "#1f6fe0"; ctx.fill(); }
+  if (picked) { ctx.beginPath(); picked.road.shape.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.fillStyle = "#b8741f"; ctx.fill(); }
   if (showBase) { line("rest", "#b9c1c9", 0); line("limits", "#e3b7b7", 0); }
   line("kerbs", "#16202b", 0.1);
   line("yellow", "#ffc91f", 0.15, 0.6); line("solid", "#fff", 0.15); ctx.setLineDash([0.5, 0.5]); line("dashed", "#fff", 0.2); ctx.setLineDash([]); line("lanes", "#fff", 0.15);
@@ -270,7 +271,7 @@ function paintCut(k, dpr) {
   const write = (text, x, y, size, turn, align, color) => {
     if (size * k < 4 * dpr) return;
     ctx.save(); ctx.translate(...at([x, y])); ctx.rotate(-turn * Math.PI / 180);
-    ctx.font = `${size * k / 0.72}px system-ui`; ctx.fillStyle = color;
+    ctx.font = `${size * k / 0.72}px Studio, system-ui`; ctx.fillStyle = color;
     ctx.textAlign = align === "middle" ? "center" : align; ctx.textBaseline = align === "center" ? "middle" : "alphabetic";
     ctx.fillText(text, 0, 0); ctx.restore();
   };
@@ -288,9 +289,10 @@ function paintCut(k, dpr) {
   }
 }
 
+const seen = ([x, y]) => [canvas.clientWidth / 2 + (x - view.x) * view.k, canvas.clientHeight / 2 - (y - view.y) * view.k];
 const world = (px, py) => [view.x + (px - canvas.clientWidth / 2) / view.k, view.y - (py - canvas.clientHeight / 2) / view.k];
 function zoom(px, py, by) {
-  const [x, y] = world(px, py);
+  glide.stop(); const [x, y] = world(px, py);
   view.k = Math.min(isCuts() ? 2000 : 200, Math.max(0.05, view.k * by));
   view.x = x - (px - canvas.clientWidth / 2) / view.k; view.y = y + (py - canvas.clientHeight / 2) / view.k;
   paint();
@@ -305,7 +307,7 @@ canvas.onpointermove = (e) => {
   const now = [e.offsetX, e.offsetY], other = [...fingers].find(([id]) => id !== e.pointerId)?.[1];
   fingers.set(e.pointerId, now);
   moved += Math.hypot(now[0] - old[0], now[1] - old[1]);
-  view.x -= (now[0] - old[0]) / view.k / fingers.size; view.y += (now[1] - old[1]) / view.k / fingers.size;
+  glide.stop(); view.x -= (now[0] - old[0]) / view.k / fingers.size; view.y += (now[1] - old[1]) / view.k / fingers.size;
   if (other) zoom((now[0] + other[0]) / 2, (now[1] + other[1]) / 2, Math.hypot(now[0] - other[0], now[1] - other[1]) / Math.max(1, Math.hypot(old[0] - other[0], old[1] - other[1])));
   else paint();
 };
@@ -317,7 +319,27 @@ canvas.onkeydown = (e) => {
   else if (e.key === "-") zoom(canvas.clientWidth / 2, canvas.clientHeight / 2, 1 / 1.3); else return;
   e.preventDefault();
 };
-$("fit").onclick = () => { if (plan) { fitView(); paint(); } };
-$("base").onclick = () => { showBase = !showBase; $("base").setAttribute("aria-pressed", showBase); paint(); };
+function whole() { if (!plan) return; $("solid").hidden ? fitView(false) : solid.home(); }
+function base() { showBase = !showBase; paint(); Studio.hand(); }
+let noting = 0;
+function remember() { clearTimeout(noting); noting = setTimeout(() => { if (file && plan && file.size < 40e6) Studio.keep({ name: file.name, file, ways, pic: canvas.hidden ? "" : Studio.picture(canvas) }); }, 1200); }
+const card = (name) => () => Studio.show(Studio.shown === name ? "" : name);
+const tools = () => [
+  { id: "m-road", label: isCuts() ? "Sections" : "Road", icon: isCuts() ? "cut" : "road", key: "S", name: isCuts() ? "Check the sections" : "Check the road, its layers and units", off: !plan && !$("kerb").options.length, on: Studio.shown === "road", work: card("road") },
+  ...(isCuts() ? [] : [{ id: "m-ways", label: "One way", icon: "next", key: "W", name: "Set one-way streets", off: !plan, on: Studio.shown === "ways", work: card("ways") }, { id: "m-paint", label: "Paint", icon: "amounts", key: "P", name: "Amounts of paint", off: !plan, on: Studio.shown === "paint", work: card("paint") }]),
+  { id: "m-base", label: isCuts() ? "People" : "The rest", icon: "layers", key: "G", name: isCuts() ? "Show trees and people" : "Show the rest of the drawing", off: !plan || !$("solid").hidden, on: showBase, work: base },
+  ...(isCuts() && plan.view ? [{ id: "m-street", label: "3D", icon: "model", key: "M", name: "See the street in 3D", on: !$("solid").hidden, work: () => { street($("solid").hidden); paint(); } }] : []),
+  { id: "m-fit", label: "All", icon: "fit", key: "F", name: isCuts() ? "See the whole section" : "See the whole road", off: !plan, work: whole },
+];
+$("issue").onclick = card("get");
+Studio.start({
+  paper: true,
+  levels: [2], level: 2, own: { marking: () => (plan ? card("road")() : $("file2").click()) }, bar: { get 2() { return tools(); } }, hints: { 2: "Find a tool" },
+  title: () => ({ name: "Lane marking", line: file?.name || Work.SCALES[2].line }), ongo: whole, onpanel: () => {},
+  tour: [["Open a road drawing that shows the kerbs. The lanes, arrows, stop lines and cat eyes are laid on it.", null], ["Kerbs alone do not show which streets are one-way. Click a road and set its direction.", null], ["Drawings gives you the marked CAD file, sheets to print and the amounts of paint.", null]],
+});
+Studio.rule({ read: () => (plan && $("solid").hidden ? 1000 / view.k : null), write: (mm) => { zoom(canvas.clientWidth / 2, canvas.clientHeight / 2, 1000 / mm / view.k); }, fit: whole, stops: () => (plan ? [[2, 1000 / view.k]] : []) });
+Studio.wheel(canvas, () => tools().filter((t) => !t.off)); Studio.wheel($("solid"), () => tools().filter((t) => !t.off));
 new ResizeObserver(paint).observe(canvas);
+Studio.asked()?.then((old) => { if (old) { open(old.file); ways = old.ways || []; if (ways.length) mark(false, true); } });
 Handoff.take().then((f) => f && open(f)).catch(() => {});

@@ -11,8 +11,9 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from ezdxf import colors, recover
+from ezdxf import colors
 
+from .dxf_reader import opened
 from .model import DrawingError
 
 _PARTS = {"VERTEX", "SEQEND", "ATTRIB", "SECTION", "ENDSEC", "EOF"}  # not objects of their own
@@ -127,7 +128,7 @@ def _all_layers(content: bytes) -> bytes:
         (known if section == "TABLES" else used).add(_name(layer))
     if used <= known:
         return content
-    doc, _ = recover.read(io.BytesIO(content))
+    doc = opened(content)
     for name in {e.dxf.layer for e in doc.entitydb.values() if e.dxf.hasattr("layer")}:
         if name not in doc.layers:  # asked each time: "Hatch" is listed once "HATCH" is
             doc.layers.add(name)

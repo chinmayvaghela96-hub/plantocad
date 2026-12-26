@@ -3,11 +3,16 @@
 import copy
 import io
 import math
+import re
 from collections import Counter
 
 import ezdxf
+import ezdxf.filemanagement
 import ezdxf.recover
 from ezdxf import bbox
+from ezdxf.document import Drawing
+from ezdxf.lldxf.encoding import decode_dxf_unicode, has_dxf_unicode
+from ezdxf.lldxf.tagger import binary_tags_loader
 
 from .cad_export import _INSUNITS, _WALL_NAME, UNIT_TO_METRES
 from .model import DrawingError, Item
@@ -15,6 +20,7 @@ from .model import DrawingError, Item
 _MAX_DEPTH = 8
 _MAX_ITEMS = 250_000
 _OFTEN = 8  # a block used so often is unpacked once and then copied
+_CODED_BREAK = re.compile(r"\\U\+00[01]", re.IGNORECASE)  # it would split the file
 _INHERIT = "\0"  # the layer of whatever the block is placed on
 
 
@@ -63,11 +69,39 @@ def _mended(content: bytes) -> bytes:
     return b"\n".join(part for pair in out for part in pair) + b"\n"
 
 
+def _plain(content: bytes):
+    """A sound file read the short way, or None where the careful way has to look."""
+    if content.startswith(b"AutoCAD Binary DXF") or b"$INSUNITS" not in content:
+        return None  # without units in the file a default would pass for a stated one
+    try:
+        info = ezdxf.filemanagement.dxf_stream_info(
+            io.StringIO(content.decode("latin-1").replace("\r\n", "\n")))
+        text = content.decode(info.encoding, "strict").replace("\r\n", "\n")
+        if _CODED_BREAK.search(text):
+            return None
+        if has_dxf_unicode(text):
+            text = decode_dxf_unicode(text)
+        doc = ezdxf.read(io.StringIO(text))
+        found = doc.audit()
+    except Exception:
+        return None
+    return None if found.errors or found.fixes else doc
+
+
+def opened(content: bytes):
+    """A CAD file as a document. Sound ones take the short way, all others are mended."""
+    if content.startswith(b"AutoCAD Binary DXF"):
+        doc = Drawing.load(binary_tags_loader(content))
+        doc.audit()
+        return doc
+    return _plain(content) or ezdxf.recover.read(io.BytesIO(content))[0]
+
+
 def load(content: bytes):
     if b"3DSOLID" in content and b"ENTITIES" in content:
         content = _mended(content)
     try:
-        return ezdxf.recover.read(io.BytesIO(content))[0]
+        return opened(content)
     except Exception as exc:
         try:
             if b"ENTITIES" not in content:

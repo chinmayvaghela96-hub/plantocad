@@ -5,6 +5,8 @@ import math
 import random
 
 import pytest
+import shapely
+from shapely.geometry import box
 
 from plan2cad.edit import change, elements
 from plan2cad.edit.elements import Element, Model, bar
@@ -334,3 +336,17 @@ def test_messages_name_things_as_people_see_them():
     assert change.plain("The door D7 would reach past the end of its wall by 20 mm.") == (
         "This door would reach past the end of its wall by 20 mm.")
     assert change.plain("One end of W30 stands free.") == "One end of this wall stands free."
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_the_quick_join_gives_the_same_shapes(seed):
+    from plan2cad import safe
+    r = random.Random(seed)
+    walls = []
+    for _ in range(r.choice((30, 150))):
+        x, y, long = r.uniform(0, 40), r.uniform(0, 40), r.uniform(0.5, 6)
+        walls.append(box(x, y, x + long, y + 0.115) if r.random() < 0.5
+                     else box(x, y, x + 0.23, y + long))
+    slow, quick = safe.union_all(walls, 0.001), safe.union_apart(walls, 0.001)
+    assert quick.is_valid and len(quick.geoms) == len(shapely.get_parts(slow))
+    assert quick.hausdorff_distance(slow) < 0.0015

@@ -13,7 +13,7 @@ function Options({ ask, about, figures, effect, act, make, zoom, chosen, feet, a
   const sent = () => JSON.stringify(wish());
 
   async function look() { // which flats there are, and what each room is taken for
-    if (!get() || !el("options").open) return;
+    if (!get() || Studio.shown !== "options") return;
     const mine = ++turn, was = state();
     if (!flats) note("Looking for the flats on this plan...");
     try {
@@ -102,5 +102,5 @@ function Options({ ask, about, figures, effect, act, make, zoom, chosen, feet, a
   el("options").addEventListener("toggle", look);
   el("optionsgo").onclick = () => { wish().seed = 1; find(); };
   el("optionsmore").onclick = () => { wish().seed = (wish().seed || 1) + 1; find(); };
-  return { changed() { clearTimeout(timer); show(); if (flats) timer = setTimeout(look, 700); }, enter() { flats = got = null; turn += 1; note(""); list(); look(); } };
+  return { changed() { clearTimeout(timer); show(); if (flats) timer = setTimeout(look, 700); }, enter() { flats = got = null; turn += 1; note(""); list(); look(); }, look() { if (!flats) look(); } };
 }
