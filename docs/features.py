@@ -75,9 +75,9 @@ if __name__ == "__main__":
     wrong = problems(everything)
     print("\n".join(wrong) or "The list is in order.")
     (HERE / "FEATURES.md").write_text(table(everything), encoding="utf-8", newline="\n")
-    sys.exit(bool(wrong))
     listed = json.loads((HERE / "issues.json").read_text(encoding="utf-8"))
     bare = [r["id"] for r in listed if r["status"] == "fixed" and not (
         HERE.parent / r["test"].split("::")[0]).is_file()]
     print("Fixed without a test:", ", ".join(bare) or "none")
     (HERE / "ISSUES.md").write_text(issues(listed), encoding="utf-8", newline="\n")
+    sys.exit(bool(wrong))

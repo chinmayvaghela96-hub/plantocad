@@ -32,8 +32,10 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["plan2cad", "plan2cad.cost", "plan2cad.edit", "plan2cad.gis", "plan2cad.marks", "plan2cad.options",
-            "plan2cad.paper", "plan2cad.project", "plan2cad.roads", "plan2cad.site"]
+packages = ["plan2cad", "plan2cad.cost", "plan2cad.edit", "plan2cad.gis", "plan2cad.light",
+            "plan2cad.marks", "plan2cad.noise", "plan2cad.options", "plan2cad.paper",
+            "plan2cad.project", "plan2cad.roads", "plan2cad.site", "plan2cad.sun",
+            "plan2cad.urban", "plan2cad.water", "plan2cad.works"]
 
 [tool.setuptools.package-data]
 plan2cad = ["static/*", "static/*/*"]

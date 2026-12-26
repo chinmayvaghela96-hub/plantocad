@@ -1,5 +1,8 @@
 """Builds dist/plan2cad-setup.exe: python installer/build.py
 
+    python installer/build.py --sell    the setup for customers: with the licence check, or not
+                                        at all
+
 Everything the program needs goes in: Python, its libraries, the traffic simulator and the DWG
 converter. Downloads are kept in build/dl and checked against the hashes below.
 """
@@ -272,7 +275,22 @@ def sign(setup: Path) -> None:
     print("Signed.")
 
 
+def for_sale(code: str) -> str:
+    """Why this program may not be sold as it is, or nothing."""
+    held = re.search(r'^PUBLIC = "([^"]*)"', code, re.M)
+    if not held or not re.fullmatch(r"[0-9a-f]{64}", held[1]):
+        return ("The licence check is off, so everybody could use the program for free. "
+                "Run once: python installer/licence.py start")
+    trial = re.search(r"^TRIAL = (\d+)", code, re.M)
+    return "" if trial and int(trial[1]) <= 90 else "The free trial is longer than 90 days."
+
+
 def main() -> None:
+    wrong = for_sale((ROOT / "plan2cad" / "licence.py").read_text("utf-8"))
+    if wrong and "--sell" in sys.argv:
+        raise SystemExit(wrong)
+    print("With the licence check." if not wrong else "FREE VERSION, not for sale. " + wrong,
+          flush=True)
     fetch()
     OUT.mkdir(parents=True)
     libraries()

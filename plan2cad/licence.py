@@ -2,7 +2,13 @@
 
 A key is signed text: who it is for, its last day, and the computer if it is for one only. The
 program holds just the public half, which can check a key but not make one. The other half stays
-with the owner (installer/licence.py). With no public half here the program is free to use.
+with the owner (installer/licence.py). With no public half here the program is free to use, and
+installer/build.py --sell refuses to make a setup.
+
+The first day of the trial and the latest day seen are kept twice on this computer, in
+%LOCALAPPDATA%\\plan2cad and under HKEY_CURRENT_USER\\Software\\plan2cad, so that a lost or deleted
+file does not start the trial again. Nothing is sent anywhere. This keeps honest offices honest;
+no check that runs on the customer's own computer can stop a skilled person who changes programs.
 """
 
 import base64
@@ -22,6 +28,7 @@ from fastapi import APIRouter, Form, HTTPException, Request
 PUBLIC = ""  # written by: python installer/licence.py start
 TRIAL = 30  # days
 MARK = "P2C"
+PLACE = r"Software\plan2cad"  # in the registry of this user
 SIGNED = 64  # bytes of signature at the end
 
 router = APIRouter(prefix="/api/licence")
@@ -80,15 +87,49 @@ def _refused(key: dict, today: dt.date) -> str:
     return ""
 
 
+def _remembered() -> str:
+    """The days once more, from the registry of this user: "first seen"."""
+    if sys.platform != "win32":
+        return ""
+    import winreg
+
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, PLACE) as place:
+            return str(winreg.QueryValueEx(place, "days")[0])
+    except OSError:
+        return ""
+
+
+def _remember(text: str) -> None:
+    if sys.platform != "win32":
+        return
+    import winreg
+
+    try:
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, PLACE) as place:
+            winreg.SetValueEx(place, "days", 0, winreg.REG_SZ, text)
+    except OSError:
+        pass
+
+
 def _load() -> dict:
     try:
         data = json.loads(_file().read_text("utf-8"))
-        return {k: v for k, v in data.items() if isinstance(v, str)}
+        held = {k: v for k, v in data.items() if isinstance(v, str)}
     except (OSError, ValueError, AttributeError):
-        return {}
+        held = {}
+    for name, day, better in zip(("first", "seen"), _remembered().split(), (min, max)):
+        try:
+            other = dt.date.fromisoformat(day)
+        except ValueError:
+            continue
+        held[name] = better(_day(held.get(name, ""), other), other).isoformat()
+    return held
 
 
 def _save(data: dict) -> None:
+    if data.get("first"):
+        _remember(f"{data['first']} {data.get('seen', data['first'])}")
     try:
         _file().parent.mkdir(parents=True, exist_ok=True)
         _file().write_text(json.dumps(data), "utf-8")

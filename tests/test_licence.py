@@ -2,6 +2,7 @@ import datetime as dt
 import importlib.util
 import json
 import re
+import sys
 from pathlib import Path
 
 import pytest
@@ -31,6 +32,9 @@ def sold(tmp_path, monkeypatch):
     secret = Ed25519PrivateKey.generate()
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
     monkeypatch.setattr(licence, "PUBLIC", owner.public(secret))
+    days = [""]  # in place of the registry of whoever runs the tests
+    monkeypatch.setattr(licence, "_remembered", lambda: days[0])
+    monkeypatch.setattr(licence, "_remember", lambda text: days.__setitem__(0, text))
     return lambda name="Office", until="", only="", by=secret: licence.write(
         name, until, only, by.sign)
 
@@ -52,13 +56,34 @@ def test_trial_counts_down_and_ends(sold):
     assert not licence.state(day(2))["ok"], "turning the clock back must not help"
 
 
+def test_a_deleted_or_damaged_file_does_not_start_the_trial_again(sold):
+    licence.state(day(0))
+    licence.state(day(20))
+    licence._file().unlink()
+    assert licence.state(day(21))["left"] == 9
+    licence._file().write_text("{")
+    assert licence.state(day(29))["left"] == 1
+    licence._file().unlink()
+    assert not licence.state(day(31))["ok"]
+    assert not licence.state(day(3))["ok"], "nor does an older clock"
+
+
+@pytest.mark.parametrize("held, left", [
+    ("", 20), ("x", 20), ("x y z", 20), ("2027-13-01 2027-01-01", 20),
+    ("2027-02-20", 11)])  # the earlier day counts: 8 days of February and 11 of March are gone
+def test_the_second_place_may_be_empty_or_damaged(sold, monkeypatch, held, left):
+    licence.state(day(0))
+    monkeypatch.setattr(licence, "_remembered", lambda: held)
+    assert licence.state(day(10))["left"] == left
+
+
 def test_a_wrong_clock_does_not_lock_the_customer_out(sold):
     licence.state(day(0))
     licence.state(day(4000))  # a flat battery, or a slip in the settings
     assert licence.state(day(3))["left"] == 27
 
 
-def test_damaged_file_starts_again(sold):
+def test_damaged_file_does_not_stop_the_program(sold):
     licence.state(day(0))
     for text in ("", "{", "[]", '{"first": "x", "seen": 5, "key": "zz"}'):
         licence._file().write_text(text)
@@ -138,3 +163,29 @@ def test_the_secret_never_goes_into_the_setup():
     text = "".join(p.read_text("utf-8") for p in (ROOT / "plan2cad").rglob("*.py"))
     assert "PRIVATE KEY" not in text and "Ed25519PrivateKey" not in text
     assert owner.HOME.resolve() not in (ROOT, *ROOT.parents) and ROOT not in owner.HOME.parents
+
+
+def test_no_setup_for_customers_without_the_check():
+    spec = importlib.util.spec_from_file_location("build", ROOT / "installer" / "build.py")
+    build = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(build)
+    good = 'PUBLIC = "' + "0f" * 32 + '"\nTRIAL = 30\n'
+    assert build.for_sale(good) == ""
+    for code in ('PUBLIC = ""\nTRIAL = 30\n', 'PUBLIC = "zz"\nTRIAL = 30\n', "TRIAL = 30\n",
+                 good.replace("30", "3000"), good[:40]):
+        assert build.for_sale(code)
+    code = (ROOT / "plan2cad" / "licence.py").read_text("utf-8")
+    assert bool(build.for_sale(code)) == (not licence.PUBLIC)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="the registry is there on Windows only")
+def test_the_registry_keeps_the_days(monkeypatch):
+    import winreg
+
+    monkeypatch.setattr(licence, "PLACE", r"Software\plan2cad-test")
+    assert licence._remembered() == ""
+    try:
+        licence._remember("2027-03-01 2027-03-09")
+        assert licence._remembered() == "2027-03-01 2027-03-09"
+    finally:
+        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, licence.PLACE)
