@@ -107,16 +107,70 @@ def test_own_rates_come_from_excel():
         books.read_own(b"no excel", books.load())
 
 
-@pytest.mark.skipif(not SOURCE.exists(), reason="the printed book is not kept with the program")
-def test_every_rate_is_printed_in_the_book():
-    pages = re.split(r"\n=== (\d+)\n", SOURCE.read_text(encoding="utf-8"))
+PRINTED = {"ahmedabad-2023-24": SOURCE,
+           "ahmedabad-roads-2024-25": Path("build/dl/sor2425/ahm/roads.txt"),
+           "mahesana-2024-25": Path("build/dl/sor2425/new.txt")}
+
+
+@pytest.mark.parametrize("name", books.BOOKS)
+def test_every_rate_is_printed_in_the_book(name):
+    """Each rate stands behind its item number, before the next one, in the official text."""
+    if not PRINTED[name].exists():
+        pytest.skip("the printed book is not kept with the program")
+    pages = re.split(r"(?:^|\n)=== (\d+)\n", PRINTED[name].read_text(encoding="utf-8"))
     pages = {int(n): " ".join(t.split()) for n, t in zip(pages[1::2], pages[2::2])}
-    data = json.loads((books.HERE / "ahmedabad-2023-24.json").read_text(encoding="utf-8"))
-    for code, r in data["items"].items():
+    data = json.loads((books.HERE / f"{name}.json").read_text(encoding="utf-8"))["items"]
+    away = []
+    for code, r in data.items():
         near = pages[r["page"]] + " " + pages.get(r["page"] + 1, "")
-        assert code in pages[r["page"]], code
         printed = r["rate"] / 100 if code == "10001A" else r["rate"]  # for 10 cu dm in the book
-        assert f"{printed:.2f}" in near[near.index(code):], code
+        # Some pages print the chapter without its nought: 4006 for 04006.
+        at = re.search(rf"(?<!\w)0?{code.lstrip('0')}(?!\w)", near)
+        if not at or not re.search(rf"(?<![\d.,]){printed:,.2f}|(?<![\d.,]){printed:.2f}",
+                                   near[at.start():]):
+            away.append(code)
+    assert not away
+
+
+def test_the_three_books():
+    sizes = {name: len(books.load(name).rates) for name in books.BOOKS}
+    assert sizes == {"ahmedabad-2023-24": 800, "mahesana-2024-25": 1294,
+                     "ahmedabad-roads-2024-25": 484}
+    for name in books.BOOKS:
+        for r in books.load(name).rates.values():
+            assert r.rate > 0 and r.unit and r.part and 3 < len(r.text) <= 110, r.code
+    assert "two mortars" in books.load().get("07017").doubt
+    with pytest.raises(DrawingError):
+        books.load("../secrets")
+
+
+def test_the_newer_book_prices_the_same_floor(made):
+    """Same items, same units; only the rates are of another year and place."""
+    a, b = (estimate.of_floor(made, books.load(n), today=TODAY)
+            for n in ("ahmedabad-2023-24", "mahesana-2024-25"))
+    assert [(x.text, x.unit, x.amount) for x in a.lines] == [
+        (x.text, x.unit, x.amount) for x in b.lines]
+    assert all(r.unit == x.unit for x in b.lines for r in x.rates)
+    assert 0.9 < b.net / a.net < 1.15 and b.net != a.net
+    for brick in estimate.CHOICES["brick"]:
+        for floor in estimate.CHOICES["floor"]:
+            for paint in estimate.CHOICES["paint"]:
+                assert not estimate.of_floor(made, books.load("mahesana-2024-25"),
+                                             estimate.Choice(brick, floor, paint)).without
+    with pytest.raises(DrawingError, match="Choose another"):
+        estimate.of_floor(made, books.load("ahmedabad-roads-2024-25"))
+
+
+def test_search_finds_items_by_words_and_sizes():
+    book = books.load()
+    got, count = book.find("rcc m20 column")
+    assert [r.code for r in got] == ["05024DA"] and count == 1
+    assert book.find("05024da")[0][0].code == "05024DA"
+    assert all("230" in r.text for r in book.find("230 brick", 900)[0])
+    assert not any(re.search("1150|2115", r.text) and " 115" not in r.text
+                   for r in book.find("115", 900)[0])
+    assert len(book.find("")[0]) == 50 and book.find("")[1] == 800
+    assert book.find("unobtainium") == ([], 0) and book.find("((")[1] == 800
 
 
 @pytest.fixture
@@ -156,7 +210,8 @@ def test_the_page_and_the_excel_say_the_same(client):
     assert shown["gst"] == 12 and any("Kota" in x["text"] for x in shown["lines"])
     file = client.post("/api/cost/floor", files=sent(plan), data=form | {"kind": "xlsx"})
     book = openpyxl.load_workbook(io.BytesIO(file.content))
-    assert book.sheetnames == ["Estimate", "Rates", "Materials", "Quantities", "Areas"]
+    assert book.sheetnames == ["Estimate", "Rates", "Materials", "Alternatives", "Quantities",
+                               "Areas"]
     page = book["Estimate"]
     last = next(r for r in range(1, 200) if page[f"B{r}"].value == "Total with GST")
     assert worked_out(page, f"F{last}", book) == pytest.approx(shown["total"], abs=0.5)
@@ -186,3 +241,25 @@ def test_wrong_wishes_and_rates_are_refused(client):
     for items in ({"x": 1}, {"14012AA": "1"}, {"14012AA": -5}):
         assert client.post("/api/cost/rates", json={"items": items}).status_code == 422
     assert not any(r["own"] for r in client.get("/api/cost/rates").json()["items"])
+
+
+def test_the_page_can_look_in_every_book(client):
+    got = client.get("/api/cost/rates", params={"words": "culvert"}).json()
+    assert got["all"] == 800 and [b["floors"] for b in got["books"]] == [True, True, False]
+    roads = client.get("/api/cost/rates", params={
+        "book": "ahmedabad-roads-2024-25", "words": "earthwork"}).json()
+    assert 0 < roads["count"] < 100 and len(roads["items"]) <= 50
+    two = client.get("/api/cost/rates", params={"codes": "14012AA,nothing,05024DA"}).json()
+    assert [r["code"] for r in two["items"]] == ["14012AA", "05024DA"]
+    # An own rate belongs to its book only.
+    client.post("/api/cost/rates", json={"book": "mahesana-2024-25", "items": {"14012AA": 999}})
+    plan = read(to_pdf(flat())[0], "flat.pdf")
+    net = {}
+    for book in ("ahmedabad-2023-24", "mahesana-2024-25"):
+        reply = client.post("/api/cost/floor", files=sent(plan), data={
+            "wish": json.dumps({"floor": "kota", "book": book})}).json()
+        net[book] = next(x for x in reply["lines"] if x["text"].startswith("Floor:"))["rate"]
+    assert net == {"ahmedabad-2023-24": 982.83, "mahesana-2024-25": 999}
+    for wrong in ("nothing", 5, ["x"]):
+        assert client.post("/api/cost/floor", files=sent(plan), data={
+            "wish": json.dumps({"book": wrong})}).status_code == 422

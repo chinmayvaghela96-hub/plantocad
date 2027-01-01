@@ -2,11 +2,12 @@
 
 Cement: “Standards for cement consumption”, chapter 28 of the rate book of the Ahmedabad Municipal
 Corporation 2023-24, pages 180 to 189. The same pages give the cement in a cubic metre of mortar,
-and with it the share of mortar in a wall. Bricks: the non-modular size of IS 1077:1992. Tiles are
-laid out room by room and counted one by one, with the offcuts used again.
+and with it the share of mortar in a wall. Bricks: the sizes of IS 1077:1992. Tiles are laid out
+room by room and counted one by one, with the offcuts used again.
 """
 
 import math
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 
@@ -19,19 +20,21 @@ from .estimate import Estimate
 
 BAG = 50.0  # kilograms
 LOOSE = 1440.0  # kilograms of cement in a cubic metre, the usual figure for mixes by volume
-BRICK = (0.230, 0.110, 0.070)  # metres
+BRICK, MODULAR = (0.230, 0.110, 0.070), (0.190, 0.090, 0.090)  # metres
 JOINT, SAW = 0.010, 0.003  # metres: joint in a wall, and what the cut of a tile takes away
 # Item of the rate book: kilograms of cement for one unit, and parts of sand to one of cement.
 CEMENT = {
     "06002BA": (60.00, 6), "06002CA": (60.00, 6), "06008B2A": (8.68, 5), "06008B3A": (8.68, 5),
-    "17002C": (4.13, 6), "17001C": (2.85, 6),
+    "06002AA": (52.50, 6), "06008B1A": (7.75, 5), "07012A": (23.81, 6), "07014A": (4.09, 4),
+    "14004CA": (11.61, 6), "17002C": (4.13, 6), "17001C": (2.85, 6),
     # 12 mm of 1:3 takes 12/20 of the 11.42 kg of 20 mm; the rest of the 16.83 kg is 1:1.
     "17009": (16.83, (11.42 * 0.6 * 3 + (16.83 - 11.42 * 0.6)) / 16.83),
     # The page has glazed tiles only; vitrified ones lie on the same bed.
     "14008BA": (10.44, 3), "14008CA": (10.44, 3), "14008DA": (10.44, 3),
     "14009BA": (9.52, 3), "14009CA": (9.52, 3), "14012AA": (12.00, 6), "14013A": (12.52, 3),
 }
-SOLID, FACE = ("06002BA", "06002CA"), ("06008B2A", "06008B3A")
+SOLID = {"06002BA": BRICK, "06002CA": BRICK, "06002AA": MODULAR}
+FACE = {"06008B2A": BRICK, "06008B3A": BRICK, "06008B1A": MODULAR}
 TILES = {"14008BA": 0.300, "14008CA": 0.600, "14008DA": 0.900}  # metres, square
 # Per cent lost on the site by breaking and spilling. Usual allowances, not from a standard.
 WASTE = {"cement": 3.0, "sand": 10.0, "bricks": 5.0, "tiles": 2.0}
@@ -150,6 +153,7 @@ def of(found: Estimate, rooms: list[tuple[str, object]], wish: dict | None = Non
     """What the lines of an estimate need. ``rooms``: names and floors in metres."""
     loss = losses(wish)
     cement = sand = bricks = 0.0
+    brick = BRICK
     without, tiles, laid = [], [], []
     for x in found.lines:
         code = next((r.code for r in x.rates if r.code in CEMENT), None)
@@ -159,7 +163,9 @@ def of(found: Estimate, rooms: list[tuple[str, object]], wish: dict | None = Non
         kilos, parts = CEMENT[code]
         cement += x.amount * kilos
         sand += x.amount * kilos * parts / LOOSE
-        a, b, c = BRICK
+        a, b, c = size = SOLID.get(code) or FACE.get(code) or BRICK
+        if code in SOLID or code in FACE:
+            brick = size
         if code in SOLID:
             bricks += x.amount / ((a + JOINT) * (b + JOINT) * (c + JOINT))
         elif code in FACE:
@@ -182,10 +188,15 @@ def of(found: Estimate, rooms: list[tuple[str, object]], wish: dict | None = Non
         needs.append(Need("Sand", "cu m", sand, round(sand * (1 + loss["sand"] / 100) + 0.05, 1),
                           f"By the mix of each mortar, {loss['sand']:g} per cent lost"))
     if bricks:
-        needs.append(Need("Bricks 230 x 110 x 70 mm", "nos", bricks, math.ceil(
+        size = " x ".join(f"{s * 1000:.0f}" for s in brick)
+        needs.append(Need(f"Bricks {size} mm", "nos", bricks, math.ceil(
             bricks * (1 + loss["bricks"] / 100) / 10 - 1e-9) * 10,
             f"10 mm joints, {loss['bricks']:g} per cent broken"))
-    return {"needs": needs + tiles, "laid": laid, "loss": loss, "without": without}
+    # What lies or stands in mortar but has no figure in the table: the list is short by it.
+    bare = [t for t in without if re.match(r"Block|Thin|Inside plaster|Ceiling plaster", t)]
+    return {"needs": needs + tiles, "laid": laid, "loss": loss, "without": without,
+            "notes": ([f"The book has no cement figure for: {'; '.join(bare)}. Blocks and ready "
+                       "mix have to be added to this list."] if bare else [])}
 
 
 def outline(made: dict) -> dict:
@@ -195,7 +206,7 @@ def outline(made: dict) -> dict:
                    "waste": round(n.waste, 1), "how": n.how} for n in made["needs"]],
         "rooms": [{"name": r.name, "area": round(r.area, 2), "whole": r.whole, "cut": r.cut}
                   for r in made["laid"]],
-        "loss": made["loss"], "names": NAMES, "notes": NOTES}
+        "loss": made["loss"], "names": NAMES, "notes": made["notes"] + NOTES}
 
 
 NOTES = ["Cement by the official consumption table of the rate book, which allows 5 per cent more "

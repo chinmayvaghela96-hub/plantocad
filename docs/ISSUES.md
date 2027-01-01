@@ -2,18 +2,18 @@
 
 Made by `docs/features.py` from `docs/issues.json`.
 
-204 fixed, 5 open.
+211 fixed, 4 open.
 
 | | Status | Kind | Where | What | Found by | Owner | Test |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | audit-4 | open | limit | plan2cad/licence.py | The licence check is off as long as the owner has not made a key pair | independent audit of 0.2.0 | claude |  |
-| audit-5 | open | limit | plan2cad/cost | Only 42 rates of the official book of 2023-24 | independent audit of 0.2.0 | claude |  |
 | audit-6 | open | limit | installer/build.py | The setup holds readable Python and JavaScript | independent audit of 0.2.0 | claude |  |
 | pipes-1 | open | wrong result | plan2cad/site/plumbing.py | On one of 25 real plans a water pipe ends more than 5 cm from its fitting | claude | claude |  |
 | pipes-2 | open | limit | plan2cad/site/plumbing.py | Minutes on the largest real plan | claude | claude |  |
 | audit-1 | fixed | wrong result | plan2cad/model.py | Circles and arcs with zero or negative radius were accepted | independent audit of 0.2.0 | claude | tests/test_convert.py::test_impossible_shapes_are_refused |
 | audit-2 | fixed | wrong result | plan2cad/model.py | Closed outlines with one or two corners were accepted | independent audit of 0.2.0 | claude | tests/test_convert.py::test_impossible_shapes_are_refused |
 | audit-3 | fixed | wrong result | plan2cad/dxf_reader.py | The same impossible shapes came in through a DXF file. They are left out and counted now | claude | claude | tests/test_convert.py::test_damaged_shapes_in_a_file_are_left_out_and_counted |
+| audit-5 | fixed | limit | plan2cad/cost | Only 42 rates of the official book of 2023-24 | independent audit of 0.2.0 | claude | tests/test_cost.py::test_every_rate_is_printed_in_the_book |
 | roads-1 | fixed | wrong result | plan2cad/site/curves.py | A negative circular length silently drops the arc, so the spirals turn too far. | road accuracy audit | codex | tests/test_audit_roads.py::test_transitions_must_fit_the_turn |
 | roads-2 | fixed | crash | plan2cad/site/curves.py | Invalid plan and measured lines escape validation. | road accuracy audit | codex | tests/test_audit_roads.py::test_bad_alignment |
 | roads-3 | fixed | wrong result | plan2cad/site/curves.py | Invalid fixed radii reach the curvature calculations. | road accuracy audit | codex | tests/test_audit_roads.py::test_impossible_radius |
@@ -215,3 +215,9 @@ Made by `docs/features.py` from `docs/issues.json`.
 | rules-59 | fixed | wrong result | plan2cad/site/comply.py | A window to something that was not read passed without a word. It is now a point to check (41 of 1,360 points on 67 real plans) | own check on real plans | claude | tests/test_audit_rules.py::test_a_window_to_something_unread_is_neither_passed_nor_failed |
 | marks-10 | fixed | wrong result | plan2cad/marks/find.py | Two arrows whose tips touch, and an arrow cut by a printed line, were read as one shape or as loose lines | own check on real plans | claude | tests/test_marks.py::test_two_arrows_whose_tips_come_close_are_two |
 | marks-11 | fixed | wrong result | plan2cad/marks/mean.py | A note such as 150 down at a door made the door 150 wide | own check on real plans | claude | tests/test_marks.py::test_a_size_and_a_way_move_a_door |
+| marks-12 | fixed | wrong result | plan2cad/marks/mean.py | Two notes that stand close were read as one, and the first order was carried out without a word | own practice sheets with new seeds | claude | tests/test_marks.py::test_two_notes_that_ran_together |
+| marks-13 | fixed | wrong result | plan2cad/marks/mean.py | “slide 300 down” read as “wide 300 down” made a window 300 mm wide | own practice sheets with new seeds | claude | tests/test_marks.py::test_a_width_has_no_way |
+| marks-14 | fixed | wrong result | plan2cad/marks/mean.py | An order such as “give 750 window” on a line over a name became the new name of the room | own practice sheets with new seeds | claude | tests/test_marks.py::test_an_order_for_a_new_window_is_no_new_name |
+| marks-15 | fixed | wrong result | plan2cad/marks/mean.py | A ring round the middle of a long window with a width was taken for the wall | own test | claude | tests/test_marks.py::test_a_width_has_no_way |
+| marks-16 | fixed | wrong result | plan2cad/marks/mean.py | “500 deeper Office”, two notes read as one on a struck name, changed the room without a word | closed exam of 1 January 2027 | claude | tests/test_marks.py::test_an_order_and_a_name_over_struck_words_are_asked_about |
+| cost-9 | fixed | wrong result | plan2cad/cost/estimate.py | Ceilings with washable distemper left out the extra of item 18025 | own check against the rate book | claude | tests/test_cost_options.py::test_ceilings_take_their_extra_in_every_paint |

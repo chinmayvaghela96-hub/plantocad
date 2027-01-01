@@ -45,9 +45,9 @@
   "found_by": "independent audit of 0.2.0",
   "severity": "limit",
   "what": "Only 42 rates of the official book of 2023-24",
-  "status": "open",
+  "status": "fixed",
   "owner": "claude",
-  "test": ""
+  "test": "tests/test_cost.py::test_every_rate_is_printed_in_the_book"
  },
  {
   "id": "audit-6",
@@ -2088,5 +2088,65 @@
   "status": "fixed",
   "owner": "claude",
   "test": "tests/test_marks.py::test_a_size_and_a_way_move_a_door"
+ },
+ {
+  "id": "marks-12",
+  "file": "plan2cad/marks/mean.py",
+  "found_by": "own practice sheets with new seeds",
+  "severity": "wrong result",
+  "what": "Two notes that stand close were read as one, and the first order was carried out without a word",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_two_notes_that_ran_together"
+ },
+ {
+  "id": "marks-13",
+  "file": "plan2cad/marks/mean.py",
+  "found_by": "own practice sheets with new seeds",
+  "severity": "wrong result",
+  "what": "“slide 300 down” read as “wide 300 down” made a window 300 mm wide",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_a_width_has_no_way"
+ },
+ {
+  "id": "marks-14",
+  "file": "plan2cad/marks/mean.py",
+  "found_by": "own practice sheets with new seeds",
+  "severity": "wrong result",
+  "what": "An order such as “give 750 window” on a line over a name became the new name of the room",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_an_order_for_a_new_window_is_no_new_name"
+ },
+ {
+  "id": "marks-15",
+  "file": "plan2cad/marks/mean.py",
+  "found_by": "own test",
+  "severity": "wrong result",
+  "what": "A ring round the middle of a long window with a width was taken for the wall",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_a_width_has_no_way"
+ },
+ {
+  "id": "marks-16",
+  "file": "plan2cad/marks/mean.py",
+  "found_by": "closed exam of 1 January 2027",
+  "severity": "wrong result",
+  "what": "“500 deeper Office”, two notes read as one on a struck name, changed the room without a word",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_an_order_and_a_name_over_struck_words_are_asked_about"
+ },
+ {
+  "id": "cost-9",
+  "file": "plan2cad/cost/estimate.py",
+  "found_by": "own check against the rate book",
+  "severity": "wrong result",
+  "what": "Ceilings with washable distemper left out the extra of item 18025",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_cost_options.py::test_ceilings_take_their_extra_in_every_paint"
  }
 ]

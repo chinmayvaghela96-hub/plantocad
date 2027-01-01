@@ -1,265 +1,5618 @@
 {
- "id": "ahmedabad-2023-24",
- "name": "Ahmedabad City, building works 2023-24",
- "year": "2023-24",
- "city": "Ahmedabad",
- "publisher": "Roads and Buildings Department, Government of Gujarat",
- "tax": "without GST",
- "url": "https://pub-0eaebe23788c45d09640d811ac674d7a.r2.dev/amc-ahmedabad-building-2023-24.pdf",
- "checked": "Labour, hire and extra rates compared with the official Ahmedabad District book 2023-24 on ahmedabadcity.gov.in: 104 of 104 equal",
- "items": {
-  "04001A": {
-   "text": "Excavation for foundations up to 1.5 m deep, loose or soft soil",
-   "unit": "cu m",
-   "rate": 115.92,
-   "page": 46
-  },
-  "04007A": {
-   "text": "Sand filling in plinth, watered and rammed",
-   "unit": "cu m",
-   "rate": 455.63,
-   "page": 48
-  },
-  "04008A": {
-   "text": "Murrum or selected soil filling in plinth, in 20 cm layers",
-   "unit": "cu m",
-   "rate": 286.2,
-   "page": 48
-  },
-  "05007A": {
-   "text": "Cement concrete 1:3:6 with brick aggregate, foundation and plinth",
-   "unit": "cu m",
-   "rate": 2956.44,
-   "page": 52
-  },
-  "05024AA": {
-   "text": "RCC M20 in footings, without formwork and steel",
-   "unit": "cu m",
-   "rate": 3977.88,
-   "page": 56
-  },
-  "05024CA": {
-   "text": "RCC M20 in slabs, beams and lintels, without formwork and steel",
-   "unit": "cu m",
-   "rate": 4460.36,
-   "page": 57
-  },
-  "05024DA": {
-   "text": "RCC M20 in columns, without formwork and steel",
-   "unit": "cu m",
-   "rate": 4558.2,
-   "page": 57
-  },
-  "05024EA": {
-   "text": "RCC M20 in stairs, without formwork and steel",
-   "unit": "cu m",
-   "rate": 5418.91,
-   "page": 57
-  },
-  "05014C": {
-   "text": "Steel bars Fe 500D, cut, bent and tied",
-   "unit": "kg",
-   "rate": 75.46,
-   "page": 54
-  },
-  "09001AA": {
-   "text": "Formwork, footings",
-   "unit": "sq m",
-   "rate": 171.68,
-   "page": 78
-  },
-  "09001B1A": {
-   "text": "Formwork, slabs up to 200 mm",
-   "unit": "sq m",
-   "rate": 252.0,
-   "page": 78
-  },
-  "09001G1A": {
-   "text": "Formwork, rectangular columns",
-   "unit": "sq m",
-   "rate": 297.68,
-   "page": 79
-  },
-  "09001H1A": {
-   "text": "Formwork, beams up to 1 m deep",
-   "unit": "sq m",
-   "rate": 192.15,
-   "page": 79
-  },
-  "09001MA": {
-   "text": "Formwork, stairs",
-   "unit": "sq m",
-   "rate": 242.55,
-   "page": 80
-  },
-  "06002BA": {
-   "text": "Brick work, conventional bricks, cement mortar 1:6",
-   "unit": "cu m",
-   "rate": 3981.21,
-   "page": 70
-  },
-  "06002CA": {
-   "text": "Brick work, fly ash bricks, cement mortar 1:6",
-   "unit": "cu m",
-   "rate": 4742.1,
-   "page": 70
-  },
-  "06006B": {
-   "text": "Extra for brick work above plinth, conventional bricks",
-   "unit": "cu m",
-   "rate": 272.25,
-   "page": 71
-  },
-  "06006C": {
-   "text": "Extra for brick work above plinth, fly ash bricks",
-   "unit": "cu m",
-   "rate": 272.25,
-   "page": 71
-  },
-  "06008B2A": {
-   "text": "Half-brick wall, conventional bricks, cement mortar 1:5",
-   "unit": "sq m",
-   "rate": 583.49,
-   "page": 72
-  },
-  "06008B3A": {
-   "text": "Half-brick wall, fly ash bricks, cement mortar 1:5",
-   "unit": "sq m",
-   "rate": 660.0,
-   "page": 73
-  },
-  "06010B": {
-   "text": "Extra for half-brick wall above plinth, conventional bricks",
-   "unit": "sq m",
-   "rate": 52.8,
-   "page": 74
-  },
-  "06010C": {
-   "text": "Extra for half-brick wall above plinth, fly ash bricks",
-   "unit": "sq m",
-   "rate": 52.8,
-   "page": 74
-  },
-  "17002C": {
-   "text": "Inside plaster 15 mm, cement mortar 1:6",
-   "unit": "sq m",
-   "rate": 137.34,
-   "page": 129
-  },
-  "17001C": {
-   "text": "Plaster 10 mm, cement mortar 1:6",
-   "unit": "sq m",
-   "rate": 102.38,
-   "page": 129
-  },
-  "17006": {
-   "text": "Extra for plaster on ceilings",
-   "unit": "sq m",
-   "rate": 24.57,
-   "page": 130
-  },
-  "17009": {
-   "text": "Sand-faced outside plaster 20 mm, two coats",
-   "unit": "sq m",
-   "rate": 297.68,
-   "page": 130
-  },
-  "18022": {
-   "text": "Washable oil-bound distemper, two coats",
-   "unit": "sq m",
-   "rate": 76.08,
-   "page": 134
-  },
-  "18031": {
-   "text": "Plastic emulsion paint inside, two coats",
-   "unit": "sq m",
-   "rate": 78.44,
-   "page": 135
-  },
-  "18033": {
-   "text": "Extra for emulsion paint on ceilings",
-   "unit": "sq m",
-   "rate": 5.36,
-   "page": 135
-  },
-  "19031": {
-   "text": "Weatherproof outside emulsion, two coats",
-   "unit": "sq m",
-   "rate": 113.4,
-   "page": 139
-  },
-  "19014": {
-   "text": "Oil paint on wood, two coats",
-   "unit": "sq m",
-   "rate": 104.12,
-   "page": 137
-  },
-  "14008BA": {
-   "text": "Ceramic tile floor",
-   "unit": "sq m",
-   "rate": 960.47,
-   "page": 120
-  },
-  "14008CA": {
-   "text": "Vitrified tile floor, 600 x 600",
-   "unit": "sq m",
-   "rate": 1062.5,
-   "page": 120
-  },
-  "14008DA": {
-   "text": "Vitrified tile floor, 900 x 900",
-   "unit": "sq m",
-   "rate": 1469.91,
-   "page": 120
-  },
-  "14012AA": {
-   "text": "Polished Kota stone floor, 25 mm",
-   "unit": "sq m",
-   "rate": 982.83,
-   "page": 121
-  },
-  "14009BA": {
-   "text": "Ceramic tile skirting",
-   "unit": "sq m",
-   "rate": 1028.11,
-   "page": 120
-  },
-  "14009CA": {
-   "text": "Vitrified tile skirting",
-   "unit": "sq m",
-   "rate": 1130.15,
-   "page": 121
-  },
-  "14013A": {
-   "text": "Kota stone skirting, 25 mm",
-   "unit": "sq m",
-   "rate": 1176.03,
-   "page": 121
-  },
-  "14035": {
-   "text": "China mosaic on the terrace",
-   "unit": "sq m",
-   "rate": 739.89,
-   "page": 124
-  },
-  "10001A": {
-   "text": "Wood in door frames",
-   "unit": "cu m",
-   "rate": 60204.0,
-   "page": 83,
-   "note": "602.04 for 10 cu dm in the book"
-  },
-  "10011": {
-   "text": "Flush door shutter 35 mm, block board core",
-   "unit": "sq m",
-   "rate": 1779.97,
-   "page": 85
-  },
-  "11026": {
-   "text": "Aluminium window with tinted glass",
-   "unit": "sq m",
-   "rate": 2119.14,
-   "page": 107
-  }
- }
+"id": "ahmedabad-2023-24",
+"name": "Ahmedabad City, building works 2023-24",
+"year": "2023-24",
+"city": "Ahmedabad",
+"publisher": "Roads and Buildings Department, Government of Gujarat",
+"tax": "without GST",
+"url": "https://pub-0eaebe23788c45d09640d811ac674d7a.r2.dev/amc-ahmedabad-building-2023-24.pdf",
+"checked": "Labour, hire and extra rates compared with the official Ahmedabad District book 2023-24 on ahmedabadcity.gov.in: 104 of 104 equal",
+"items": {
+"04001A": {
+"text": "Excavation for foundations up to 1.5 m deep, loose or soft soil",
+"unit": "cu m",
+"rate": 115.92,
+"page": 46,
+"part": "Earth work"
+},
+"04001B": {
+"text": "Foundation excavation, up to 1.5 m deep, dense or hard soil",
+"unit": "cu m",
+"rate": 148.19,
+"page": 46,
+"part": "Earth work"
+},
+"04001C": {
+"text": "Foundation excavation, up to 1.5 m deep, hard murrum",
+"unit": "cu m",
+"rate": 253.58,
+"page": 46,
+"part": "Earth work"
+},
+"04001D": {
+"text": "Foundation excavation, up to 1.5 m deep, soft rock without blasting",
+"unit": "cu m",
+"rate": 260.48,
+"page": 46,
+"part": "Earth work"
+},
+"04001E": {
+"text": "Foundation excavation, up to 1.5 m deep, hard rock",
+"unit": "cu m",
+"rate": 591.68,
+"page": 46,
+"part": "Earth work"
+},
+"04002A": {
+"text": "Foundation excavation, 1.5 to 3.0 m deep, loose or soft soil",
+"unit": "cu m",
+"rate": 128.52,
+"page": 46,
+"part": "Earth work"
+},
+"04002B": {
+"text": "Foundation excavation, 1.5 to 3.0 m deep, dense or hard soil",
+"unit": "cu m",
+"rate": 160.77,
+"page": 46,
+"part": "Earth work"
+},
+"04002C": {
+"text": "Foundation excavation, 1.5 to 3.0 m deep, hard murrum",
+"unit": "cu m",
+"rate": 270.83,
+"page": 46,
+"part": "Earth work"
+},
+"04002D": {
+"text": "Foundation excavation, 1.5 to 3.0 m deep, soft rock without blasting",
+"unit": "cu m",
+"rate": 284.63,
+"page": 47,
+"part": "Earth work"
+},
+"04002E": {
+"text": "Foundation excavation, 1.5 to 3.0 m deep, hard rock",
+"unit": "cu m",
+"rate": 614.1,
+"page": 47,
+"part": "Earth work"
+},
+"04003A": {
+"text": "Foundation excavation, 3.0 to 5.0 m deep, loose or soft soil",
+"unit": "cu m",
+"rate": 141.11,
+"page": 47,
+"part": "Earth work"
+},
+"04003B": {
+"text": "Foundation excavation, 3.0 to 5.0 m deep, dense or hard soil",
+"unit": "cu m",
+"rate": 172.5,
+"page": 47,
+"part": "Earth work"
+},
+"04003C": {
+"text": "Foundation excavation, 3.0 to 5.0 m deep, hard murrum",
+"unit": "cu m",
+"rate": 282.9,
+"page": 47,
+"part": "Earth work"
+},
+"04003D": {
+"text": "Foundation excavation, 3.0 to 5.0 m deep, soft rock without blasting",
+"unit": "cu m",
+"rate": 307.05,
+"page": 47,
+"part": "Earth work"
+},
+"04003E": {
+"text": "Foundation excavation, 3.0 to 5.0 m deep, hard rock",
+"unit": "cu m",
+"rate": 636.53,
+"page": 47,
+"part": "Earth work"
+},
+"04004A": {
+"text": "Extra for foundation excavation below 5.0 m, loose or soft soil",
+"unit": "cu m",
+"rate": 20.91,
+"page": 47,
+"part": "Earth work"
+},
+"04004B": {
+"text": "Extra for foundation excavation below 5.0 m, dense or hard soil",
+"unit": "cu m",
+"rate": 20.91,
+"page": 47,
+"part": "Earth work"
+},
+"04004C": {
+"text": "Extra for foundation excavation below 5.0 m, hard murrum",
+"unit": "cu m",
+"rate": 28.75,
+"page": 48,
+"part": "Earth work"
+},
+"04004D": {
+"text": "Extra for foundation excavation below 5.0 m, soft rock without blasting",
+"unit": "cu m",
+"rate": 37.11,
+"page": 48,
+"part": "Earth work"
+},
+"04004E": {
+"text": "Extra for foundation excavation below 5.0 m, hard rock",
+"unit": "cu m",
+"rate": 37.11,
+"page": 48,
+"part": "Earth work"
+},
+"04005A": {
+"text": "Extra for spoil disposal, 50 to 100 m lead",
+"unit": "cu m",
+"rate": 17.28,
+"page": 48,
+"part": "Earth work"
+},
+"04005B": {
+"text": "Extra for spoil disposal, 100 to 200 m lead",
+"unit": "cu m",
+"rate": 34.56,
+"page": 48,
+"part": "Earth work"
+},
+"04005C": {
+"text": "Extra for spoil disposal, 200 to 300 m lead",
+"unit": "cu m",
+"rate": 51.84,
+"page": 48,
+"part": "Earth work"
+},
+"04005D": {
+"text": "Extra for spoil disposal, 300 to 400 m lead",
+"unit": "cu m",
+"rate": 76.8,
+"page": 48,
+"part": "Earth work"
+},
+"04005E": {
+"text": "Extra for spoil disposal, 400 to 500 m lead",
+"unit": "cu m",
+"rate": 128.0,
+"page": 48,
+"part": "Earth work"
+},
+"04006": {
+"text": "Backfill with excavated earth excluding rock, compacted in layers up to 20 cm",
+"unit": "cu m",
+"rate": 129.1,
+"page": 48,
+"part": "Earth work"
+},
+"04007A": {
+"text": "Sand filling in plinth, watered and rammed",
+"unit": "cu m",
+"rate": 455.63,
+"page": 48,
+"part": "Earth work"
+},
+"04008A": {
+"text": "Murrum or selected soil filling in plinth, in 20 cm layers",
+"unit": "cu m",
+"rate": 286.2,
+"page": 48,
+"part": "Earth work"
+},
+"04009A": {
+"text": "Foundation and plinth fill, brick bats or chhara, compacted in 20 cm layers",
+"unit": "cu m",
+"rate": 594.61,
+"page": 48,
+"part": "Earth work"
+},
+"04010A": {
+"text": "Pile boring, 200 mm diameter, 3.5 m deep in ordinary soil, up to 50 m lead",
+"unit": "each",
+"rate": 1078.13,
+"page": 49,
+"part": "Earth work"
+},
+"04010B": {
+"text": "Pile boring, 250 mm diameter, 3.5 m deep in ordinary soil, up to 50 m lead",
+"unit": "each",
+"rate": 1290.97,
+"page": 49,
+"part": "Earth work"
+},
+"04010C": {
+"text": "Pile boring, 300 mm diameter, 3.5 m deep in ordinary soil, up to 50 m lead",
+"unit": "each",
+"rate": 1509.0,
+"page": 49,
+"part": "Earth work"
+},
+"04011A": {
+"text": "Extra for under-reaming 200 mm pile bores",
+"unit": "each",
+"rate": 430.32,
+"page": 49,
+"part": "Earth work"
+},
+"04011B": {
+"text": "Extra for under-reaming 250 mm pile bores",
+"unit": "each",
+"rate": 516.39,
+"page": 49,
+"part": "Earth work"
+},
+"04011C": {
+"text": "Extra for under-reaming 300 mm pile bores",
+"unit": "each",
+"rate": 642.3,
+"page": 49,
+"part": "Earth work"
+},
+"04012A": {
+"text": "Add or deduct for 200 mm pile bores deeper or shallower than 3.5 m",
+"unit": "each",
+"rate": 361.47,
+"page": 49,
+"part": "Earth work"
+},
+"04012B": {
+"text": "Add or deduct for 250 mm pile bores deeper or shallower than 3.5 m",
+"unit": "each",
+"rate": 481.96,
+"page": 49,
+"part": "Earth work"
+},
+"04012C": {
+"text": "Add or deduct for 300 mm pile bores deeper or shallower than 3.5 m",
+"unit": "each",
+"rate": 539.34,
+"page": 49,
+"part": "Earth work"
+},
+"04B001A": {
+"text": "Foundation excavation, up to 1.5 m deep, loose or soft soil, up to 50 m lead",
+"unit": "cu m",
+"rate": 201.81,
+"page": 50,
+"part": "Earth work"
+},
+"04B001B": {
+"text": "Foundation excavation, up to 1.5 m deep, dense or hard soil, up to 50 m lead",
+"unit": "cu m",
+"rate": 259.14,
+"page": 50,
+"part": "Earth work"
+},
+"04B001C": {
+"text": "Foundation excavation, up to 1.5 m deep, hard murrum, up to 50 m lead",
+"unit": "cu m",
+"rate": 443.11,
+"page": 50,
+"part": "Earth work"
+},
+"04B001D": {
+"text": "Foundation excavation, up to 1.5 m deep, soft rock without blasting, up to 50 m lead",
+"unit": "cu m",
+"rate": 502.5,
+"page": 50,
+"part": "Earth work"
+},
+"04B001E": {
+"text": "Foundation excavation, up to 1.5 m deep, hard rock, up to 50 m lead",
+"unit": "cu m",
+"rate": 951.82,
+"page": 50,
+"part": "Earth work"
+},
+"04B002A": {
+"text": "Foundation excavation, 1.5 to 3.0 m deep, loose or soft soil, up to 50 m lead",
+"unit": "cu m",
+"rate": 222.72,
+"page": 50,
+"part": "Earth work"
+},
+"04B002B": {
+"text": "Foundation excavation, 1.5 to 3.0 m deep, dense or hard soil, up to 50 m lead",
+"unit": "cu m",
+"rate": 280.05,
+"page": 50,
+"part": "Earth work"
+},
+"04B002C": {
+"text": "Foundation excavation, 1.5 to 3.0 m deep, hard murrum, up to 50 m lead",
+"unit": "cu m",
+"rate": 474.47,
+"page": 50,
+"part": "Earth work"
+},
+"04B002D": {
+"text": "Foundation excavation, 1.5 to 3.0 m deep, soft rock without blasting, up to 50 m lead",
+"unit": "cu m",
+"rate": 523.8,
+"page": 50,
+"part": "Earth work"
+},
+"04B002E": {
+"text": "Foundation excavation, 1.5 to 3.0 m deep, hard rock, up to 50 m lead",
+"unit": "cu m",
+"rate": 988.96,
+"page": 51,
+"part": "Earth work"
+},
+"04B003A": {
+"text": "Foundation excavation, 3.0 to 5.0 m deep, loose or soft soil, up to 50 m lead",
+"unit": "cu m",
+"rate": 243.62,
+"page": 51,
+"part": "Earth work"
+},
+"04B003B": {
+"text": "Foundation excavation, 3.0 to 5.0 m deep, dense or hard soil, up to 50 m lead",
+"unit": "cu m",
+"rate": 300.96,
+"page": 51,
+"part": "Earth work"
+},
+"04B003C": {
+"text": "Foundation excavation, 3.0 to 5.0 m deep, hard murrum, up to 50 m lead",
+"unit": "cu m",
+"rate": 495.38,
+"page": 51,
+"part": "Earth work"
+},
+"04B003D": {
+"text": "Foundation excavation, 3.0 to 5.0 m deep, soft rock without blasting, up to 50 m lead",
+"unit": "cu m",
+"rate": 565.2,
+"page": 51,
+"part": "Earth work"
+},
+"04B003E": {
+"text": "Foundation excavation, 3.0 to 5.0 m deep, hard rock, up to 50 m lead",
+"unit": "cu m",
+"rate": 1026.11,
+"page": 51,
+"part": "Earth work"
+},
+"05001A": {
+"text": "Lime concrete, 40 mm broken stone, 40% mortar 1:2, foundation/plinth/floor, without formwork",
+"unit": "cu m",
+"rate": 2818.84,
+"page": 52,
+"part": "Concrete"
+},
+"05002A": {
+"text": "Lime concrete, 40 mm graded brick, 40% mortar 1:2, foundation/plinth/floor, without formwork",
+"unit": "cu m",
+"rate": 2732.4,
+"page": 52,
+"part": "Concrete"
+},
+"05003A": {
+"text": "Foundation and plinth concrete, 1:3:6, 40 mm hand-broken stone, without formwork",
+"unit": "cu m",
+"rate": 2976.0,
+"page": 52,
+"part": "Concrete"
+},
+"05004A": {
+"text": "Foundation and plinth concrete, 1:4:8, 40 mm hand-broken stone, without formwork",
+"unit": "cu m",
+"rate": 2653.67,
+"page": 52,
+"part": "Concrete"
+},
+"05005A": {
+"text": "Wall coping concrete, 1:3:6 with 20 mm crushed stone, including formwork",
+"unit": "cu m",
+"rate": 4006.15,
+"page": 52,
+"part": "Concrete"
+},
+"05006A": {
+"text": "Foundation and plinth concrete, 1:5:10, 40 mm hand-broken stone, without formwork",
+"unit": "cu m",
+"rate": 2492.51,
+"page": 52,
+"part": "Concrete"
+},
+"05007A": {
+"text": "Cement concrete 1:3:6 with brick aggregate, foundation and plinth",
+"unit": "cu m",
+"rate": 2956.44,
+"page": 52,
+"part": "Concrete"
+},
+"05008A": {
+"text": "Foundation and plinth concrete, 1:4:8, 40 mm brick bats, without formwork",
+"unit": "cu m",
+"rate": 2634.11,
+"page": 52,
+"part": "Concrete"
+},
+"05009A": {
+"text": "Foundation and plinth concrete, 1:5:10, 40 mm brick bats, without formwork",
+"unit": "cu m",
+"rate": 2457.01,
+"page": 53,
+"part": "Concrete"
+},
+"05010AA": {
+"text": "Foundation and plinth concrete, 1:2:4, 20 mm graded stone, without formwork",
+"unit": "cu m",
+"rate": 3661.3,
+"page": 53,
+"part": "Concrete"
+},
+"05010BA": {
+"text": "Pier and column concrete, 1:2:4, 20 mm stone, up to floor two, without formwork",
+"unit": "cu m",
+"rate": 3661.3,
+"page": 53,
+"part": "Concrete"
+},
+"05011AA": {
+"text": "RCC 1:2:4, foundations, footings, column bases and mass work, without steel/formwork",
+"unit": "cu m",
+"rate": 3923.53,
+"page": 53,
+"part": "Concrete"
+},
+"05011BA": {
+"text": "RCC 1:2:4, slabs, landings, beams and cantilevers to floor two, without steel/formwork",
+"unit": "cu m",
+"rate": 4012.47,
+"page": 53,
+"part": "Concrete"
+},
+"05011DA": {
+"text": "RCC 1:2:4, columns, posts and struts to floor two, without steel/formwork",
+"unit": "cu m",
+"rate": 4012.47,
+"page": 53,
+"part": "Concrete"
+},
+"05011EA": {
+"text": "RCC 1:2:4, stairs excluding landings to floor two, without steel/formwork",
+"unit": "cu m",
+"rate": 4765.47,
+"page": 53,
+"part": "Concrete"
+},
+"05011KA": {
+"text": "RCC 1:2:4, vertical and horizontal members to floor two, without steel/formwork",
+"unit": "cu m",
+"rate": 4241.15,
+"page": 54,
+"part": "Concrete"
+},
+"05012A": {
+"text": "RCC sunshades, 1:2:4 up to 10 cm thick to floor two, with formwork, without steel",
+"unit": "cu m",
+"rate": 6487.07,
+"page": 54,
+"part": "Concrete"
+},
+"05013A": {
+"text": "RCC reinforcement, mild steel, bent, tied and placed up to floor two",
+"unit": "kg",
+"rate": 59.98,
+"page": 54,
+"part": "Concrete"
+},
+"05014AA": {
+"text": "RCC reinforcement, HYSD bars, bent, tied and placed up to floor two",
+"unit": "kg",
+"rate": 62.18,
+"page": 54,
+"part": "Concrete"
+},
+"05014BA": {
+"text": "RCC reinforcement, Fe 415 TMT bars, bent, tied and placed up to floor two",
+"unit": "kg",
+"rate": 66.59,
+"page": 54,
+"part": "Concrete"
+},
+"05014C": {
+"text": "Steel bars Fe 500D, cut, bent and tied",
+"unit": "kg",
+"rate": 75.46,
+"page": 54,
+"part": "Concrete"
+},
+"05015A": {
+"text": "Extra for lifting RCC concrete above floor two, without steel",
+"unit": "cu m",
+"rate": 39.85,
+"page": 54,
+"part": "Concrete"
+},
+"05016A": {
+"text": "Extra for lifting RCC reinforcing steel above floor two",
+"unit": "kg",
+"rate": 0.99,
+"page": 54,
+"part": "Concrete"
+},
+"05017": {
+"text": "Deduct for omitting smooth 1:3 mortar finish on exposed RCC faces",
+"unit": "sq m",
+"rate": 140.25,
+"page": 54,
+"part": "Concrete"
+},
+"05018": {
+"text": "Drip groove and moulding on RCC sunshade",
+"unit": "m",
+"rate": 41.25,
+"page": 54,
+"part": "Concrete"
+},
+"05019A": {
+"text": "Precast concrete grille, 50 mm thick, 1:2:4 mix with 1.6 mm wire, up to floor two",
+"unit": "sq m",
+"rate": 701.25,
+"page": 55,
+"part": "Concrete"
+},
+"05019B": {
+"text": "Precast concrete grille, 40 mm thick, 1:2:4 mix with 1.6 mm wire, up to floor two",
+"unit": "sq m",
+"rate": 640.2,
+"page": 55,
+"part": "Concrete"
+},
+"05019C": {
+"text": "Precast concrete grille, 25 mm thick, 1:2:4 mix with 1.6 mm wire, up to floor two",
+"unit": "sq m",
+"rate": 608.85,
+"page": 55,
+"part": "Concrete"
+},
+"05019D": {
+"text": "Precast concrete grille, 75 mm thick, 1:2:4 mix with 1.6 mm wire, up to floor two",
+"unit": "sq m",
+"rate": 759.0,
+"page": 55,
+"part": "Concrete"
+},
+"05019E": {
+"text": "Precast concrete grille, 100 mm thick, 1:2:4 mix with 1.6 mm wire, up to floor two",
+"unit": "sq m",
+"rate": 798.6,
+"page": 55,
+"part": "Concrete"
+},
+"05020": {
+"text": "Extra for lifting and fixing precast RCC units above floor two",
+"unit": "sq m",
+"rate": 9.93,
+"page": 55,
+"part": "Concrete"
+},
+"05021A": {
+"text": "Damp-proof course, 25 mm concrete, 1:2:4 with 10 mm stone",
+"unit": "sq m",
+"rate": 308.55,
+"page": 55,
+"part": "Concrete"
+},
+"05022": {
+"text": "Extra for mixing waterproofing additive into cement concrete",
+"unit": "litre or kg",
+"rate": 48.67,
+"page": 55,
+"part": "Concrete"
+},
+"05023AA": {
+"text": "RCC M150, foundations, footings, column bases and mass work, without steel/formwork",
+"unit": "cu m",
+"rate": 3871.39,
+"page": 56,
+"part": "Concrete"
+},
+"05023BA": {
+"text": "RCC M150, walls above foundation to floor two, without steel/formwork",
+"unit": "cu m",
+"rate": 4153.23,
+"page": 56,
+"part": "Concrete"
+},
+"05023CA": {
+"text": "RCC M150, slabs, landings, beams and cantilevers to floor two, without steel/formwork",
+"unit": "cu m",
+"rate": 4129.42,
+"page": 56,
+"part": "Concrete"
+},
+"05023DA": {
+"text": "RCC M150, columns, posts and struts to floor two, without steel/formwork",
+"unit": "cu m",
+"rate": 4227.26,
+"page": 56,
+"part": "Concrete"
+},
+"05023EA": {
+"text": "RCC M150, stairs excluding landings to floor two, without steel/formwork",
+"unit": "cu m",
+"rate": 5133.99,
+"page": 56,
+"part": "Concrete"
+},
+"05023KA": {
+"text": "RCC M150, vertical and horizontal members to floor two, without steel/formwork",
+"unit": "cu m",
+"rate": 4509.41,
+"page": 56,
+"part": "Concrete"
+},
+"05024AA": {
+"text": "RCC M20 in footings, without formwork and steel",
+"unit": "cu m",
+"rate": 3977.88,
+"page": 56,
+"part": "Concrete"
+},
+"05024BA": {
+"text": "RCC M200, walls above foundation to floor two, without steel/formwork",
+"unit": "cu m",
+"rate": 4484.17,
+"page": 56,
+"part": "Concrete"
+},
+"05024CA": {
+"text": "RCC M20 in slabs, beams and lintels, without formwork and steel",
+"unit": "cu m",
+"rate": 4460.36,
+"page": 57,
+"part": "Concrete"
+},
+"05024DA": {
+"text": "RCC M20 in columns, without formwork and steel",
+"unit": "cu m",
+"rate": 4558.2,
+"page": 57,
+"part": "Concrete"
+},
+"05024EA": {
+"text": "RCC M20 in stairs, without formwork and steel",
+"unit": "cu m",
+"rate": 5418.91,
+"page": 57,
+"part": "Concrete"
+},
+"05024KA": {
+"text": "RCC M200, vertical and horizontal members to floor two, without steel/formwork",
+"unit": "cu m",
+"rate": 4701.97,
+"page": 57,
+"part": "Concrete"
+},
+"05025AA": {
+"text": "RCC M250, foundations, footings, column bases and mass work, without steel/formwork",
+"unit": "cu m",
+"rate": 4238.04,
+"page": 57,
+"part": "Concrete"
+},
+"05025BA": {
+"text": "RCC M250, walls above foundation to floor two, without steel/formwork",
+"unit": "cu m",
+"rate": 4519.88,
+"page": 57,
+"part": "Concrete"
+},
+"05025CA": {
+"text": "RCC M250, slabs, landings, beams and cantilevers to floor two, without steel/formwork",
+"unit": "cu m",
+"rate": 4496.07,
+"page": 57,
+"part": "Concrete"
+},
+"05025DA": {
+"text": "RCC M250, columns, posts and struts to floor two, without steel/formwork",
+"unit": "cu m",
+"rate": 4593.91,
+"page": 58,
+"part": "Concrete"
+},
+"05026A": {
+"text": "RCC slab, smooth 1:2:4, up to 8 cm thick, with formwork, without steel",
+"unit": "cu m",
+"rate": 8272.32,
+"page": 58,
+"part": "Concrete"
+},
+"05026B": {
+"text": "RCC slab, smooth 1:2:4, over 8 to 10 cm thick, with formwork, without steel",
+"unit": "cu m",
+"rate": 7401.59,
+"page": 58,
+"part": "Concrete"
+},
+"05026C": {
+"text": "RCC slab, smooth 1:2:4, over 10 to 13 cm thick, with formwork, without steel",
+"unit": "cu m",
+"rate": 6819.95,
+"page": 58,
+"part": "Concrete"
+},
+"05026D": {
+"text": "RCC slab, smooth 1:2:4, over 13 to 15 cm thick, with formwork, without steel",
+"unit": "cu m",
+"rate": 6241.78,
+"page": 58,
+"part": "Concrete"
+},
+"05027A": {
+"text": "RCC slab, smooth M150, up to 8 cm thick, with formwork, without steel",
+"unit": "cu m",
+"rate": 8379.89,
+"page": 58,
+"part": "Concrete"
+},
+"05027B": {
+"text": "RCC slab, smooth M150, over 8 to 10 cm thick, with formwork, without steel",
+"unit": "cu m",
+"rate": 7509.16,
+"page": 59,
+"part": "Concrete"
+},
+"05027C": {
+"text": "RCC slab, smooth M150, over 10 to 13 cm thick, with formwork, without steel",
+"unit": "cu m",
+"rate": 6704.61,
+"page": 59,
+"part": "Concrete"
+},
+"05027D": {
+"text": "RCC slab, smooth M150, over 13 to 15 cm thick, with formwork, without steel",
+"unit": "cu m",
+"rate": 6349.35,
+"page": 59,
+"part": "Concrete"
+},
+"05028A": {
+"text": "RCC slab, exposed 1:2:4, up to 8 cm thick, with formwork, without steel",
+"unit": "cu m",
+"rate": 9447.57,
+"page": 59,
+"part": "Concrete"
+},
+"05028B": {
+"text": "RCC slab, exposed 1:2:4, over 8 to 10 cm thick, with formwork, without steel",
+"unit": "cu m",
+"rate": 8341.79,
+"page": 59,
+"part": "Concrete"
+},
+"05028C": {
+"text": "RCC slab, exposed 1:2:4, over 10 to 13 cm thick, with formwork, without steel",
+"unit": "cu m",
+"rate": 7380.23,
+"page": 59,
+"part": "Concrete"
+},
+"05028D": {
+"text": "RCC slab, exposed 1:2:4, over 13 to 15 cm thick, with formwork, without steel",
+"unit": "cu m",
+"rate": 6868.9,
+"page": 60,
+"part": "Concrete"
+},
+"05029A": {
+"text": "RCC slab, exposed M150, up to 8 cm thick, with formwork, without steel",
+"unit": "cu m",
+"rate": 9555.14,
+"page": 60,
+"part": "Concrete"
+},
+"05029B": {
+"text": "RCC slab, exposed M150, over 8 to 10 cm thick, with formwork, without steel",
+"unit": "cu m",
+"rate": 8449.36,
+"page": 60,
+"part": "Concrete"
+},
+"05029C": {
+"text": "RCC slab, exposed M150, over 10 to 13 cm thick, with formwork, without steel",
+"unit": "cu m",
+"rate": 7427.62,
+"page": 60,
+"part": "Concrete"
+},
+"05029D": {
+"text": "RCC slab, exposed M150, over 13 to 15 cm thick, with formwork, without steel",
+"unit": "cu m",
+"rate": 6976.47,
+"page": 60,
+"part": "Concrete"
+},
+"05030": {
+"text": "RCC lintel, smooth 1:2:4 concrete with 20 mm stone, with formwork, without steel",
+"unit": "cu m",
+"rate": 8634.45,
+"page": 60,
+"part": "Concrete"
+},
+"05031A1": {
+"text": "RCC beam, smooth 1:2:4, 0.05 to 0.08 sq m section, with formwork, without steel",
+"unit": "cu m",
+"rate": 8508.71,
+"page": 60,
+"part": "Concrete"
+},
+"05031A2": {
+"text": "RCC beam, smooth 1:2:4, over 0.08 to 0.12 sq m section, with formwork, without steel",
+"unit": "cu m",
+"rate": 7589.7,
+"page": 61,
+"part": "Concrete"
+},
+"05031A3": {
+"text": "RCC beam, smooth 1:2:4, over 0.12 to 0.18 sq m section, with formwork, without steel",
+"unit": "cu m",
+"rate": 6512.94,
+"page": 61,
+"part": "Concrete"
+},
+"05031B1": {
+"text": "RCC column, smooth 1:2:4, 0.05 to 0.08 sq m section, with formwork, without steel",
+"unit": "cu m",
+"rate": 11665.5,
+"page": 61,
+"part": "Concrete"
+},
+"05031B2": {
+"text": "RCC column, smooth 1:2:4, over 0.08 to 0.18 sq m section, with formwork, without steel",
+"unit": "cu m",
+"rate": 10494.0,
+"page": 61,
+"part": "Concrete"
+},
+"05031B3": {
+"text": "RCC column, smooth 1:2:4, over 0.12 to 0.18 sq m section, with formwork, without steel",
+"unit": "cu m",
+"rate": 8606.8,
+"page": 61,
+"part": "Concrete"
+},
+"05032A1": {
+"text": "RCC beam, exposed ordinary M150, 0.05 to 0.08 sq m, with formwork, without steel",
+"unit": "cu m",
+"rate": 10339.66,
+"page": 61,
+"part": "Concrete"
+},
+"05032A2": {
+"text": "RCC beam, exposed controlled M150, over 0.08 to 0.12 sq m, with formwork, without steel",
+"unit": "cu m",
+"rate": 9075.6,
+"page": 62,
+"part": "Concrete"
+},
+"05032A3": {
+"text": "RCC beam, exposed controlled M150, over 0.12 to 0.18 sq m, with formwork, without steel",
+"unit": "cu m",
+"rate": 7594.55,
+"page": 62,
+"part": "Concrete"
+},
+"05032B1": {
+"text": "RCC column, exposed controlled M150, 0.05 to 0.08 sq m, with formwork, without steel",
+"unit": "cu m",
+"rate": 13615.8,
+"page": 62,
+"part": "Concrete"
+},
+"05032B2": {
+"text": "RCC column, exposed controlled M150, over 0.08 to 0.18 sq m, with formwork, without steel",
+"unit": "cu m",
+"rate": 12109.35,
+"page": 62,
+"part": "Concrete"
+},
+"05032B3": {
+"text": "RCC column, exposed controlled M150, over 0.12 to 0.18 sq m, with formwork, without steel",
+"unit": "cu m",
+"rate": 9786.24,
+"page": 62,
+"part": "Concrete"
+},
+"05033A1": {
+"text": "RCC beam, exposed controlled M200, 0.05 to 0.08 sq m, with formwork, without steel",
+"unit": "cu m",
+"rate": 10656.09,
+"page": 62,
+"part": "Concrete"
+},
+"05033A2": {
+"text": "RCC beam, exposed controlled M200, over 0.08 to 0.12 sq m, with formwork, without steel",
+"unit": "cu m",
+"rate": 9392.03,
+"page": 62,
+"part": "Concrete"
+},
+"05033A3": {
+"text": "RCC beam, exposed controlled M200, over 0.12 to 0.18 sq m, with formwork, without steel",
+"unit": "cu m",
+"rate": 7910.98,
+"page": 63,
+"part": "Concrete"
+},
+"05033B1": {
+"text": "RCC column, exposed controlled M200, 0.05 to 0.08 sq m, with formwork, without steel",
+"unit": "cu m",
+"rate": 14214.75,
+"page": 63,
+"part": "Concrete"
+},
+"05033B2": {
+"text": "RCC column, exposed controlled M200, over 0.08 to 0.18 sq m, with formwork, without steel",
+"unit": "cu m",
+"rate": 12452.8,
+"page": 63,
+"part": "Concrete"
+},
+"05033B3": {
+"text": "RCC column, exposed controlled M200, over 0.12 to 0.18 sq m, with formwork, without steel",
+"unit": "cu m",
+"rate": 10102.67,
+"page": 63,
+"part": "Concrete"
+},
+"05034A1": {
+"text": "RCC beam, exposed controlled M250, 0.05 to 0.08 sq m, with formwork, without steel",
+"unit": "cu m",
+"rate": 10717.09,
+"page": 63,
+"part": "Concrete"
+},
+"05034A2": {
+"text": "RCC beam, exposed controlled M250, over 0.08 to 0.12 sq m, with formwork, without steel",
+"unit": "cu m",
+"rate": 9453.03,
+"page": 63,
+"part": "Concrete"
+},
+"05034A3": {
+"text": "RCC beam, exposed controlled M250, over 0.12 to 0.18 sq m, with formwork, without steel",
+"unit": "cu m",
+"rate": 7971.98,
+"page": 63,
+"part": "Concrete"
+},
+"05034B1": {
+"text": "RCC column, exposed controlled M250, 0.05 to 0.08 sq m, with formwork, without steel",
+"unit": "cu m",
+"rate": 14478.75,
+"page": 64,
+"part": "Concrete"
+},
+"05034B2": {
+"text": "RCC column, exposed controlled M250, over 0.08 to 0.18 sq m, with formwork, without steel",
+"unit": "cu m",
+"rate": 12513.8,
+"page": 64,
+"part": "Concrete"
+},
+"05034B3": {
+"text": "RCC column, exposed controlled M250, over 0.12 to 0.18 sq m, with formwork, without steel",
+"unit": "cu m",
+"rate": 10163.67,
+"page": 64,
+"part": "Concrete"
+},
+"05035": {
+"text": "Polymer corrosion protection for reinforcing steel in coastal RCC structures",
+"unit": "tonne",
+"rate": 4012.8,
+"page": 64,
+"part": "Concrete"
+},
+"05047": {
+"text": "Expansion joint board, 100 mm thick, cut and fitted",
+"unit": "sq m",
+"rate": 2952.53,
+"page": 64,
+"part": "Concrete"
+},
+"05048": {
+"text": "Expansion joint filler, 50 mm UV-resistant closed-cell polyethylene foam",
+"unit": "sq m",
+"rate": 1476.27,
+"page": 64,
+"part": "Concrete"
+},
+"05049": {
+"text": "Expansion joint filler, 25 mm UV-resistant closed-cell polyethylene foam",
+"unit": "sq m",
+"rate": 738.13,
+"page": 64,
+"part": "Concrete"
+},
+"05050": {
+"text": "Expansion joint seal, 100 mm flexible membrane system with 4 mm aluminium cover",
+"unit": "sq m",
+"rate": 4724.75,
+"page": 65,
+"part": "Concrete"
+},
+"05051": {
+"text": "Expansion joint sealing, polymer and PU foam in 50 x 12.5 mm groove",
+"unit": "sq m",
+"rate": 510.29,
+"page": 65,
+"part": "Concrete"
+},
+"05052": {
+"text": "Expansion joint sealing, polymer and PU foam in 25 x 12.5 mm groove",
+"unit": "sq m",
+"rate": 270.97,
+"page": 65,
+"part": "Concrete"
+},
+"05053": {
+"text": "Expansion joint cover, exterior composite panel 25 cm wide and 3 mm thick",
+"unit": "sq m",
+"rate": 1043.9,
+"page": 65,
+"part": "Concrete"
+},
+"05054": {
+"text": "Pumped ready-mix M150, up to 10 km, without steel/formwork, finishing or fly ash",
+"unit": "cu m",
+"rate": 3790.21,
+"page": 66,
+"part": "Concrete"
+},
+"05055": {
+"text": "Pumped ready-mix M200, up to 10 km, without steel/formwork, finishing or fly ash",
+"unit": "cu m",
+"rate": 4793.1,
+"page": 66,
+"part": "Concrete"
+},
+"05056": {
+"text": "Pumped ready-mix M250, 450 kg cement, without steel/formwork, finishing or fly ash",
+"unit": "cu m",
+"rate": 4853.56,
+"page": 67,
+"part": "Concrete"
+},
+"05057": {
+"text": "Pumped ready-mix M300, 475 kg cement, without steel/formwork, finishing or fly ash",
+"unit": "cu m",
+"rate": 5043.66,
+"page": 67,
+"part": "Concrete"
+},
+"05058": {
+"text": "Pumped ready-mix M350, 500 kg cement, without steel/formwork, finishing or fly ash",
+"unit": "cu m",
+"rate": 5140.94,
+"page": 68,
+"part": "Concrete"
+},
+"05059": {
+"text": "Exterior waterproof coating, breathable 100% acrylic with carbonation protection",
+"unit": "sq m",
+"rate": 114.77,
+"page": 68,
+"part": "Concrete"
+},
+"05060": {
+"text": "Expansion joint filler, black compressible moulded board for 12 mm gap",
+"unit": "sq m",
+"rate": 579.8,
+"page": 68,
+"part": "Concrete"
+},
+"05061": {
+"text": "Expansion joint filler, black compressible moulded board for 20 mm gap",
+"unit": "sq m",
+"rate": 788.78,
+"page": 69,
+"part": "Concrete"
+},
+"05062": {
+"text": "Expansion joint filler, black compressible moulded board for 40 mm gap",
+"unit": "sq m",
+"rate": 1311.26,
+"page": 69,
+"part": "Concrete"
+},
+"05063": {
+"text": "Joint sealant, two-part polysulphide with primer for 12 mm joint",
+"unit": "m",
+"rate": 174.9,
+"page": 69,
+"part": "Concrete"
+},
+"05064": {
+"text": "Joint sealant, two-part polysulphide with primer for 20 mm joint",
+"unit": "m",
+"rate": 253.07,
+"page": 69,
+"part": "Concrete"
+},
+"06001AA": {
+"text": "Foundation and plinth brickwork, cement mortar 1:5, modular bricks",
+"unit": "cu m",
+"rate": 4345.02,
+"page": 70,
+"part": "Brick work"
+},
+"06001BA": {
+"text": "Foundation and plinth brickwork, cement mortar 1:5, conventional bricks",
+"unit": "cu m",
+"rate": 4011.66,
+"page": 70,
+"part": "Brick work"
+},
+"06001CA": {
+"text": "Foundation and plinth brickwork, cement mortar 1:5, fly ash bricks",
+"unit": "cu m",
+"rate": 4847.7,
+"page": 70,
+"part": "Brick work"
+},
+"06002AA": {
+"text": "Foundation and plinth brickwork, cement mortar 1:6, modular bricks",
+"unit": "cu m",
+"rate": 4241.7,
+"page": 70,
+"part": "Brick work"
+},
+"06002BA": {
+"text": "Brick work, conventional bricks, cement mortar 1:6",
+"unit": "cu m",
+"rate": 3981.21,
+"page": 70,
+"part": "Brick work"
+},
+"06002CA": {
+"text": "Brick work, fly ash bricks, cement mortar 1:6",
+"unit": "cu m",
+"rate": 4742.1,
+"page": 70,
+"part": "Brick work"
+},
+"06003AA": {
+"text": "Foundation and plinth brickwork, cement mortar 1:8, modular bricks",
+"unit": "cu m",
+"rate": 4134.53,
+"page": 70,
+"part": "Brick work"
+},
+"06003BA": {
+"text": "Foundation and plinth brickwork, cement mortar 1:8, conventional bricks",
+"unit": "cu m",
+"rate": 3858.73,
+"page": 70,
+"part": "Brick work"
+},
+"06003CA": {
+"text": "Foundation and plinth brickwork, cement mortar 1:8, fly ash bricks",
+"unit": "cu m",
+"rate": 4649.7,
+"page": 70,
+"part": "Brick work"
+},
+"06004AA": {
+"text": "Foundation and plinth brickwork, lime mortar 1:1.5, modular bricks",
+"unit": "cu m",
+"rate": 4143.97,
+"page": 71,
+"part": "Brick work"
+},
+"06004BA": {
+"text": "Foundation and plinth brickwork, lime mortar 1:1.5, conventional bricks",
+"unit": "cu m",
+"rate": 3869.52,
+"page": 71,
+"part": "Brick work"
+},
+"06004CA": {
+"text": "Foundation and plinth brickwork, lime mortar 1:1.5, fly ash bricks",
+"unit": "cu m",
+"rate": 4621.65,
+"page": 71,
+"part": "Brick work"
+},
+"06005AA": {
+"text": "Foundation and plinth brickwork, lime mortar 1:2, modular bricks",
+"unit": "cu m",
+"rate": 4124.97,
+"page": 71,
+"part": "Brick work"
+},
+"06005BA": {
+"text": "Foundation and plinth brickwork, lime mortar 1:2, conventional bricks",
+"unit": "cu m",
+"rate": 3847.81,
+"page": 71,
+"part": "Brick work"
+},
+"06005CA": {
+"text": "Foundation and plinth brickwork, lime mortar 1:2, fly ash bricks",
+"unit": "cu m",
+"rate": 4580.4,
+"page": 71,
+"part": "Brick work"
+},
+"06006A": {
+"text": "Extra for modular brickwork above plinth to floor two",
+"unit": "cu m",
+"rate": 262.35,
+"page": 71,
+"part": "Brick work"
+},
+"06006B": {
+"text": "Extra for brick work above plinth, conventional bricks",
+"unit": "cu m",
+"rate": 272.25,
+"page": 71,
+"part": "Brick work"
+},
+"06006C": {
+"text": "Extra for brick work above plinth, fly ash bricks",
+"unit": "cu m",
+"rate": 272.25,
+"page": 71,
+"part": "Brick work"
+},
+"06007A1A": {
+"text": "Extra for brickwork above floor two, item 1 (6.12), modular bricks",
+"unit": "per floor and cu m",
+"rate": 42.66,
+"page": 71,
+"part": "Brick work"
+},
+"06007A2A": {
+"text": "Extra for brickwork above floor two, item 1 (6.12), conventional bricks",
+"unit": "per floor and cu m",
+"rate": 40.09,
+"page": 71,
+"part": "Brick work"
+},
+"06007A3A": {
+"text": "Extra for brickwork above floor two, item 1 (6.12), fly ash bricks",
+"unit": "per floor and cu m",
+"rate": 49.26,
+"page": 71,
+"part": "Brick work"
+},
+"06007B1A": {
+"text": "Extra for brickwork above floor two, item 2 (6.13), modular bricks",
+"unit": "per floor and cu m",
+"rate": 42.42,
+"page": 72,
+"part": "Brick work"
+},
+"06007B2A": {
+"text": "Extra for brickwork above floor two, item 2 (6.13), conventional bricks",
+"unit": "per floor and cu m",
+"rate": 39.79,
+"page": 72,
+"part": "Brick work"
+},
+"06007B3A": {
+"text": "Extra for brickwork above floor two, item 2 (6.13), fly ash bricks",
+"unit": "per floor and cu m",
+"rate": 48.96,
+"page": 72,
+"part": "Brick work"
+},
+"06007C1A": {
+"text": "Extra for brickwork above floor two, item 3, modular bricks",
+"unit": "per floor and cu m",
+"rate": 41.32,
+"page": 72,
+"part": "Brick work"
+},
+"06007C2A": {
+"text": "Extra for brickwork above floor two, item 3, conventional bricks",
+"unit": "per floor and cu m",
+"rate": 38.56,
+"page": 72,
+"part": "Brick work"
+},
+"06007C3A": {
+"text": "Extra for brickwork above floor two, item 3, fly ash bricks",
+"unit": "per floor and cu m",
+"rate": 47.74,
+"page": 72,
+"part": "Brick work"
+},
+"06007D1A": {
+"text": "Extra for brickwork above floor two, item 4, modular bricks",
+"unit": "per floor and cu m",
+"rate": 41.42,
+"page": 72,
+"part": "Brick work"
+},
+"06007D2A": {
+"text": "Extra for brickwork above floor two, item 4, conventional bricks",
+"unit": "per floor and cu m",
+"rate": 38.67,
+"page": 72,
+"part": "Brick work"
+},
+"06007D3A": {
+"text": "Extra for brickwork above floor two, item 4, fly ash bricks",
+"unit": "per floor and cu m",
+"rate": 47.84,
+"page": 72,
+"part": "Brick work"
+},
+"06007E1A": {
+"text": "Extra for brickwork above floor two, item 5, modular bricks",
+"unit": "per floor and cu m",
+"rate": 41.23,
+"page": 72,
+"part": "Brick work"
+},
+"06008A1A": {
+"text": "Half-brick masonry, cement mortar 1:4, modular bricks, foundation and plinth",
+"unit": "sq m",
+"rate": 584.68,
+"page": 72,
+"part": "Brick work"
+},
+"06008A2A": {
+"text": "Half-brick masonry, cement mortar 1:4, conventional bricks, foundation and plinth",
+"unit": "sq m",
+"rate": 593.9,
+"page": 72,
+"part": "Brick work"
+},
+"06008A3A": {
+"text": "Half-brick masonry, cement mortar 1:4, fly ash bricks, foundation and plinth",
+"unit": "sq m",
+"rate": 673.2,
+"page": 72,
+"part": "Brick work"
+},
+"06008B1A": {
+"text": "Half-brick masonry, cement mortar 1:5, modular bricks, foundation and plinth",
+"unit": "sq m",
+"rate": 575.39,
+"page": 72,
+"part": "Brick work"
+},
+"06008B2A": {
+"text": "Half-brick wall, conventional bricks, cement mortar 1:5",
+"unit": "sq m",
+"rate": 583.49,
+"page": 72,
+"part": "Brick work"
+},
+"06008B3A": {
+"text": "Half-brick wall, fly ash bricks, cement mortar 1:5",
+"unit": "sq m",
+"rate": 660.0,
+"page": 73,
+"part": "Brick work"
+},
+"06008C1A": {
+"text": "Half-brick masonry, lime mortar 1:1.5, modular bricks, foundation and plinth",
+"unit": "sq m",
+"rate": 560.58,
+"page": 73,
+"part": "Brick work"
+},
+"06008C2A": {
+"text": "Half-brick masonry, lime mortar 1:1.5, conventional bricks, foundation and plinth",
+"unit": "sq m",
+"rate": 566.91,
+"page": 73,
+"part": "Brick work"
+},
+"06008C3A": {
+"text": "Half-brick masonry, lime mortar 1:1.5, fly ash bricks, foundation and plinth",
+"unit": "sq m",
+"rate": 633.6,
+"page": 73,
+"part": "Brick work"
+},
+"06008E2A": {
+"text": "Extra for brickwork above floor two, item 5, conventional bricks",
+"unit": "cu m",
+"rate": 40.09,
+"page": 73,
+"part": "Brick work"
+},
+"06009AA": {
+"text": "Half-brick work, modular, 1:3 mortar, 2 x 6 mm bars every third course, foundation/plinth",
+"unit": "sq m",
+"rate": 645.35,
+"page": 73,
+"part": "Brick work"
+},
+"06009BA": {
+"text": "Half-brick work, conventional, 1:3 mortar, 2 x 6 mm bars every third course, foundation/plinth",
+"unit": "sq m",
+"rate": 656.64,
+"page": 73,
+"part": "Brick work"
+},
+"06009CA": {
+"text": "Half-brick work, fly ash, 1:3 mortar, 2 x 6 mm bars every third course, foundation/plinth",
+"unit": "sq m",
+"rate": 740.85,
+"page": 73,
+"part": "Brick work"
+},
+"06009E3A": {
+"text": "Extra for brickwork above floor two, item 5, fly ash bricks",
+"unit": "cu m",
+"rate": 45.87,
+"page": 73,
+"part": "Brick work"
+},
+"06010A": {
+"text": "Extra for modular half-brick masonry above plinth to floor two",
+"unit": "sq m",
+"rate": 47.85,
+"page": 74,
+"part": "Brick work"
+},
+"06010B": {
+"text": "Extra for half-brick wall above plinth, conventional bricks",
+"unit": "sq m",
+"rate": 52.8,
+"page": 74,
+"part": "Brick work"
+},
+"06010C": {
+"text": "Extra for half-brick wall above plinth, fly ash bricks",
+"unit": "sq m",
+"rate": 52.8,
+"page": 74,
+"part": "Brick work"
+},
+"06011AA": {
+"text": "Extra for modular half-brick masonry above floor two",
+"unit": "sq m",
+"rate": 5.85,
+"page": 74,
+"part": "Brick work"
+},
+"06011BA": {
+"text": "Extra for conventional half-brick masonry above floor two",
+"unit": "sq m",
+"rate": 5.94,
+"page": 74,
+"part": "Brick work"
+},
+"06011CA": {
+"text": "Extra for fly ash half-brick masonry above floor two",
+"unit": "sq m",
+"rate": 7.03,
+"page": 74,
+"part": "Brick work"
+},
+"06012AA": {
+"text": "Honeycomb brickwork, half-brick thick, burnt clay bricks, cement mortar 1:4",
+"unit": "sq m",
+"rate": 304.53,
+"page": 74,
+"part": "Brick work"
+},
+"06012BA": {
+"text": "Honeycomb brickwork, half-brick thick, burnt clay bricks, cement mortar 1:5",
+"unit": "sq m",
+"rate": 298.38,
+"page": 74,
+"part": "Brick work"
+},
+"06012CA": {
+"text": "Honeycomb brickwork, half-brick thick, fly ash bricks, cement mortar 1:5",
+"unit": "sq m",
+"rate": 348.15,
+"page": 74,
+"part": "Brick work"
+},
+"06014": {
+"text": "Aerated concrete block masonry, 1:5 cement mortar, above plinth to floor two",
+"unit": "cu m",
+"rate": 4483.73,
+"page": 74,
+"part": "Brick work"
+},
+"06015": {
+"text": "Precast hollow-core wall, lightweight M20 concrete, 92 mm thick, 600 mm wide",
+"unit": "sq m",
+"rate": 747.0,
+"page": 74,
+"part": "Brick work"
+},
+"06016": {
+"text": "Precast hollow-core wall, lightweight M20 concrete, 120 mm thick, 600 mm wide",
+"unit": "sq m",
+"rate": 842.0,
+"page": 75,
+"part": "Brick work"
+},
+"06017": {
+"text": "Precast hollow-core wall, regular M35 concrete, 92 mm thick, 600 mm wide",
+"unit": "sq m",
+"rate": 777.0,
+"page": 75,
+"part": "Brick work"
+},
+"06018": {
+"text": "Precast hollow-core wall, regular M35 concrete, 120 mm thick, 600 mm wide",
+"unit": "sq m",
+"rate": 875.0,
+"page": 75,
+"part": "Brick work"
+},
+"07001AA": {
+"text": "Uncoursed hard stone rubble masonry, foundation and plinth, cement mortar 1:6",
+"unit": "cu m",
+"rate": 2475.26,
+"page": 76,
+"part": "Stone masonry"
+},
+"07001BA": {
+"text": "Uncoursed hard stone rubble masonry, foundation and plinth, cement mortar 1:5",
+"unit": "cu m",
+"rate": 2517.13,
+"page": 76,
+"part": "Stone masonry"
+},
+"07001CA": {
+"text": "Uncoursed hard stone rubble masonry, foundation and plinth, lime mortar 1:1.5",
+"unit": "cu m",
+"rate": 2321.69,
+"page": 76,
+"part": "Stone masonry"
+},
+"07002": {
+"text": "Extra for uncoursed rubble masonry above plinth to floor two, item 7.6",
+"unit": "cu m",
+"rate": 363.0,
+"page": 76,
+"part": "Stone masonry"
+},
+"07003A": {
+"text": "Extra for lifting superstructure masonry above floor two, per cu m",
+"unit": "cu m",
+"rate": 24.75,
+"page": 76,
+"part": "Stone masonry"
+},
+"07004A": {
+"text": "Coursed rubble masonry, foundation and plinth, cement mortar 1:6",
+"unit": "cu m",
+"rate": 3301.47,
+"page": 76,
+"part": "Stone masonry"
+},
+"07005AA": {
+"text": "Coursed rubble masonry, foundation and plinth, cement mortar 1:5",
+"unit": "cu m",
+"rate": 3339.54,
+"page": 76,
+"part": "Stone masonry"
+},
+"07005BA": {
+"text": "Coursed rubble masonry, foundation and plinth, cement mortar 1:4",
+"unit": "cu m",
+"rate": 3451.06,
+"page": 76,
+"part": "Stone masonry"
+},
+"07005CA": {
+"text": "Coursed rubble masonry, foundation and plinth, cement mortar 1:3",
+"unit": "cu m",
+"rate": 3658.16,
+"page": 76,
+"part": "Stone masonry"
+},
+"07006": {
+"text": "Extra for coursed rubble masonry above plinth to floor two, item 7.17",
+"unit": "per floor and cu m",
+"rate": 339.9,
+"page": 76,
+"part": "Stone masonry"
+},
+"07007A": {
+"text": "Extra for lifting superstructure masonry above floor two, per floor per cu m",
+"unit": "per floor and cu m",
+"rate": 36.1,
+"page": 76,
+"part": "Stone masonry"
+},
+"07008A": {
+"text": "Coursed white Bela stone masonry, superstructure, 1:1.5 lime mortar",
+"unit": "cu m",
+"rate": 4303.47,
+"page": 76,
+"part": "Stone masonry"
+},
+"07009A": {
+"text": "White Bela stone partition up to 15 cm thick, 1:4 cement mortar",
+"unit": "sq m",
+"rate": 510.36,
+"page": 76,
+"part": "Stone masonry"
+},
+"07010A": {
+"text": "Coursed white Bela stone masonry, superstructure, 1:5 coarse sand mortar",
+"unit": "cu m",
+"rate": 5125.45,
+"page": 77,
+"part": "Stone masonry"
+},
+"07011A": {
+"text": "Coursed white Bela stone masonry, superstructure, 1:6 coarse sand mortar",
+"unit": "cu m",
+"rate": 5098.8,
+"page": 77,
+"part": "Stone masonry"
+},
+"07012A": {
+"text": "Solid precast block masonry, 1:3:6 concrete, 1:6 cement mortar, foundation and plinth",
+"unit": "cu m",
+"rate": 3599.54,
+"page": 77,
+"part": "Stone masonry"
+},
+"07013": {
+"text": "Extra for precast concrete block masonry above plinth to floor two",
+"unit": "cu m",
+"rate": 272.25,
+"page": 77,
+"part": "Stone masonry"
+},
+"07014A": {
+"text": "Solid precast block partition, 10 cm thick, 1:3:6 concrete and 1:4 cement mortar",
+"unit": "sq m",
+"rate": 647.67,
+"page": 77,
+"part": "Stone masonry"
+},
+"07015": {
+"text": "Hollow concrete block wall, 90 mm, grade B (5.0), 1:1:8 cement-lime mortar",
+"unit": "sq m",
+"rate": 364.85,
+"page": 77,
+"part": "Stone masonry"
+},
+"07016": {
+"text": "Hollow concrete block wall, 140 mm, grade B (5.0), 1:1:8 cement-lime mortar",
+"unit": "sq m",
+"rate": 442.5,
+"page": 77,
+"part": "Stone masonry"
+},
+"07017": {
+"text": "Hollow concrete block wall, 190 mm, grade B (5.0), 1:1:8 cement-lime mortar",
+"unit": "sq m",
+"rate": 505.04,
+"page": 77,
+"part": "Stone masonry",
+"doubt": "The book names two mortars for this item: 1:4 in its first line, 1:1:8 in the line with the rate"
+},
+"09001AA": {
+"text": "Formwork, footings",
+"unit": "sq m",
+"rate": 171.68,
+"page": 78,
+"part": "Formwork"
+},
+"09001B1A": {
+"text": "Formwork, slabs up to 200 mm",
+"unit": "sq m",
+"rate": 252.0,
+"page": 78,
+"part": "Formwork"
+},
+"09001B2A": {
+"text": "Rough timber formwork up to 4 m, slab and landing soffits over 200 mm thick",
+"unit": "sq m",
+"rate": 270.9,
+"page": 78,
+"part": "Formwork"
+},
+"09001CA": {
+"text": "Rough timber formwork up to 4 m, walls, partitions and buttresses",
+"unit": "sq m",
+"rate": 229.95,
+"page": 78,
+"part": "Formwork"
+},
+"09001G1A": {
+"text": "Formwork, rectangular columns",
+"unit": "sq m",
+"rate": 297.68,
+"page": 79,
+"part": "Formwork"
+},
+"09001G2A": {
+"text": "Rough timber formwork up to 4 m, circular or curved columns and struts",
+"unit": "sq m",
+"rate": 422.1,
+"page": 79,
+"part": "Formwork"
+},
+"09001H1A": {
+"text": "Formwork, beams up to 1 m deep",
+"unit": "sq m",
+"rate": 192.15,
+"page": 79,
+"part": "Formwork"
+},
+"09001H2A": {
+"text": "Rough timber formwork up to 4 m, beam and lintel sides and soffits over 1 m deep",
+"unit": "sq m",
+"rate": 259.88,
+"page": 79,
+"part": "Formwork"
+},
+"09001IA": {
+"text": "Rough timber formwork up to 4 m, slab edges and breaks in floors and walls",
+"unit": "sq m",
+"rate": 67.73,
+"page": 79,
+"part": "Formwork"
+},
+"09001KA": {
+"text": "Rough timber formwork up to 4 m, brackets, step ends, column caps and bases",
+"unit": "sq m",
+"rate": 604.8,
+"page": 80,
+"part": "Formwork"
+},
+"09001LA": {
+"text": "Rough timber formwork up to 4 m, hoods, sunshades and corbels",
+"unit": "sq m",
+"rate": 155.78,
+"page": 80,
+"part": "Formwork"
+},
+"09001MA": {
+"text": "Formwork, stairs",
+"unit": "sq m",
+"rate": 242.55,
+"page": 80,
+"part": "Formwork"
+},
+"09001QA": {
+"text": "Rough timber formwork up to 4 m, vertical fins and sun breakers",
+"unit": "sq m",
+"rate": 382.73,
+"page": 80,
+"part": "Formwork"
+},
+"09002AA": {
+"text": "Extra for propping and centring over 4.0 to 5.0 m high",
+"unit": "sq m",
+"rate": 386.48,
+"page": 80,
+"part": "Formwork"
+},
+"09002BA": {
+"text": "Extra for propping and centring over 5.0 to 6.0 m high",
+"unit": "sq m",
+"rate": 682.01,
+"page": 81,
+"part": "Formwork"
+},
+"09002CA": {
+"text": "Extra for propping and centring over 6.0 to 7.0 m high",
+"unit": "sq m",
+"rate": 573.3,
+"page": 81,
+"part": "Formwork"
+},
+"09003AA": {
+"text": "Extra for fair-face steel sheet formwork, foundations, footings, column bases and mass concrete",
+"unit": "sq m",
+"rate": 94.02,
+"page": 81,
+"part": "Formwork"
+},
+"09003B1A": {
+"text": "Extra for fair-face steel sheet formwork, slab and landing soffits up to 200 mm thick",
+"unit": "sq m",
+"rate": 94.02,
+"page": 81,
+"part": "Formwork"
+},
+"09003B2A": {
+"text": "Extra for fair-face steel sheet formwork, slab and landing soffits over 200 mm thick",
+"unit": "sq m",
+"rate": 94.02,
+"page": 81,
+"part": "Formwork"
+},
+"09003CA": {
+"text": "Extra for fair-face steel sheet formwork, walls, partitions and buttresses",
+"unit": "sq m",
+"rate": 94.02,
+"page": 81,
+"part": "Formwork"
+},
+"09003G1A": {
+"text": "Extra for fair-face steel sheet formwork, square, rectangular or polygonal columns and struts",
+"unit": "sq m",
+"rate": 94.02,
+"page": 81,
+"part": "Formwork"
+},
+"09003G2A": {
+"text": "Extra for fair-face steel sheet formwork, circular or curved columns and struts",
+"unit": "sq m",
+"rate": 94.02,
+"page": 81,
+"part": "Formwork"
+},
+"09003H1A": {
+"text": "Extra for fair-face steel sheet formwork, beam and lintel sides and soffits up to 1 m deep",
+"unit": "sq m",
+"rate": 94.02,
+"page": 81,
+"part": "Formwork"
+},
+"09003H2A": {
+"text": "Extra for fair-face steel sheet formwork, beam and lintel sides and soffits over 1 m deep",
+"unit": "sq m",
+"rate": 94.02,
+"page": 82,
+"part": "Formwork"
+},
+"09003IA": {
+"text": "Extra for fair-face steel sheet formwork, slab edges and breaks in floors and walls",
+"unit": "sq m",
+"rate": 94.02,
+"page": 82,
+"part": "Formwork"
+},
+"09003KA": {
+"text": "Extra for fair-face steel sheet formwork, brackets, step ends, column caps and bases",
+"unit": "sq m",
+"rate": 94.02,
+"page": 82,
+"part": "Formwork"
+},
+"09003LA": {
+"text": "Extra for fair-face steel sheet formwork, hoods, sunshades and corbels",
+"unit": "sq m",
+"rate": 94.02,
+"page": 82,
+"part": "Formwork"
+},
+"09003MA": {
+"text": "Extra for fair-face steel sheet formwork, stairs and risers excluding landings",
+"unit": "sq m",
+"rate": 94.02,
+"page": 82,
+"part": "Formwork"
+},
+"09003QA": {
+"text": "Extra for fair-face steel sheet formwork, vertical fins and sun breakers",
+"unit": "sq m",
+"rate": 94.02,
+"page": 82,
+"part": "Formwork"
+},
+"10001A": {
+"text": "Wood in door frames",
+"unit": "cu m",
+"rate": 60204.0,
+"page": 83,
+"part": "Wood and joinery",
+"note": "602.04 for 10 cu dm in the book"
+},
+"10002A": {
+"text": "Structural timber framing for trusses, purlins, rafters, posts and plates",
+"unit": "cu dm",
+"rate": 1336.98,
+"page": 83,
+"part": "Wood and joinery"
+},
+"10003A": {
+"text": "Indian teak framing for partitions and false ceilings",
+"unit": "cu dm",
+"rate": 653.88,
+"page": 83,
+"part": "Wood and joinery"
+},
+"10004AA": {
+"text": "Teak shutter, 35 mm door or window, anodised aluminium hinges, fully panelled",
+"unit": "cu dm",
+"rate": 3902.35,
+"page": 83,
+"part": "Wood and joinery"
+},
+"10004BA": {
+"text": "Teak shutter, 35 mm door or window, anodised aluminium hinges, fully glazed",
+"unit": "sq m",
+"rate": 3211.96,
+"page": 83,
+"part": "Wood and joinery"
+},
+"10004CA": {
+"text": "Teak shutter, 35 mm door or window, anodised aluminium hinges, part glazed and panelled",
+"unit": "sq m",
+"rate": 3557.15,
+"page": 83,
+"part": "Wood and joinery"
+},
+"10005AA": {
+"text": "Teak shutter, 35 mm door or window, black steel hinges, fully panelled",
+"unit": "sq m",
+"rate": 3620.47,
+"page": 83,
+"part": "Wood and joinery"
+},
+"10005BA": {
+"text": "Teak shutter, 35 mm door or window, black steel hinges, fully glazed",
+"unit": "sq m",
+"rate": 2930.08,
+"page": 83,
+"part": "Wood and joinery"
+},
+"10005CA": {
+"text": "Teak shutter, 35 mm door or window, black steel hinges, part glazed and panelled",
+"unit": "sq m",
+"rate": 3275.28,
+"page": 83,
+"part": "Wood and joinery"
+},
+"10006AA": {
+"text": "Teak shutter, 25 mm cupboard, anodised aluminium hinges, fully panelled",
+"unit": "sq m",
+"rate": 3034.1,
+"page": 83,
+"part": "Wood and joinery"
+},
+"10006BA": {
+"text": "Teak shutter, 25 mm cupboard, anodised aluminium hinges, fully glazed",
+"unit": "sq m",
+"rate": 2594.74,
+"page": 84,
+"part": "Wood and joinery"
+},
+"10006CA": {
+"text": "Teak shutter, 25 mm cupboard, anodised aluminium hinges, part glazed and panelled",
+"unit": "sq m",
+"rate": 2814.42,
+"page": 84,
+"part": "Wood and joinery"
+},
+"10007AA": {
+"text": "Teak shutter, 25 mm cupboard, black steel hinges, fully panelled",
+"unit": "sq m",
+"rate": 3006.75,
+"page": 84,
+"part": "Wood and joinery"
+},
+"10007BA": {
+"text": "Teak shutter, 25 mm cupboard, black steel hinges, fully glazed",
+"unit": "sq m",
+"rate": 2567.38,
+"page": 84,
+"part": "Wood and joinery"
+},
+"10007CA": {
+"text": "Teak shutter, 25 mm cupboard, black steel hinges, part glazed and panelled",
+"unit": "sq m",
+"rate": 2787.06,
+"page": 84,
+"part": "Wood and joinery"
+},
+"10008A": {
+"text": "Extra for 40 mm shutters in place of 35 mm",
+"unit": "sq m",
+"rate": 201.02,
+"page": 84,
+"part": "Wood and joinery"
+},
+"10009AA": {
+"text": "Door or window shutter, 35 mm teak, anodised aluminium hinges, plywood panels",
+"unit": "sq m",
+"rate": 3459.09,
+"page": 84,
+"part": "Wood and joinery"
+},
+"10009BA": {
+"text": "Door or window shutter, 35 mm teak, anodised aluminium hinges, particleboard panels",
+"unit": "sq m",
+"rate": 3464.51,
+"page": 84,
+"part": "Wood and joinery"
+},
+"10009CA": {
+"text": "Door or window shutter, 35 mm teak, anodised aluminium hinges, hardboard panels",
+"unit": "sq m",
+"rate": 3433.65,
+"page": 84,
+"part": "Wood and joinery"
+},
+"10009DA": {
+"text": "Door or window shutter, 35 mm teak, anodised aluminium hinges, asbestos sheet panels",
+"unit": "sq m",
+"rate": 3406.53,
+"page": 85,
+"part": "Wood and joinery"
+},
+"10010AA": {
+"text": "Door or window shutter, 35 mm with black steel hinges, plywood panels",
+"unit": "sq m",
+"rate": 3178.88,
+"page": 85,
+"part": "Wood and joinery"
+},
+"10010BA": {
+"text": "Door or window shutter, 35 mm with black steel hinges, particleboard panels",
+"unit": "sq m",
+"rate": 3184.01,
+"page": 85,
+"part": "Wood and joinery"
+},
+"10010CA": {
+"text": "Door or window shutter, 35 mm with black steel hinges, hardboard panels",
+"unit": "sq m",
+"rate": 3153.15,
+"page": 85,
+"part": "Wood and joinery"
+},
+"10010DA": {
+"text": "Door or window shutter, 35 mm with black steel hinges, asbestos sheet panels",
+"unit": "sq m",
+"rate": 3126.32,
+"page": 85,
+"part": "Wood and joinery"
+},
+"10011": {
+"text": "Flush door shutter 35 mm, block board core",
+"unit": "sq m",
+"rate": 1779.97,
+"page": 85,
+"part": "Wood and joinery"
+},
+"10012": {
+"text": "Extra for nickel-plated steel piano hinges",
+"unit": "sq m",
+"rate": 883.19,
+"page": 85,
+"part": "Wood and joinery"
+},
+"10013": {
+"text": "Extra for square or rectangular vision panel up to 0.1 sq m in flush door",
+"unit": "sq m",
+"rate": 24.11,
+"page": 85,
+"part": "Wood and joinery"
+},
+"10014A": {
+"text": "Wire mesh shutter, 30 mm Indian teak, aluminium hinges, 85 G galvanised 0.56 mm wire",
+"unit": "sq m",
+"rate": 2679.28,
+"page": 85,
+"part": "Wood and joinery"
+},
+"10015A": {
+"text": "Wire mesh shutter, 30 mm mango wood, steel hinges, 85 G galvanised 0.56 mm wire",
+"unit": "sq m",
+"rate": 1215.86,
+"page": 86,
+"part": "Wood and joinery"
+},
+"10016": {
+"text": "Extra for 140 G galvanised wire mesh, 0.71 mm instead of 85 G, 0.56 mm",
+"unit": "sq m",
+"rate": 28.92,
+"page": 86,
+"part": "Wood and joinery"
+},
+"10017": {
+"text": "Particleboard pelmet, 12 x 100 mm with 25 mm aluminium curtain rod and brackets",
+"unit": "m",
+"rate": 211.46,
+"page": 86,
+"part": "Wood and joinery"
+},
+"10018A": {
+"text": "Indian teak partition, 40 mm panelled or glazed, frames paid separately",
+"unit": "sq m",
+"rate": 3400.12,
+"page": 86,
+"part": "Wood and joinery"
+},
+"10019A": {
+"text": "Partition lining, 4 mm decorative plywood with 50 x 12 mm teak beads, frames separate",
+"unit": "sq m",
+"rate": 827.2,
+"page": 86,
+"part": "Wood and joinery"
+},
+"10021A": {
+"text": "Partition lining, 4 mm medium hardboard with 50 x 12 mm teak beads, frames separate",
+"unit": "sq m",
+"rate": 516.6,
+"page": 86,
+"part": "Wood and joinery"
+},
+"10022A": {
+"text": "Mango wood shelves, 25 mm thick, iron brackets at up to 75 cm centres",
+"unit": "sq m",
+"rate": 1306.61,
+"page": 86,
+"part": "Wood and joinery"
+},
+"10023A": {
+"text": "Mango wood shelves, 40 mm thick, iron brackets at up to 75 cm centres",
+"unit": "sq m",
+"rate": 1691.0,
+"page": 86,
+"part": "Wood and joinery"
+},
+"10024A": {
+"text": "Window bars, round or square mild steel with flats in timber frames",
+"unit": "kg",
+"rate": 68.53,
+"page": 86,
+"part": "Wood and joinery"
+},
+"10025AA": {
+"text": "Window grille, plain mild steel with perimeter frame fitted to timber",
+"unit": "kg",
+"rate": 100.17,
+"page": 87,
+"part": "Wood and joinery"
+},
+"10025BA": {
+"text": "Window grille, ornamental mild steel with perimeter frame fitted to timber",
+"unit": "kg",
+"rate": 143.64,
+"page": 87,
+"part": "Wood and joinery"
+},
+"10026A": {
+"text": "Window mesh, hard-drawn steel wire, 75 x 25 mm openings with teak beads",
+"unit": "sq m",
+"rate": 754.65,
+"page": 87,
+"part": "Wood and joinery"
+},
+"10027A": {
+"text": "Window flyscreen, 85 G galvanised 0.56 mm wire with teak beads",
+"unit": "sq m",
+"rate": 663.31,
+"page": 87,
+"part": "Wood and joinery"
+},
+"10028A": {
+"text": "Straight moulded handrail, first-class Indian teak, 75 x 60 mm",
+"unit": "m",
+"rate": 484.28,
+"page": 87,
+"part": "Wood and joinery"
+},
+"10029AA": {
+"text": "Louvred windows and vents, 10 x 7 cm painted teak frame with glass louvres",
+"unit": "sq m",
+"rate": 4102.54,
+"page": 87,
+"part": "Wood and joinery"
+},
+"10029BA": {
+"text": "Louvred windows and vents, 10 x 7 cm painted teak frame with 12 mm timber louvres",
+"unit": "sq m",
+"rate": 4332.47,
+"page": 87,
+"part": "Wood and joinery"
+},
+"10030A": {
+"text": "Painted 35 mm shutter, 10 x 7 cm teak frame, aluminium fittings, fully glazed",
+"unit": "sq m",
+"rate": 4595.06,
+"page": 87,
+"part": "Wood and joinery"
+},
+"10030B": {
+"text": "Painted 35 mm shutter, 10 x 7 cm teak frame, aluminium fittings, fully panelled",
+"unit": "sq m",
+"rate": 5285.45,
+"page": 87,
+"part": "Wood and joinery"
+},
+"10030C": {
+"text": "Painted 35 mm shutter, 10 x 7 cm teak frame, aluminium fittings, part glazed and panelled",
+"unit": "sq m",
+"rate": 4940.25,
+"page": 88,
+"part": "Wood and joinery"
+},
+"10031A": {
+"text": "Painted 35 mm shutter, 10 x 7 cm teak frame, black iron fittings, fully glazed",
+"unit": "sq m",
+"rate": 4595.06,
+"page": 88,
+"part": "Wood and joinery"
+},
+"10031B": {
+"text": "Painted 35 mm shutter, 10 x 7 cm teak frame, black iron fittings, fully panelled",
+"unit": "sq m",
+"rate": 5285.45,
+"page": 88,
+"part": "Wood and joinery"
+},
+"10031C": {
+"text": "Painted 35 mm shutter, 10 x 7 cm teak frame, black iron fittings, part glazed and panelled",
+"unit": "sq m",
+"rate": 4940.25,
+"page": 88,
+"part": "Wood and joinery"
+},
+"10032A": {
+"text": "Painted 35 mm shutter, 12 x 7 cm teak frame, aluminium fittings, fully glazed",
+"unit": "sq m",
+"rate": 4788.5,
+"page": 88,
+"part": "Wood and joinery"
+},
+"10032B": {
+"text": "Painted 35 mm shutter, 12 x 7 cm teak frame, aluminium fittings, fully panelled",
+"unit": "sq m",
+"rate": 5478.89,
+"page": 88,
+"part": "Wood and joinery"
+},
+"10032C": {
+"text": "Painted 35 mm shutter, 12 x 7 cm teak frame, aluminium fittings, part glazed and panelled",
+"unit": "sq m",
+"rate": 5133.69,
+"page": 89,
+"part": "Wood and joinery"
+},
+"10033A": {
+"text": "Painted 35 mm shutter, 12 x 7 cm teak frame, black iron fittings, fully glazed",
+"unit": "sq m",
+"rate": 4506.62,
+"page": 89,
+"part": "Wood and joinery"
+},
+"10033B": {
+"text": "Painted 35 mm shutter, 12 x 7 cm teak frame, black iron fittings, fully panelled",
+"unit": "sq m",
+"rate": 5478.89,
+"page": 89,
+"part": "Wood and joinery"
+},
+"10033C": {
+"text": "Painted 35 mm shutter, 12 x 7 cm teak frame, black iron fittings, part glazed and panelled",
+"unit": "sq m",
+"rate": 5133.69,
+"page": 89,
+"part": "Wood and joinery"
+},
+"10034": {
+"text": "Extra for painted 40 mm shutter in place of 35 mm",
+"unit": "sq m",
+"rate": 269.44,
+"page": 89,
+"part": "Wood and joinery"
+},
+"10035": {
+"text": "Deduct for painted 25 mm shutter in place of 35 mm",
+"unit": "sq m",
+"rate": 439.82,
+"page": 89,
+"part": "Wood and joinery"
+},
+"10036": {
+"text": "FRP door, 125 x 65 mm frame and 35 mm woodgrain raised panel shutter, gel coat",
+"unit": "sq m",
+"rate": 1999.98,
+"page": 90,
+"part": "Wood and joinery"
+},
+"10037": {
+"text": "FRP door, 100 x 50 mm frame and 28 mm recessed panel shutter, fire-retardant foam",
+"unit": "sq m",
+"rate": 2354.22,
+"page": 90,
+"part": "Wood and joinery"
+},
+"10038": {
+"text": "FRP door, 125 x 65 mm frame and 35 mm polished shutter",
+"unit": "sq m",
+"rate": 2589.15,
+"page": 90,
+"part": "Wood and joinery"
+},
+"10039": {
+"text": "FRP shutter, 28 mm recessed panel with fire-retardant skin and gel coat",
+"unit": "sq m",
+"rate": 1544.88,
+"page": 91,
+"part": "Wood and joinery"
+},
+"10040": {
+"text": "FRP shutter, 35 mm recessed panel with fire-retardant skin and gel coat",
+"unit": "sq m",
+"rate": 1257.06,
+"page": 91,
+"part": "Wood and joinery"
+},
+"10041": {
+"text": "FRP shutter supply only, 35 mm polished woodgrain raised panel, fire-retardant skin",
+"unit": "sq m",
+"rate": 976.62,
+"page": 91,
+"part": "Wood and joinery"
+},
+"10042": {
+"text": "FRP window shutter, polished 75 x 30 mm section with 4 mm full glazing",
+"unit": "sq m",
+"rate": 2815.47,
+"page": 92,
+"part": "Wood and joinery"
+},
+"10043": {
+"text": "PVC door shutter, 30 mm solid panel on 19 gauge steel tubes, 19 x 19 mm stiles",
+"unit": "sq m",
+"rate": 1135.02,
+"page": 92,
+"part": "Wood and joinery"
+},
+"10044": {
+"text": "PVC door shutter, 30 mm panel prelaminated on both sides",
+"unit": "sq m",
+"rate": 2214.0,
+"page": 93,
+"part": "Wood and joinery"
+},
+"10045": {
+"text": "PVC door shutter, 30 mm panel prelaminated on one side",
+"unit": "sq m",
+"rate": 2003.0,
+"page": 93,
+"part": "Wood and joinery"
+},
+"10046": {
+"text": "PVC door shutter, 30 mm solid PVC with full glazing",
+"unit": "sq m",
+"rate": 2013.0,
+"page": 94,
+"part": "Wood and joinery"
+},
+"10047": {
+"text": "PVC door shutter, 30 mm solid PVC with wire mesh",
+"unit": "sq m",
+"rate": 1968.0,
+"page": 95,
+"part": "Wood and joinery"
+},
+"10048": {
+"text": "Moulded door shutter, 35 mm PVC-faced flush leaf with raised panels",
+"unit": "sq m",
+"rate": 2131.0,
+"page": 96,
+"part": "Wood and joinery"
+},
+"10049": {
+"text": "Moulded door shutter, 30 mm wood-free PVC with 25 mm EPS core",
+"unit": "sq m",
+"rate": 1960.0,
+"page": 97,
+"part": "Wood and joinery"
+},
+"10050": {
+"text": "PVC door frame, 50 x 47 mm with 5 mm walls, steel reinforcement and weather seal",
+"unit": "sq m",
+"rate": 314.88,
+"page": 97,
+"part": "Wood and joinery"
+},
+"10051": {
+"text": "Glazed PVC door, 30 mm fully glazed shutter with solid PVC frame",
+"unit": "sq m",
+"rate": 1880.67,
+"page": 98,
+"part": "Wood and joinery"
+},
+"10052": {
+"text": "Sliding PVC window, 25 mm glazed shutter on steel tubes",
+"unit": "sq m",
+"rate": 2576.85,
+"page": 98,
+"part": "Wood and joinery"
+},
+"10053": {
+"text": "PVC wall panelling, plain or printed 5 mm sheets, 1220 x 2440 mm",
+"unit": "sq m",
+"rate": 845.0,
+"page": 99,
+"part": "Wood and joinery"
+},
+"10054": {
+"text": "PVC wall panelling, prelaminated 5 mm sheets, 1220 x 2440 mm",
+"unit": "sq m",
+"rate": 944.0,
+"page": 100,
+"part": "Wood and joinery"
+},
+"10055": {
+"text": "Full-height PVC partition, 50 mm, prelaminated with 36 mm EPS core",
+"unit": "sq m",
+"rate": 2152.0,
+"page": 100,
+"part": "Wood and joinery"
+},
+"10056": {
+"text": "Full-height PVC partition, 50 mm, plain colour with 36 mm EPS core",
+"unit": "sq m",
+"rate": 1783.0,
+"page": 101,
+"part": "Wood and joinery"
+},
+"10057": {
+"text": "Full-height PVC partition, 50 mm, printed with 36 mm EPS core",
+"unit": "sq m",
+"rate": 1902.0,
+"page": 102,
+"part": "Wood and joinery"
+},
+"10058": {
+"text": "Suspended ceiling, plain colour 600 x 600 x 3 mm PVC panels in aluminium grid",
+"unit": "sq m",
+"rate": 300.12,
+"page": 102,
+"part": "Wood and joinery"
+},
+"10059": {
+"text": "Suspended ceiling, printed 600 x 600 x 3 mm PVC panels in aluminium grid",
+"unit": "sq m",
+"rate": 766.0,
+"page": 103,
+"part": "Wood and joinery"
+},
+"10060": {
+"text": "Flush false ceiling, plain colour 3 mm PVC on 24 gauge GI sections",
+"unit": "sq m",
+"rate": 349.07,
+"page": 103,
+"part": "Wood and joinery"
+},
+"10061": {
+"text": "Flush false ceiling, printed 3 mm PVC on 24 gauge GI sections",
+"unit": "sq m",
+"rate": 902.0,
+"page": 104,
+"part": "Wood and joinery"
+},
+"10062": {
+"text": "Extra for 12 mm polyester fibre in concrete, 125 g per 50 kg of cement",
+"unit": "packet of 125 g",
+"rate": 26.0,
+"page": 104,
+"part": "Wood and joinery"
+},
+"10063": {
+"text": "Extra for 6 mm polyester fibre in mortar, 125 g per 50 kg of cement",
+"unit": "packet of 125 g",
+"rate": 26.0,
+"page": 104,
+"part": "Wood and joinery"
+},
+"10064A": {
+"text": "Fusion-bonded epoxy on 10 to 16 mm reinforcing bars, 175 to 300 microns",
+"unit": "tonne",
+"rate": 10062.0,
+"page": 104,
+"part": "Wood and joinery"
+},
+"10064B": {
+"text": "Fusion-bonded epoxy on 20 to 32 mm reinforcing bars, 175 to 300 microns",
+"unit": "tonne",
+"rate": 7224.0,
+"page": 104,
+"part": "Wood and joinery"
+},
+"11001AA": {
+"text": "Built-up steelwork, riveted and primed, beams, joists, rafters and purlins",
+"unit": "quintal",
+"rate": 5761.04,
+"page": 105,
+"part": "Steel, aluminium and iron"
+},
+"11001DA": {
+"text": "Steelwork, riveted and primed, trusses and trussed purlins up to 25 m span and 15 m high",
+"unit": "quintal",
+"rate": 6529.86,
+"page": 105,
+"part": "Steel, aluminium and iron"
+},
+"11002AA": {
+"text": "Built-up steelwork, welded and primed, beams, joists, rafters and purlins",
+"unit": "quintal",
+"rate": 8330.18,
+"page": 105,
+"part": "Steel, aluminium and iron"
+},
+"11002DA": {
+"text": "Steelwork, welded and primed, trusses and trussed purlins up to 25 m span and 15 m high",
+"unit": "quintal",
+"rate": 8386.88,
+"page": 105,
+"part": "Steel, aluminium and iron"
+},
+"11003A": {
+"text": "Collapsible steel shutter, 20 x 10 x 2 mm channels with diagonal braces and locking gear",
+"unit": "sq m",
+"rate": 5391.23,
+"page": 105,
+"part": "Steel, aluminium and iron",
+"doubt": "Ahmedabad 2023-24 prints this item per sq m, Mahesana 2024-25 per quintal, at nearly the same rate. Ask which one holds"
+},
+"11004A": {
+"text": "Sliding shutter, 1 mm steel sheet on 40 x 40 x 6 mm braced angle frame",
+"unit": "sq m",
+"rate": 3652.12,
+"page": 105,
+"part": "Steel, aluminium and iron"
+},
+"11005A": {
+"text": "Rolling shutter, 80 mm steel laths, with hood and spring, under 3.5 m wide",
+"unit": "sq m",
+"rate": 3468.72,
+"page": 106,
+"part": "Steel, aluminium and iron"
+},
+"11005B": {
+"text": "Rolling shutter, 80 mm steel laths, with hood and spring, 3.5 m or more wide",
+"unit": "sq m",
+"rate": 4450.51,
+"page": 106,
+"part": "Steel, aluminium and iron"
+},
+"11006A": {
+"text": "Rolling shutter, 80 mm steel laths, without hood or spring, under 3.5 m wide",
+"unit": "sq m",
+"rate": 2718.41,
+"page": 106,
+"part": "Steel, aluminium and iron"
+},
+"11006B": {
+"text": "Rolling shutter, 80 mm steel laths, without hood or spring, over 3.5 m wide",
+"unit": "sq m",
+"rate": 3696.58,
+"page": 106,
+"part": "Steel, aluminium and iron"
+},
+"11007": {
+"text": "Rolling shutter spring, 27.5 cm wire spring, grade 2",
+"unit": "each",
+"rate": 630.91,
+"page": 106,
+"part": "Steel, aluminium and iron"
+},
+"11008A": {
+"text": "Rolling shutter hood for shutters under 3.5 m wide",
+"unit": "m",
+"rate": 120.03,
+"page": 106,
+"part": "Steel, aluminium and iron"
+},
+"11008B": {
+"text": "Rolling shutter hood for shutters 3.5 m or more wide",
+"unit": "m",
+"rate": 125.47,
+"page": 107,
+"part": "Steel, aluminium and iron"
+},
+"11009": {
+"text": "Fixing steel doors, windows and vents in 1:3:6 concrete blocks, units paid separately",
+"unit": "sq m",
+"rate": 236.25,
+"page": 107,
+"part": "Steel, aluminium and iron"
+},
+"11010": {
+"text": "Fan clamp for RCC slab, type 1, hooked 16 mm mild steel bar",
+"unit": "each",
+"rate": 124.74,
+"page": 107,
+"part": "Steel, aluminium and iron"
+},
+"11011": {
+"text": "Extra for taller type II fan clamp in RCC beam rib",
+"unit": "cm of height",
+"rate": 1.43,
+"page": 107,
+"part": "Steel, aluminium and iron",
+"doubt": "The unit is printed only as a height in cm"
+},
+"11012": {
+"text": "Mild steel anchor bolts with nuts and washer plates",
+"unit": "kg",
+"rate": 54.17,
+"page": 107,
+"part": "Steel, aluminium and iron"
+},
+"11013": {
+"text": "Steel door or window frame, EZ-7 section with fittings and 3 coats of enamel",
+"unit": "sq m",
+"rate": 721.35,
+"page": 107,
+"part": "Steel, aluminium and iron"
+},
+"11026": {
+"text": "Aluminium window with tinted glass",
+"unit": "sq m",
+"rate": 2119.14,
+"page": 107,
+"part": "Steel, aluminium and iron"
+},
+"11027": {
+"text": "Sliding window, three-track anodised aluminium, 95 x 24 mm frame, 5 mm bronze glass",
+"unit": "sq m",
+"rate": 1568.27,
+"page": 108,
+"part": "Steel, aluminium and iron"
+},
+"11028": {
+"text": "Sliding window, two-track anodised aluminium, 63.50 x 38.10 mm frame, 5 mm bronze glass",
+"unit": "sq m",
+"rate": 1696.73,
+"page": 108,
+"part": "Steel, aluminium and iron"
+},
+"11029": {
+"text": "Anodised aluminium window, 5 mm bronze glass and frosted ventilator",
+"unit": "sq m",
+"rate": 1288.93,
+"page": 108,
+"part": "Steel, aluminium and iron"
+},
+"11030": {
+"text": "Anodised aluminium ventilator, 63 x 38.10 mm frame with 5 mm frosted glass",
+"unit": "sq m",
+"rate": 1163.92,
+"page": 108,
+"part": "Steel, aluminium and iron"
+},
+"11031": {
+"text": "Fixed anodised aluminium window, 63.50 x 38.10 mm frame with 5 mm bronze glass",
+"unit": "sq m",
+"rate": 1509.9,
+"page": 109,
+"part": "Steel, aluminium and iron"
+},
+"11032": {
+"text": "Sliding window, four-track powder-coated aluminium, 127 x 38.10 mm frame, 5 mm bronze glass",
+"unit": "sq m",
+"rate": 2119.14,
+"page": 109,
+"part": "Steel, aluminium and iron"
+},
+"11033": {
+"text": "Sliding window, three-track powder-coated aluminium, 95 x 24 mm frame, 5 mm bronze glass",
+"unit": "sq m",
+"rate": 1576.11,
+"page": 109,
+"part": "Steel, aluminium and iron"
+},
+"11034": {
+"text": "Sliding window, two-track powder-coated aluminium, 63.50 x 38.10 mm frame, 5 mm bronze glass",
+"unit": "sq m",
+"rate": 1688.78,
+"page": 110,
+"part": "Steel, aluminium and iron"
+},
+"11035": {
+"text": "Powder-coated aluminium window, 5 mm bronze glass and frosted anodised ventilator",
+"unit": "sq m",
+"rate": 1278.03,
+"page": 110,
+"part": "Steel, aluminium and iron"
+},
+"11036": {
+"text": "Powder-coated aluminium ventilator, 63 x 38.10 mm frame with 5 mm frosted glass",
+"unit": "sq m",
+"rate": 1163.92,
+"page": 110,
+"part": "Steel, aluminium and iron"
+},
+"11037": {
+"text": "Fixed powder-coated aluminium window, 63.50 x 38.10 mm frame with 5 mm bronze glass",
+"unit": "sq m",
+"rate": 1815.14,
+"page": 110,
+"part": "Steel, aluminium and iron"
+},
+"12001": {
+"text": "Labour only, fit metal tower bolts",
+"unit": "each",
+"rate": 50.4,
+"page": 111,
+"part": "Door and window fittings"
+},
+"12002": {
+"text": "Labour only, fit metal flush bolts",
+"unit": "each",
+"rate": 10.08,
+"page": 111,
+"part": "Door and window fittings"
+},
+"12003": {
+"text": "Labour only, fit metal or plastic door handles",
+"unit": "each",
+"rate": 3.63,
+"page": 111,
+"part": "Door and window fittings"
+},
+"12004": {
+"text": "Labour only, fit metal hooks and eyes to gates and shutters",
+"unit": "each",
+"rate": 3.63,
+"page": 111,
+"part": "Door and window fittings"
+},
+"12005": {
+"text": "Labour only, fit metal door latches",
+"unit": "each",
+"rate": 6.62,
+"page": 111,
+"part": "Door and window fittings"
+},
+"12006": {
+"text": "Labour only, fit mortice night latches in timber doors",
+"unit": "each",
+"rate": 94.5,
+"page": 111,
+"part": "Door and window fittings"
+},
+"12007": {
+"text": "Labour only, fit 10 mm metal ball catches",
+"unit": "each",
+"rate": 7.73,
+"page": 111,
+"part": "Door and window fittings"
+},
+"12008": {
+"text": "Labour only, fit metal casement fasteners",
+"unit": "each",
+"rate": 5.99,
+"page": 111,
+"part": "Door and window fittings"
+},
+"12009": {
+"text": "Labour only, fit metal casement stays",
+"unit": "each",
+"rate": 5.99,
+"page": 111,
+"part": "Door and window fittings"
+},
+"12010": {
+"text": "Labour only, fit metal cupboard or wardrobe locks",
+"unit": "each",
+"rate": 57.33,
+"page": 111,
+"part": "Door and window fittings"
+},
+"12011": {
+"text": "Labour only, fit metal or plastic cupboard or wardrobe knobs",
+"unit": "each",
+"rate": 7.73,
+"page": 111,
+"part": "Door and window fittings"
+},
+"12012": {
+"text": "Labour only, fit rubber-cushioned metal floor stops for doors",
+"unit": "each",
+"rate": 4.26,
+"page": 111,
+"part": "Door and window fittings"
+},
+"12013": {
+"text": "Labour only, fit metal handles or knobs for mortice locks",
+"unit": "each",
+"rate": 3.63,
+"page": 112,
+"part": "Door and window fittings"
+},
+"13001A": {
+"text": "Sheet glazing, 5 mm selected type C glass with putty and teak beads",
+"unit": "sq m",
+"rate": 1143.05,
+"page": 113,
+"part": "Glass"
+},
+"13001B": {
+"text": "Sheet glazing, 6 mm selected type C glass with putty and teak beads",
+"unit": "sq m",
+"rate": 1176.1,
+"page": 113,
+"part": "Glass"
+},
+"13002": {
+"text": "Figured wired glazing, 6 mm rough cast glass in putty with Indian teak beads",
+"unit": "sq m",
+"rate": 559.26,
+"page": 113,
+"part": "Glass"
+},
+"13003A": {
+"text": "Sheet glazing, 3 mm ordinary glass with putty and teak beads",
+"unit": "sq m",
+"rate": 1080.45,
+"page": 113,
+"part": "Glass"
+},
+"13003B": {
+"text": "Sheet glazing, 4 mm ordinary glass with putty and teak beads",
+"unit": "sq m",
+"rate": 1100.93,
+"page": 113,
+"part": "Glass"
+},
+"13004": {
+"text": "Extra for glass frosted on one side in place of plain glass",
+"unit": "sq m",
+"rate": 37.91,
+"page": 113,
+"part": "Glass"
+},
+"13005": {
+"text": "Deduct for two-sided putty glazing with sprigs or pins, item 13, materials and labour",
+"unit": "sq m",
+"rate": 452.03,
+"page": 113,
+"part": "Glass"
+},
+"13006": {
+"text": "Glass edge finishing, ground, rounded and polished",
+"unit": "m",
+"rate": 20.67,
+"page": 113,
+"part": "Glass"
+},
+"14001AA": {
+"text": "Polished terrazzo floor, 40 mm, dark pigment in ordinary cement",
+"unit": "sq m",
+"rate": 749.7,
+"page": 114,
+"part": "Floors and paving"
+},
+"14001BA": {
+"text": "Polished terrazzo floor, 40 mm, light pigment in white cement",
+"unit": "sq m",
+"rate": 869.4,
+"page": 114,
+"part": "Floors and paving"
+},
+"14001CA": {
+"text": "Polished terrazzo floor, 40 mm, medium shade, about 50% white and 50% ordinary cement",
+"unit": "sq m",
+"rate": 811.13,
+"page": 114,
+"part": "Floors and paving"
+},
+"14001DA": {
+"text": "Polished terrazzo floor, 40 mm, white cement without pigment",
+"unit": "sq m",
+"rate": 809.55,
+"page": 115,
+"part": "Floors and paving"
+},
+"14001EA": {
+"text": "Polished terrazzo floor, 40 mm, light pigment in ordinary cement",
+"unit": "sq m",
+"rate": 752.85,
+"page": 115,
+"part": "Floors and paving"
+},
+"14002AA": {
+"text": "Polished terrazzo skirting or dado, 20 mm, dark pigment in ordinary cement",
+"unit": "sq m",
+"rate": 598.5,
+"page": 115,
+"part": "Floors and paving"
+},
+"14002BA": {
+"text": "Polished terrazzo skirting or dado, 20 mm, light pigment in white cement",
+"unit": "sq m",
+"rate": 675.68,
+"page": 116,
+"part": "Floors and paving"
+},
+"14002CA": {
+"text": "Terrazzo skirting or dado, 20 mm, medium shade, about 50% white and 50% ordinary cement",
+"unit": "sq m",
+"rate": 637.88,
+"page": 116,
+"part": "Floors and paving"
+},
+"14002DA": {
+"text": "Polished terrazzo skirting or dado, 20 mm, white cement without pigment",
+"unit": "sq m",
+"rate": 647.33,
+"page": 116,
+"part": "Floors and paving"
+},
+"14002EA": {
+"text": "Polished terrazzo skirting or dado, 20 mm, light pigment in ordinary cement",
+"unit": "sq m",
+"rate": 600.08,
+"page": 117,
+"part": "Floors and paving"
+},
+"14003AA": {
+"text": "RCC slab cushion, 75 mm lime concrete with 20 mm brick aggregate and 1:2 mortar",
+"unit": "sq m",
+"rate": 234.68,
+"page": 117,
+"part": "Floors and paving"
+},
+"14003BA": {
+"text": "Terrazzo floor tiles, 22 mm, light shade in white cement, 25 mm bed of 1:6 lime mortar",
+"unit": "sq m",
+"rate": 623.67,
+"page": 117,
+"part": "Floors and paving"
+},
+"14003CA": {
+"text": "Terrazzo floor tiles, 22 mm, dark shade in ordinary cement, 25 mm bed of 1:6 lime mortar",
+"unit": "sq m",
+"rate": 624.52,
+"page": 117,
+"part": "Floors and paving"
+},
+"14003DA": {
+"text": "Terrazzo floor tiles, 27 to 28 mm, light shade in white cement, 25 mm bed of 1:6 lime mortar",
+"unit": "sq m",
+"rate": 591.16,
+"page": 117,
+"part": "Floors and paving"
+},
+"14003EA": {
+"text": "Terrazzo floor tiles, 27 to 28 mm, dark shade in ordinary cement, 25 mm bed of 1:6 lime mortar",
+"unit": "sq m",
+"rate": 591.99,
+"page": 118,
+"part": "Floors and paving"
+},
+"14004AA": {
+"text": "Terrazzo floor tiles, 20 mm, light shade in white cement, 25 mm mortar bed",
+"unit": "sq m",
+"rate": 623.67,
+"page": 118,
+"part": "Floors and paving"
+},
+"14004BA": {
+"text": "Terrazzo floor tiles, 20 mm, medium, about 50% white and 50% ordinary cement, 25 mm bed",
+"unit": "sq m",
+"rate": 679.34,
+"page": 118,
+"part": "Floors and paving"
+},
+"14004CA": {
+"text": "Terrazzo floor tiles, 20 mm, dark shade in ordinary cement, 25 mm mortar bed",
+"unit": "sq m",
+"rate": 605.34,
+"page": 118,
+"part": "Floors and paving"
+},
+"14005AA": {
+"text": "Terrazzo skirting and risers up to 30 cm, 20 mm, light shade in white cement",
+"unit": "sq m",
+"rate": 742.32,
+"page": 119,
+"part": "Floors and paving"
+},
+"14005BA": {
+"text": "Terrazzo skirting and risers to 30 cm, 20 mm, medium, about 50% white and 50% ordinary cement",
+"unit": "sq m",
+"rate": 817.17,
+"page": 119,
+"part": "Floors and paving"
+},
+"14005CA": {
+"text": "Terrazzo skirting and risers up to 30 cm, 20 mm, dark shade in ordinary cement",
+"unit": "sq m",
+"rate": 723.48,
+"page": 119,
+"part": "Floors and paving"
+},
+"14006AA": {
+"text": "Chequered terrazzo floor tiles, 22 mm, 25 mm bed, light shade in white cement",
+"unit": "sq m",
+"rate": 856.8,
+"page": 119,
+"part": "Floors and paving"
+},
+"14006BA": {
+"text": "Chequered terrazzo floor tiles, 22 mm, 25 mm bed, dark shade in ordinary cement",
+"unit": "sq m",
+"rate": 815.85,
+"page": 119,
+"part": "Floors and paving"
+},
+"14007AA": {
+"text": "Chequered terrazzo stair treads, 28 mm, 12 mm bed, light shade in white cement",
+"unit": "sq m",
+"rate": 834.75,
+"page": 120,
+"part": "Floors and paving"
+},
+"14007BA": {
+"text": "Chequered terrazzo stair treads, 28 mm, 12 mm bed, dark shade in ordinary cement",
+"unit": "sq m",
+"rate": 749.7,
+"page": 120,
+"part": "Floors and paving"
+},
+"14008AA": {
+"text": "Floor, tread and landing tiles, 6 mm white glazed, 12 mm bed of 1:3 mortar",
+"unit": "sq m",
+"rate": 908.17,
+"page": 120,
+"part": "Floors and paving"
+},
+"14008BA": {
+"text": "Ceramic tile floor",
+"unit": "sq m",
+"rate": 960.47,
+"page": 120,
+"part": "Floors and paving"
+},
+"14008CA": {
+"text": "Vitrified tile floor, 600 x 600",
+"unit": "sq m",
+"rate": 1062.5,
+"page": 120,
+"part": "Floors and paving"
+},
+"14008DA": {
+"text": "Vitrified tile floor, 900 x 900",
+"unit": "sq m",
+"rate": 1469.91,
+"page": 120,
+"part": "Floors and paving"
+},
+"14009AA": {
+"text": "Skirting, riser and dado tiles, 6 mm white glazed, 10 mm 1:3 plaster bed",
+"unit": "sq m",
+"rate": 1044.23,
+"page": 120,
+"part": "Floors and paving"
+},
+"14009BA": {
+"text": "Ceramic tile skirting",
+"unit": "sq m",
+"rate": 1028.11,
+"page": 120,
+"part": "Floors and paving"
+},
+"14009CA": {
+"text": "Vitrified tile skirting",
+"unit": "sq m",
+"rate": 1130.15,
+"page": 121,
+"part": "Floors and paving"
+},
+"14009DA": {
+"text": "Skirting, riser and dado tiles, 8 to 10 mm vitrified, 10 mm 1:3 plaster bed",
+"unit": "sq m",
+"rate": 1523.61,
+"page": 121,
+"part": "Floors and paving"
+},
+"14010A": {
+"text": "Glazed tile corner pieces, 50 mm internal or external angles",
+"unit": "m",
+"rate": 114.72,
+"page": 121,
+"part": "Floors and paving"
+},
+"14011A": {
+"text": "Polished marble flooring, 25 mm slabs on 20 mm mortar bed",
+"unit": "sq m",
+"rate": 2194.63,
+"page": 121,
+"part": "Floors and paving"
+},
+"14012AA": {
+"text": "Polished Kota stone floor, 25 mm",
+"unit": "sq m",
+"rate": 982.83,
+"page": 121,
+"part": "Floors and paving"
+},
+"14012BA": {
+"text": "Polished Kota stone flooring, 30 mm slabs with grey joints on 20 mm mortar bed",
+"unit": "sq m",
+"rate": 1085.48,
+"page": 121,
+"part": "Floors and paving"
+},
+"14013A": {
+"text": "Kota stone skirting, 25 mm",
+"unit": "sq m",
+"rate": 1176.03,
+"page": 121,
+"part": "Floors and paving"
+},
+"14014AA": {
+"text": "Rough chiselled stone flooring, 25 mm slabs on 20 mm bed with 1:2 pointing",
+"unit": "sq m",
+"rate": 544.03,
+"page": 121,
+"part": "Floors and paving"
+},
+"14014BA": {
+"text": "Rough chiselled stone flooring, 40 mm slabs on 20 mm bed with 1:2 pointing",
+"unit": "sq m",
+"rate": 610.15,
+"page": 122,
+"part": "Floors and paving"
+},
+"14015AA": {
+"text": "Concrete flooring, 40 mm single layer, 1:2:4 mix with neat cement finish",
+"unit": "sq m",
+"rate": 297.68,
+"page": 122,
+"part": "Floors and paving"
+},
+"14015BA": {
+"text": "Concrete flooring, 50 mm single layer, 1:2:4 mix with neat cement finish",
+"unit": "sq m",
+"rate": 348.08,
+"page": 122,
+"part": "Floors and paving"
+},
+"14016A": {
+"text": "Concrete pavement, 25 to 50 mm thick, 1:2:4 mix with neat cement finish",
+"unit": "cu m",
+"rate": 4393.63,
+"page": 122,
+"part": "Floors and paving"
+},
+"14017A": {
+"text": "Precast concrete floor and stair tiles, 20 mm dark shade in ordinary cement, 20 mm bed",
+"unit": "sq m",
+"rate": 437.85,
+"page": 122,
+"part": "Floors and paving"
+},
+"14018AA": {
+"text": "Chequered concrete floor and stair tiles, 22 mm on 20 mm mortar bed",
+"unit": "sq m",
+"rate": 522.78,
+"page": 122,
+"part": "Floors and paving"
+},
+"14018B": {
+"text": "Extra for rubbing and polishing precast concrete floor, skirting and dado tiles",
+"unit": "sq m",
+"rate": 147.27,
+"page": 122,
+"part": "Floors and paving"
+},
+"14019A": {
+"text": "Brick-on-edge flooring, dry laid with flush 1:6 cement mortar joints",
+"unit": "sq m",
+"rate": 538.65,
+"page": 122,
+"part": "Floors and paving"
+},
+"14020A": {
+"text": "Vitrified tile flooring, 24 x 24 in, 8 mm, dark shade, mortar or adhesive fixing",
+"unit": "sq m",
+"rate": 1261.58,
+"page": 123,
+"part": "Floors and paving"
+},
+"14021A": {
+"text": "Vitrified tile flooring, 24 x 24 in, 8 mm, anti-skid, mortar or adhesive fixing",
+"unit": "sq m",
+"rate": 1383.99,
+"page": 123,
+"part": "Floors and paving"
+},
+"14022A": {
+"text": "Vitrified tile flooring, 24 x 24 in, 8 mm, light shade, mortar or adhesive fixing",
+"unit": "sq m",
+"rate": 1178.1,
+"page": 123,
+"part": "Floors and paving"
+},
+"14023A": {
+"text": "Precast concrete kerb, M200, 30 x 30 x 15 cm, including excavation and 1:3 joints",
+"unit": "m",
+"rate": 376.43,
+"page": 123,
+"part": "Floors and paving"
+},
+"14032": {
+"text": "Precast concrete kerb, M250, 30 x 30 x 15 cm, including excavation and 1:3 joints",
+"unit": "m",
+"rate": 358.06,
+"page": 123,
+"part": "Floors and paving"
+},
+"14033": {
+"text": "Interlocking concrete paving blocks, 60 mm M300 on 35 mm sand bed",
+"unit": "sq m",
+"rate": 680.1,
+"page": 123,
+"part": "Floors and paving"
+},
+"14035": {
+"text": "China mosaic on the terrace",
+"unit": "sq m",
+"rate": 739.89,
+"page": 124,
+"part": "Floors and paving"
+},
+"14036": {
+"text": "Coloured glazed skirting, risers and dados, 300 x 200 or 300 x 450 mm tiles, 8 mm thick",
+"unit": "sq m",
+"rate": 1426.95,
+"page": 124,
+"part": "Floors and paving"
+},
+"15001A": {
+"text": "Corrugated GI roof, class 3, 0.80 mm sheet, excluding purlins, rafters and trusses",
+"unit": "sq m",
+"rate": 719.93,
+"page": 125,
+"part": "Roof covering"
+},
+"15002A": {
+"text": "Roof ridge or hip, 600 mm overall, class 3 plain GI sheet, 0.80 mm thick",
+"unit": "sq m",
+"rate": 635.58,
+"page": 125,
+"part": "Roof covering"
+},
+"15003A": {
+"text": "Roof valley, 900 mm overall, 1.6 mm plain GI sheet",
+"unit": "sq m",
+"rate": 1042.78,
+"page": 125,
+"part": "Roof covering"
+},
+"15005A": {
+"text": "Half-round gutter, 150 mm wide, 450 mm overall, 0.80 mm class 3 GI with brackets",
+"unit": "sq m",
+"rate": 555.71,
+"page": 125,
+"part": "Roof covering"
+},
+"15007": {
+"text": "Ridge gap filling, 1:2:4 concrete between corrugated asbestos cement roofing and ridge",
+"unit": "m",
+"rate": 23.39,
+"page": 125,
+"part": "Roof covering"
+},
+"15010A": {
+"text": "Mangalore tile roofing with 50 x 25 mm teak battens",
+"unit": "m",
+"rate": 258.3,
+"page": 125,
+"part": "Roof covering"
+},
+"15011A": {
+"text": "Five-course bitumen felt waterproofing with grit or gravel, excluding grading",
+"unit": "sq m",
+"rate": 466.84,
+"page": 125,
+"part": "Roof covering"
+},
+"15012": {
+"text": "Cast iron rainwater pipe, 75 mm, wall mounted with 1:2 cement mortar joints",
+"unit": "m",
+"rate": 283.62,
+"page": 126,
+"part": "Roof covering"
+},
+"15013": {
+"text": "Steel holder bat clamps for 75 mm cast iron pipes in 1:2:4 concrete blocks",
+"unit": "each",
+"rate": 113.88,
+"page": 126,
+"part": "Roof covering"
+},
+"15014": {
+"text": "Cast iron rainwater pipe, 75 mm, embedded in masonry with 12 mm mortar surround",
+"unit": "m",
+"rate": 288.23,
+"page": 126,
+"part": "Roof covering"
+},
+"15016A": {
+"text": "Pipe holder bat clamps, 80 mm, flat iron halves on cast iron bases with timber plugs",
+"unit": "each",
+"rate": 65.69,
+"page": 126,
+"part": "Roof covering"
+},
+"15016B": {
+"text": "Pipe holder bat clamps, 100 mm, flat iron halves on cast iron bases with timber plugs",
+"unit": "each",
+"rate": 74.97,
+"page": 126,
+"part": "Roof covering"
+},
+"15019": {
+"text": "Multiwall polycarbonate roofing, 6 mm Lexan with 50 x 3 mm aluminium strips",
+"unit": "sq m",
+"rate": 1427.62,
+"page": 126,
+"part": "Roof covering"
+},
+"16001AA": {
+"text": "Indian teak ceiling, 12 mm tongue-and-groove boards, framing and fillets separate",
+"unit": "sq m",
+"rate": 1013.42,
+"page": 127,
+"part": "Ceiling and lining"
+},
+"16001BA": {
+"text": "Indian teak ceiling, 20 mm tongue-and-groove boards, framing and fillets separate",
+"unit": "sq m",
+"rate": 1489.0,
+"page": 127,
+"part": "Ceiling and lining"
+},
+"16001CA": {
+"text": "Indian teak ceiling, 25 mm tongue-and-groove boards, framing and fillets separate",
+"unit": "sq m",
+"rate": 1792.68,
+"page": 127,
+"part": "Ceiling and lining"
+},
+"16002": {
+"text": "Deduct for butt joints instead of tongue and groove, item 16.3",
+"unit": "sq m",
+"rate": 37.65,
+"page": 127,
+"part": "Ceiling and lining"
+},
+"16003A": {
+"text": "Insulating fibreboard lining, 12 mm, nailed butt joints, framing and fillets separate",
+"unit": "sq m",
+"rate": 266.63,
+"page": 127,
+"part": "Ceiling and lining"
+},
+"16003B": {
+"text": "Insulating fibreboard lining, 18 mm, nailed butt joints, framing and fillets separate",
+"unit": "sq m",
+"rate": 353.97,
+"page": 127,
+"part": "Ceiling and lining"
+},
+"16003C": {
+"text": "Insulating fibreboard lining, 25 mm, nailed butt joints, framing and fillets separate",
+"unit": "sq m",
+"rate": 434.03,
+"page": 127,
+"part": "Ceiling and lining"
+},
+"16004A": {
+"text": "Plywood lining, 6 mm, nailed butt joints, framing and fillets separate",
+"unit": "sq m",
+"rate": 296.77,
+"page": 127,
+"part": "Ceiling and lining"
+},
+"16004B": {
+"text": "Plywood lining, 9 mm, nailed butt joints, framing and fillets separate",
+"unit": "sq m",
+"rate": 399.08,
+"page": 127,
+"part": "Ceiling and lining"
+},
+"16006": {
+"text": "Suspended ceiling, 595 x 595 mm calcium silicate tiles with 15 mm tegular edges on GI grid",
+"unit": "sq m",
+"rate": 1632.63,
+"page": 128,
+"part": "Ceiling and lining"
+},
+"16007": {
+"text": "Waterproof gypsum board ceiling, single layer on suspended GI channels with service openings",
+"unit": "sq m",
+"rate": 600.94,
+"page": 128,
+"part": "Ceiling and lining"
+},
+"17001A": {
+"text": "Interior cement plaster, 10 mm on brick or concrete, single coat 1:3, up to floor two",
+"unit": "sq m",
+"rate": 127.58,
+"page": 129,
+"part": "Plaster and pointing"
+},
+"17001B": {
+"text": "Interior cement plaster, 10 mm on brick or concrete, single coat 1:4, up to floor two",
+"unit": "sq m",
+"rate": 114.66,
+"page": 129,
+"part": "Plaster and pointing"
+},
+"17001C": {
+"text": "Plaster 10 mm, cement mortar 1:6",
+"unit": "sq m",
+"rate": 102.38,
+"page": 129,
+"part": "Plaster and pointing"
+},
+"17002A": {
+"text": "Interior cement plaster, 15 mm on rough brick faces, single coat 1:3, up to floor two",
+"unit": "sq m",
+"rate": 174.83,
+"page": 129,
+"part": "Plaster and pointing"
+},
+"17002B": {
+"text": "Interior cement plaster, 15 mm on rough brick faces, single coat 1:4, up to floor two",
+"unit": "sq m",
+"rate": 155.61,
+"page": 129,
+"part": "Plaster and pointing"
+},
+"17002C": {
+"text": "Inside plaster 15 mm, cement mortar 1:6",
+"unit": "sq m",
+"rate": 137.34,
+"page": 129,
+"part": "Plaster and pointing"
+},
+"17003A": {
+"text": "Interior cement plaster, 20 mm on brick walls, single coat 1:3, up to floor two",
+"unit": "sq m",
+"rate": 215.78,
+"page": 129,
+"part": "Plaster and pointing"
+},
+"17003B": {
+"text": "Interior cement plaster, 20 mm on brick walls, single coat 1:4, up to floor two",
+"unit": "sq m",
+"rate": 190.58,
+"page": 129,
+"part": "Plaster and pointing"
+},
+"17003C": {
+"text": "Interior cement plaster, 20 mm on brick walls, single coat 1:6, up to floor two",
+"unit": "sq m",
+"rate": 165.38,
+"page": 129,
+"part": "Plaster and pointing"
+},
+"17004A": {
+"text": "Extra for neat cement slurry float finish on plaster, items 58 to 64",
+"unit": "sq m",
+"rate": 47.73,
+"page": 130,
+"part": "Plaster and pointing"
+},
+"17005": {
+"text": "Extra for waterproofing additive in cement mortar, items 58 to 67",
+"unit": "bag of 50 kg of cement",
+"rate": 48.77,
+"page": 130,
+"part": "Plaster and pointing"
+},
+"17006": {
+"text": "Extra for plaster on ceilings",
+"unit": "sq m",
+"rate": 24.57,
+"page": 130,
+"part": "Plaster and pointing"
+},
+"17007A": {
+"text": "Extra for interior plastering per storey above floor two, single coat",
+"unit": "sq m and storey",
+"rate": 23.16,
+"page": 130,
+"part": "Plaster and pointing"
+},
+"17007B": {
+"text": "Extra for interior plastering per storey above floor two, two coats",
+"unit": "sq m and storey",
+"rate": 26.46,
+"page": 130,
+"part": "Plaster and pointing"
+},
+"17007C": {
+"text": "Extra for interior plastering per storey above floor two, neat cement float coat",
+"unit": "sq m and storey",
+"rate": 4.7,
+"page": 130,
+"part": "Plaster and pointing"
+},
+"17008": {
+"text": "Extra for plastering ceilings and stair soffits per storey above floor two",
+"unit": "sq m",
+"rate": 21.11,
+"page": 130,
+"part": "Plaster and pointing"
+},
+"17009": {
+"text": "Sand-faced outside plaster 20 mm, two coats",
+"unit": "sq m",
+"rate": 297.68,
+"page": 130,
+"part": "Plaster and pointing"
+},
+"17010A": {
+"text": "Brickwork pointing, 1:3 cement mortar, flush joints",
+"unit": "sq m",
+"rate": 91.2,
+"page": 130,
+"part": "Plaster and pointing"
+},
+"17010B": {
+"text": "Brickwork pointing, 1:3 cement mortar, ruled joints",
+"unit": "sq m",
+"rate": 94.67,
+"page": 130,
+"part": "Plaster and pointing"
+},
+"17011A": {
+"text": "Brickwork pointing, 1:4 cement mortar, flush joints",
+"unit": "sq m",
+"rate": 88.37,
+"page": 130,
+"part": "Plaster and pointing"
+},
+"17011B": {
+"text": "Brickwork pointing, 1:4 cement mortar, ruled joints",
+"unit": "sq m",
+"rate": 91.2,
+"page": 130,
+"part": "Plaster and pointing"
+},
+"17012A": {
+"text": "Stonework pointing, coursed masonry, 1:3 cement mortar, flush joints",
+"unit": "sq m",
+"rate": 83.79,
+"page": 130,
+"part": "Plaster and pointing"
+},
+"17012B": {
+"text": "Stonework pointing, coursed masonry, 1:3 cement mortar, ruled joints",
+"unit": "sq m",
+"rate": 86.94,
+"page": 130,
+"part": "Plaster and pointing"
+},
+"17013A": {
+"text": "Stonework pointing, uncoursed masonry, 1:3 cement mortar, flush joints",
+"unit": "sq m",
+"rate": 100.02,
+"page": 130,
+"part": "Plaster and pointing"
+},
+"17013B": {
+"text": "Stonework pointing, uncoursed masonry, 1:3 cement mortar, ruled joints",
+"unit": "sq m",
+"rate": 103.8,
+"page": 131,
+"part": "Plaster and pointing"
+},
+"17014": {
+"text": "Extra for exterior wall pointing above 10 m, per additional 5 m or part",
+"unit": "sq m",
+"rate": 6.47,
+"page": 131,
+"part": "Plaster and pointing"
+},
+"17015": {
+"text": "Quarter-round cement fillet, 10 x 10 cm, 1:1 mortar with neat cement finish",
+"unit": "m",
+"rate": 23.45,
+"page": 131,
+"part": "Plaster and pointing"
+},
+"17017": {
+"text": "Interior mala plaster, 20 mm, 12 mm 1:4 base with 8 mm 1:2 trowelled finish",
+"unit": "sq m",
+"rate": 269.78,
+"page": 131,
+"part": "Plaster and pointing"
+},
+"17018": {
+"text": "Ready-mix interior plaster, 1:6, 20 mm on single or half-brick walls, one coat to floor two",
+"unit": "sq m",
+"rate": 212.93,
+"page": 131,
+"part": "Plaster and pointing"
+},
+"17019": {
+"text": "Ready-mix interior plaster, 1:6, 15 mm on rough brick faces, single coat to floor two",
+"unit": "sq m",
+"rate": 161.66,
+"page": 131,
+"part": "Plaster and pointing"
+},
+"17020": {
+"text": "Ready-mix interior plaster, 1:6, 10 mm on brick or concrete, single coat to floor two",
+"unit": "sq m",
+"rate": 106.58,
+"page": 131,
+"part": "Plaster and pointing"
+},
+"17021": {
+"text": "Ready-mix interior plaster, 1:4, 20 mm on single or half-brick walls, one coat to floor two",
+"unit": "sq m",
+"rate": 231.66,
+"page": 131,
+"part": "Plaster and pointing"
+},
+"17022": {
+"text": "Ready-mix interior plaster, 1:4, 15 mm on rough brick faces, single coat to floor two",
+"unit": "sq m",
+"rate": 170.14,
+"page": 132,
+"part": "Plaster and pointing"
+},
+"17023": {
+"text": "Ready-mix interior plaster, 1:4, 10 mm on brick or concrete, single coat to floor two",
+"unit": "sq m",
+"rate": 115.95,
+"page": 132,
+"part": "Plaster and pointing"
+},
+"17024": {
+"text": "Ready-mix interior plaster, 1:3, 20 mm on single or half-brick walls, one coat to floor two",
+"unit": "sq m",
+"rate": 248.59,
+"page": 132,
+"part": "Plaster and pointing"
+},
+"17025": {
+"text": "Ready-mix interior plaster, 1:3, 10 mm on brick or concrete, single coat to floor two",
+"unit": "sq m",
+"rate": 126.32,
+"page": 132,
+"part": "Plaster and pointing"
+},
+"17026": {
+"text": "Ready-mix interior plaster, 1:3, 15 mm on rough brick faces, single coat to floor two",
+"unit": "sq m",
+"rate": 186.55,
+"page": 132,
+"part": "Plaster and pointing"
+},
+"18001": {
+"text": "Lime whitewash on walls, two coats after cleaning",
+"unit": "sq m",
+"rate": 12.29,
+"page": 133,
+"part": "White and colour wash"
+},
+"18002": {
+"text": "Lime whitewash on walls, one coat after cleaning",
+"unit": "sq m",
+"rate": 5.67,
+"page": 133,
+"part": "White and colour wash"
+},
+"18003": {
+"text": "Extra for each further coat of lime whitewash on walls",
+"unit": "sq m",
+"rate": 5.67,
+"page": 133,
+"part": "White and colour wash"
+},
+"18004": {
+"text": "Extra for lime whitewash on ceilings or sloping roofs, item 11",
+"unit": "sq m",
+"rate": 1.11,
+"page": 133,
+"part": "White and colour wash"
+},
+"18005": {
+"text": "Extra for lime whitewash on ceilings or sloping roofs, item 2",
+"unit": "sq m",
+"rate": 0.48,
+"page": 133,
+"part": "White and colour wash"
+},
+"18006": {
+"text": "Extra for each further coat of lime whitewash on ceilings or sloping roofs",
+"unit": "sq m",
+"rate": 0.48,
+"page": 133,
+"part": "White and colour wash"
+},
+"18007": {
+"text": "Lime colour wash on walls, two coats over whitewash primer",
+"unit": "sq m",
+"rate": 12.29,
+"page": 133,
+"part": "White and colour wash"
+},
+"18008": {
+"text": "Lime colour wash on walls, one coat after cleaning",
+"unit": "sq m",
+"rate": 7.88,
+"page": 133,
+"part": "White and colour wash"
+},
+"18009": {
+"text": "Extra for each further coat of lime colour wash on walls",
+"unit": "sq m",
+"rate": 7.88,
+"page": 133,
+"part": "White and colour wash"
+},
+"18010": {
+"text": "Extra for colour wash on ceilings or sloping roofs, item 17",
+"unit": "sq m",
+"rate": 2.21,
+"page": 133,
+"part": "White and colour wash"
+},
+"18011": {
+"text": "Extra for colour wash on ceilings or sloping roofs, items 18 and 19",
+"unit": "sq m",
+"rate": 2.06,
+"page": 133,
+"part": "White and colour wash"
+},
+"18012": {
+"text": "Portland cement wash on walls, one coat of slurry",
+"unit": "sq m",
+"rate": 11.66,
+"page": 133,
+"part": "White and colour wash"
+},
+"18013": {
+"text": "Extra for each further coat of Portland cement wash",
+"unit": "sq m",
+"rate": 11.66,
+"page": 133,
+"part": "White and colour wash"
+},
+"18014": {
+"text": "Distemper removal from walls, dry or oil-bound, including sanding and scratch repairs",
+"unit": "sq m",
+"rate": 11.19,
+"page": 134,
+"part": "White and colour wash"
+},
+"18015": {
+"text": "Extra for stripping distemper from ceilings and sloping roofs",
+"unit": "sq m",
+"rate": 1.58,
+"page": 134,
+"part": "White and colour wash"
+},
+"18016": {
+"text": "Dry distemper on walls, two coats over whiting primer",
+"unit": "sq m",
+"rate": 46.94,
+"page": 134,
+"part": "White and colour wash"
+},
+"18017": {
+"text": "Dry distemper on walls, one coat on cleaned and sanded surface",
+"unit": "sq m",
+"rate": 14.97,
+"page": 134,
+"part": "White and colour wash"
+},
+"18018": {
+"text": "Extra for each further coat of dry distemper",
+"unit": "sq m",
+"rate": 14.34,
+"page": 134,
+"part": "White and colour wash"
+},
+"18019": {
+"text": "Extra for dry distemper on ceilings and sloping roofs, item 38",
+"unit": "sq m",
+"rate": 6.47,
+"page": 134,
+"part": "White and colour wash"
+},
+"18020": {
+"text": "Extra for dry distemper on ceilings and sloping roofs, items 39 and 40",
+"unit": "sq m",
+"rate": 1.58,
+"page": 134,
+"part": "White and colour wash"
+},
+"18021": {
+"text": "Oil-bound distemper on walls, two coats over distemper primer",
+"unit": "sq m",
+"rate": 76.08,
+"page": 134,
+"part": "White and colour wash"
+},
+"18022": {
+"text": "Washable oil-bound distemper, two coats",
+"unit": "sq m",
+"rate": 76.08,
+"page": 134,
+"part": "White and colour wash"
+},
+"18023": {
+"text": "Washable oil-bound distemper on walls, one coat after cleaning",
+"unit": "sq m",
+"rate": 30.09,
+"page": 135,
+"part": "White and colour wash"
+},
+"18024": {
+"text": "Extra for each further coat of distemper, items 44 to 46",
+"unit": "sq m",
+"rate": 30.09,
+"page": 135,
+"part": "White and colour wash"
+},
+"18025": {
+"text": "Extra for washable oil-bound distemper on ceilings and sloping roofs",
+"unit": "sq m",
+"rate": 8.04,
+"page": 135,
+"part": "White and colour wash"
+},
+"18026": {
+"text": "Extra for each further coat of washable oil-bound distemper on ceilings and sloping roofs",
+"unit": "sq m",
+"rate": 3.15,
+"page": 135,
+"part": "White and colour wash"
+},
+"18027": {
+"text": "Waterproof cement paint on walls, two coats after brushing",
+"unit": "sq m",
+"rate": 56.87,
+"page": 135,
+"part": "White and colour wash"
+},
+"18028": {
+"text": "Extra for each further coat of waterproof cement paint",
+"unit": "sq m",
+"rate": 31.82,
+"page": 135,
+"part": "White and colour wash"
+},
+"18029": {
+"text": "Extra for cement paint on ceilings and sloping roofs",
+"unit": "sq m",
+"rate": 6.47,
+"page": 135,
+"part": "White and colour wash"
+},
+"18030": {
+"text": "Extra for each further coat of cement paint on ceilings and sloping roofs",
+"unit": "sq m",
+"rate": 3.15,
+"page": 135,
+"part": "White and colour wash"
+},
+"18031": {
+"text": "Plastic emulsion paint inside, two coats",
+"unit": "sq m",
+"rate": 78.44,
+"page": 135,
+"part": "White and colour wash"
+},
+"18032": {
+"text": "Extra for each further coat of plastic emulsion on walls",
+"unit": "sq m",
+"rate": 33.39,
+"page": 135,
+"part": "White and colour wash"
+},
+"18033": {
+"text": "Extra for emulsion paint on ceilings",
+"unit": "sq m",
+"rate": 5.36,
+"page": 135,
+"part": "White and colour wash"
+},
+"18034": {
+"text": "Extra for each further coat of plastic emulsion on ceilings and sloping roofs",
+"unit": "sq m",
+"rate": 2.21,
+"page": 135,
+"part": "White and colour wash"
+},
+"19001": {
+"text": "Red lead primer on new steel and other metals, including surface preparation",
+"unit": "sq m",
+"rate": 34.34,
+"page": 136,
+"part": "Paint and polish"
+},
+"19002": {
+"text": "Interior enamel on new metal, two coats excluding primer",
+"unit": "sq m",
+"rate": 86.94,
+"page": 136,
+"part": "Paint and polish"
+},
+"19003": {
+"text": "Enamel on previously painted metal, one coat excluding primer",
+"unit": "sq m",
+"rate": 54.35,
+"page": 136,
+"part": "Paint and polish"
+},
+"19004": {
+"text": "Extra for each further coat of metal paint, items 7 and 11",
+"unit": "sq m",
+"rate": 50.4,
+"page": 136,
+"part": "Paint and polish"
+},
+"19005": {
+"text": "Synthetic enamel on new metal, two coats excluding primer",
+"unit": "sq m",
+"rate": 64.66,
+"page": 136,
+"part": "Paint and polish"
+},
+"19006": {
+"text": "Synthetic enamel on previously painted metal, one coat excluding primer",
+"unit": "sq m",
+"rate": 43.79,
+"page": 136,
+"part": "Paint and polish"
+},
+"19007": {
+"text": "Extra for each further coat of synthetic enamel, items 19 and 21",
+"unit": "sq m",
+"rate": 43.47,
+"page": 136,
+"part": "Paint and polish"
+},
+"19008B": {
+"text": "Black bituminous paint on new 75 mm pipes and fittings, two exterior coats excluding primer",
+"unit": "sq m",
+"rate": 20.16,
+"page": 136,
+"part": "Paint and polish"
+},
+"19008C": {
+"text": "Black bituminous paint on new 100 mm pipes and fittings, two exterior coats excluding primer",
+"unit": "sq m",
+"rate": 25.05,
+"page": 137,
+"part": "Paint and polish"
+},
+"19009B": {
+"text": "Wood primer on new timber, ready-mixed pink, including sanding and knotting",
+"unit": "sq m",
+"rate": 40.17,
+"page": 137,
+"part": "Paint and polish"
+},
+"19009C": {
+"text": "Wood primer on new timber, ready-mixed for enamel, including sanding and knotting",
+"unit": "sq m",
+"rate": 40.17,
+"page": 137,
+"part": "Paint and polish"
+},
+"19010B": {
+"text": "Extra for each further coat of pink wood primer on timber",
+"unit": "sq m",
+"rate": 36.39,
+"page": 137,
+"part": "Paint and polish"
+},
+"19010C": {
+"text": "Extra for each further coat of primer for enamel on timber",
+"unit": "sq m",
+"rate": 36.39,
+"page": 137,
+"part": "Paint and polish"
+},
+"19011": {
+"text": "Interior enamel on new wood, two coats excluding primer",
+"unit": "sq m",
+"rate": 87.11,
+"page": 137,
+"part": "Paint and polish"
+},
+"19012": {
+"text": "Enamel on previously painted wood, one coat excluding primer",
+"unit": "sq m",
+"rate": 55.13,
+"page": 137,
+"part": "Paint and polish"
+},
+"19013": {
+"text": "Extra for each further coat of wood paint, items 71 and 73",
+"unit": "sq m",
+"rate": 51.83,
+"page": 137,
+"part": "Paint and polish"
+},
+"19014": {
+"text": "Oil paint on wood, two coats",
+"unit": "sq m",
+"rate": 104.12,
+"page": 137,
+"part": "Paint and polish"
+},
+"19015": {
+"text": "Varnish on new wood, flatting undercoat and finishing coat excluding primer",
+"unit": "sq m",
+"rate": 54.18,
+"page": 138,
+"part": "Paint and polish"
+},
+"19016": {
+"text": "Extra for each further coat of varnish",
+"unit": "sq m",
+"rate": 30.68,
+"page": 138,
+"part": "Paint and polish"
+},
+"19017": {
+"text": "French polish on new wood, including sanding and filler",
+"unit": "sq m",
+"rate": 131.67,
+"page": 138,
+"part": "Paint and polish"
+},
+"19018": {
+"text": "French polish on previously polished wood, including sanding and filler",
+"unit": "sq m",
+"rate": 67.73,
+"page": 138,
+"part": "Paint and polish"
+},
+"19019": {
+"text": "Beeswax polish on new wood, 2:1.5:1:0.5 mix",
+"unit": "sq m",
+"rate": 64.43,
+"page": 138,
+"part": "Paint and polish"
+},
+"19020": {
+"text": "Beeswax polish on previously waxed wood, 2:1.5:1:0.5 mix",
+"unit": "sq m",
+"rate": 36.23,
+"page": 138,
+"part": "Paint and polish"
+},
+"19021": {
+"text": "Coal tar on new wood, two coats at 0.16 and 0.12 litres per sq m",
+"unit": "sq m",
+"rate": 33.39,
+"page": 138,
+"part": "Paint and polish"
+},
+"19022": {
+"text": "Extra for each further coat of paint, item 19.98",
+"unit": "sq m",
+"rate": 22.68,
+"page": 138,
+"part": "Paint and polish"
+},
+"19023A": {
+"text": "Sign painting, block letters or figures in black japan",
+"unit": "letter and cm of height",
+"rate": 3.15,
+"page": 138,
+"part": "Paint and polish"
+},
+"19023B": {
+"text": "Sign painting, Indian script letters or figures in black japan",
+"unit": "letter and cm of height",
+"rate": 3.47,
+"page": 139,
+"part": "Paint and polish"
+},
+"19024A": {
+"text": "Extra for thick white paint instead of black japan on block letters or figures",
+"unit": "letter and cm of height",
+"rate": 0.07,
+"page": 139,
+"part": "Paint and polish"
+},
+"19024B": {
+"text": "Extra for thick white paint instead of black japan on Indian script letters or figures",
+"unit": "letter and cm of height",
+"rate": 0.07,
+"page": 139,
+"part": "Paint and polish"
+},
+"19025A": {
+"text": "Road and airfield markings, two coats, over 10 cm wide",
+"unit": "sq m",
+"rate": 121.91,
+"page": 139,
+"part": "Paint and polish"
+},
+"19025B": {
+"text": "Road and airfield markings, two coats, up to 10 cm wide",
+"unit": "m",
+"rate": 12.14,
+"page": 139,
+"part": "Paint and polish"
+},
+"19026A": {
+"text": "Road and airfield markings, one coat, over 10 cm wide",
+"unit": "sq m",
+"rate": 50.4,
+"page": 139,
+"part": "Paint and polish"
+},
+"19026B": {
+"text": "Road and airfield markings, one coat, up to 10 cm wide",
+"unit": "sq m",
+"rate": 5.52,
+"page": 139,
+"part": "Paint and polish"
+},
+"19031": {
+"text": "Weatherproof outside emulsion, two coats",
+"unit": "sq m",
+"rate": 113.4,
+"page": 139,
+"part": "Paint and polish"
+},
+"19032": {
+"text": "New wall preparation, two coats each of putty and primer",
+"unit": "sq m",
+"rate": 40.19,
+"page": 139,
+"part": "Paint and polish"
+},
+"20001A": {
+"text": "Lime concrete demolition and waste disposal, all leads and lifts",
+"unit": "cu m",
+"rate": 524.48,
+"page": 140,
+"part": "Taking down"
+},
+"20001B": {
+"text": "Demolition of lime concrete, including carting away debris at any lead or lift",
+"unit": "cu m",
+"rate": 603.23,
+"page": 140,
+"part": "Taking down"
+},
+"20002": {
+"text": "RCC demolition, stacking salvage and disposing of debris",
+"unit": "cu m",
+"rate": 1047.38,
+"page": 140,
+"part": "Taking down"
+},
+"20003A": {
+"text": "Brick and stone masonry demolition, lime mortar, including salvage and disposal",
+"unit": "cu m",
+"rate": 362.25,
+"page": 140,
+"part": "Taking down"
+},
+"20003B": {
+"text": "Brick and stone masonry demolition, cement mortar, including salvage and disposal",
+"unit": "cu m",
+"rate": 544.95,
+"page": 140,
+"part": "Taking down"
+},
+"20004": {
+"text": "Terrace demolition, brick tile covering with salvage and waste removal",
+"unit": "sq m",
+"rate": 63.0,
+"page": 140,
+"part": "Taking down"
+},
+"20005": {
+"text": "Dismantling mortar-bedded tile or stone floors, including salvage and disposal",
+"unit": "sq m",
+"rate": 47.25,
+"page": 140,
+"part": "Taking down"
+},
+"20006": {
+"text": "Dismantling wooden floors, including salvage and disposal",
+"unit": "sq m",
+"rate": 70.88,
+"page": 140,
+"part": "Taking down"
+},
+"20007A": {
+"text": "Dismantling GI sheet roofing with ridges, hips, valleys and gutters",
+"unit": "sq m",
+"rate": 47.25,
+"page": 140,
+"part": "Taking down"
+},
+"20007B": {
+"text": "Dismantling asbestos cement sheet roofing with ridges, hips, valleys and gutters",
+"unit": "sq m",
+"rate": 53.55,
+"page": 140,
+"part": "Taking down"
+},
+"20008": {
+"text": "Dismantling Mangalore or country tile roofing with battens and boarding",
+"unit": "sq m",
+"rate": 86.63,
+"page": 140,
+"part": "Taking down"
+},
+"20010": {
+"text": "Dismantling and stacking timber frames and trusses",
+"unit": "cu m",
+"rate": 1741.95,
+"page": 141,
+"part": "Taking down"
+},
+"20011": {
+"text": "Dismantling expanded metal or IRC fabric with battens, beads and framing",
+"unit": "sq m",
+"rate": 55.13,
+"page": 141,
+"part": "Taking down"
+},
+"20012": {
+"text": "Dismantling steelwork, including distempering and stacking",
+"unit": "kg",
+"rate": 3.63,
+"page": 141,
+"part": "Taking down"
+},
+"20013A": {
+"text": "Dismantling timber or steel doors, windows and vents with frames, up to 3 sq m",
+"unit": "each",
+"rate": 185.85,
+"page": 141,
+"part": "Taking down"
+},
+"20013B": {
+"text": "Dismantling timber or steel doors, windows and vents with frames, over 3 sq m",
+"unit": "each",
+"rate": 248.85,
+"page": 141,
+"part": "Taking down"
+},
+"20014": {
+"text": "Dismantling barbed wire fencing, rolling wire, removing posts and restoring ground",
+"unit": "m",
+"rate": 66.15,
+"page": 141,
+"part": "Taking down"
+},
+"20015": {
+"text": "Dismantling cast iron, stoneware and asbestos cement rainwater pipes with fittings",
+"unit": "m",
+"rate": 74.03,
+"page": 141,
+"part": "Taking down"
+},
+"20016": {
+"text": "Dismantling and stacking sanitary fittings, basins, WC pans and cisterns",
+"unit": "each",
+"rate": 401.63,
+"page": 141,
+"part": "Taking down"
+},
+"20017": {
+"text": "Hand scraping oil paint from steel and other metals",
+"unit": "sq m",
+"rate": 48.83,
+"page": 141,
+"part": "Taking down"
+},
+"20040": {
+"text": "Expansion joint sealing, 12 mm gap with 15 mm backing rod and polysulphide sealant",
+"unit": "m",
+"rate": 12.8,
+"page": 141,
+"part": "Taking down"
+},
+"20041": {
+"text": "Expansion joint sealing, 20 mm gap with 25 mm backing rod and polysulphide sealant",
+"unit": "m",
+"rate": 17.48,
+"page": 142,
+"part": "Taking down"
+},
+"20042": {
+"text": "Expansion joint sealing, 25 mm gap with 30 mm backing rod and polysulphide sealant",
+"unit": "m",
+"rate": 19.83,
+"page": 142,
+"part": "Taking down"
+},
+"20043": {
+"text": "Expansion joint sealing, 40 mm gap with 50 mm backing rod and polysulphide sealant",
+"unit": "m",
+"rate": 52.63,
+"page": 142,
+"part": "Taking down"
+},
+"20044": {
+"text": "Expansion joint sealing, 50 mm gap with 60 mm backing rod and polysulphide sealant",
+"unit": "m",
+"rate": 68.25,
+"page": 142,
+"part": "Taking down"
+},
+"20045": {
+"text": "Stripping damaged plaster of any thickness from walls or RCC, including disposal",
+"unit": "sq m",
+"rate": 19.38,
+"page": 142,
+"part": "Taking down"
+},
+"20046": {
+"text": "Corner flashing, 100 x 100 mm angle, 0.5 mm pre-coated GI with 5 mm lips, per sq m",
+"unit": "sq m",
+"rate": 760.73,
+"page": 142,
+"part": "Taking down"
+},
+"20047": {
+"text": "Corner flashing, 150 x 150 mm angle, 0.5 mm pre-coated GI with 5 mm lips, per sq m",
+"unit": "sq m",
+"rate": 765.45,
+"page": 143,
+"part": "Taking down"
+},
+"20048": {
+"text": "Corrugated roof panels, minimum 30 mm PUF sandwich with 0.5 mm pre-coated GI skins",
+"unit": "sq m",
+"rate": 3086.92,
+"page": 143,
+"part": "Taking down"
+},
+"20049": {
+"text": "Corrugated roof panels, minimum 30 mm PUF sandwich with 0.35 mm pre-coated GI skins",
+"unit": "sq m",
+"rate": 2866.88,
+"page": 144,
+"part": "Taking down"
+},
+"20050": {
+"text": "Insulated wall panels, minimum 50 mm PUF sandwich, 1.0 m wide, 0.5 mm pre-coated GI skins",
+"unit": "sq m",
+"rate": 3087.17,
+"page": 145,
+"part": "Taking down"
+},
+"20051": {
+"text": "Insulated wall panels, minimum 50 mm PUF sandwich, 1.0 m wide, 0.35 mm pre-coated GI skins",
+"unit": "sq m",
+"rate": 2823.41,
+"page": 146,
+"part": "Taking down"
+},
+"20052": {
+"text": "Insulated wall panels, minimum 40 mm PUF sandwich, 1.0 m wide, 0.5 mm pre-coated GI skins",
+"unit": "sq m",
+"rate": 3019.85,
+"page": 147,
+"part": "Taking down"
+},
+"20053": {
+"text": "Insulated wall panels, minimum 40 mm PUF sandwich, 1.0 m wide, 0.35 mm pre-coated GI skins",
+"unit": "sq m",
+"rate": 2756.11,
+"page": 148,
+"part": "Taking down"
+},
+"20054": {
+"text": "Structural steel column, 122 x 61 x 3.6 mm section, erected and primed",
+"unit": "kg",
+"rate": 126.68,
+"page": 148,
+"part": "Taking down"
+},
+"20055": {
+"text": "PUF panel end closure, 52 x 30 mm top and bottom U tracks in 0.5 mm pre-coated GI",
+"unit": "m",
+"rate": 577.18,
+"page": 149,
+"part": "Taking down"
+},
+"20056": {
+"text": "U tracks for cut PUF panel ends, top and bottom, 52 x 30 mm with 5 mm lips, 0.5 mm GI",
+"unit": "m",
+"rate": 547.84,
+"page": 149,
+"part": "Taking down"
+},
+"20057": {
+"text": "Roof panel ridge flashing, 0.5 mm pre-coated GI, fixings up to 450 mm apart, per m",
+"unit": "m",
+"rate": 510.1,
+"page": 150,
+"part": "Taking down"
+},
+"20057A": {
+"text": "Roof panel ridge flashing, 0.5 mm pre-coated GI, fixings up to 450 mm apart, per sq m",
+"unit": "sq m",
+"rate": 850.17,
+"page": 150,
+"part": "Taking down"
+},
+"20058": {
+"text": "Roof panel end cap, 0.5 mm pre-coated GI for 30 mm panels",
+"unit": "m",
+"rate": 767.03,
+"page": 150,
+"part": "Taking down"
+},
+"20059": {
+"text": "Roof panel end cap, 0.5 mm pre-coated GI for 40 mm panels",
+"unit": "m",
+"rate": 688.28,
+"page": 151,
+"part": "Taking down"
+},
+"20060": {
+"text": "Corner flashing, 25 x 25 mm angle, 0.5 mm pre-coated GI with 5 mm lips, per m",
+"unit": "m",
+"rate": 500.85,
+"page": 151,
+"part": "Taking down"
+},
+"20061": {
+"text": "Corner flashing, 50 x 50 mm angle, 0.5 mm pre-coated GI with 5 mm lips, per m",
+"unit": "m",
+"rate": 562.28,
+"page": 152,
+"part": "Taking down"
+},
+"20062": {
+"text": "Corner flashing, 100 x 100 mm angle, 0.5 mm pre-coated GI with 5 mm lips, per m",
+"unit": "m",
+"rate": 771.75,
+"page": 152,
+"part": "Taking down"
+},
+"20063": {
+"text": "Corner flashing, 150 x 150 mm angle, 0.5 mm pre-coated GI with 5 mm lips, per m",
+"unit": "m",
+"rate": 845.99,
+"page": 153,
+"part": "Taking down"
+},
+"20064": {
+"text": "Silane and acrylic spray on horizontal concrete, 1 litre per sq m",
+"unit": "sq m",
+"rate": 80.35,
+"page": 153,
+"part": "Taking down"
+},
+"20064A": {
+"text": "Silane and acrylic spray on vertical concrete, 0.5 litre per sq m",
+"unit": "sq m",
+"rate": 45.68,
+"page": 154,
+"part": "Taking down"
+},
+"21001": {
+"text": "Steel fan clamps in existing RCC slab, including chasing and repairs",
+"unit": "each",
+"rate": 168.53,
+"page": 155,
+"part": "Repairs"
+},
+"21002A": {
+"text": "Terrace crack repair, V-groove filled with 1:3 cement and sand slurry",
+"unit": "m",
+"rate": 64.58,
+"page": 155,
+"part": "Repairs"
+},
+"21003A": {
+"text": "Terrace crack repair, V-groove filled with 1:1 hot bitumen and sand",
+"unit": "m",
+"rate": 75.29,
+"page": 155,
+"part": "Repairs"
+},
+"22001": {
+"text": "Barbed wire fence, 1.20 m high, five strands and two diagonals, steel posts at 2.5 m",
+"unit": "m",
+"rate": 385.4,
+"page": 156,
+"part": "Other building items"
+},
+"22002": {
+"text": "Brick paniyara with 75 mm precast RCC terrazzo top, kerb and waste drainage",
+"unit": "m",
+"rate": 1667.93,
+"page": 156,
+"part": "Other building items"
+},
+"22003": {
+"text": "Masonry sink with 12 cm 1:2:4 concrete, 1.0 m dwarf wall and 5 cm drain",
+"unit": "m",
+"rate": 2235.66,
+"page": 156,
+"part": "Other building items"
+},
+"22004A": {
+"text": "Cooking platform, 60 cm wide, 70 cm high, 8 cm precast RCC slab with 6 mm terrazzo",
+"unit": "m",
+"rate": 933.98,
+"page": 156,
+"part": "Other building items"
+},
+"22004B": {
+"text": "Cooking platform, 60 cm wide, 70 cm high, 30 mm black Kadappa stone on precast RCC",
+"unit": "m",
+"rate": 1132.43,
+"page": 156,
+"part": "Other building items"
+},
+"22005": {
+"text": "Timber termite treatment, drilled holes and two coats of oil-based chlorpyriphos 20 EC",
+"unit": "sq m",
+"rate": 54.98,
+"page": 157,
+"part": "Other building items"
+},
+"22006": {
+"text": "General pest treatment for floors and cupboards with imidacloprid 30.5 SC",
+"unit": "sq m",
+"rate": 88.4,
+"page": 157,
+"part": "Other building items"
+},
+"22007": {
+"text": "Termite treatment to existing plinths, 1% spray at 5 litres per sq m",
+"unit": "sq m",
+"rate": 104.9,
+"page": 157,
+"part": "Other building items"
+},
+"22008": {
+"text": "Wall termite treatment, oil-based chlorpyriphos 20 EC at 7.5 litres per sq m",
+"unit": "sq m",
+"rate": 37.34,
+"page": 157,
+"part": "Other building items"
+},
+"22009": {
+"text": "Rajula stone fixing, 60 x 45 mm pieces, 75 mm thick, in cement mortar",
+"unit": "sq m",
+"rate": 81.47,
+"page": 157,
+"part": "Other building items"
+},
+"22010A": {
+"text": "Bilimora brick facing, 1:1 cement mortar over 20 mm bed of 1:3 mortar",
+"unit": "sq m",
+"rate": 782.78,
+"page": 158,
+"part": "Other building items"
+},
+"22011": {
+"text": "Teak peg rail, 60 x 20 mm, 50 cm long with 3 pegs and 3 coats of oil paint",
+"unit": "m",
+"rate": 70.47,
+"page": 158,
+"part": "Other building items"
+},
+"22014": {
+"text": "Terrace water tank, double-coated ISI tank with fittings and connections",
+"unit": "litre",
+"rate": 3.91,
+"page": 158,
+"part": "Other building items"
+},
+"22015": {
+"text": "Migrating corrosion inhibitor for concrete, 3 kg per cu m",
+"unit": "cu m",
+"rate": 717.2,
+"page": 158,
+"part": "Other building items"
+},
+"22016": {
+"text": "Migrating corrosion inhibitor for concrete, 5% by weight of cementitious materials",
+"unit": "kg",
+"rate": 14.13,
+"page": 159,
+"part": "Other building items"
+},
+"22017": {
+"text": "Resin-bonded rock wool insulation, 48 kg per cu m",
+"unit": "cu m",
+"rate": 2710.97,
+"page": 159,
+"part": "Other building items"
+},
+"22018": {
+"text": "Breathable vapour membrane over exterior cement board",
+"unit": "sq m",
+"rate": 170.03,
+"page": 159,
+"part": "Other building items"
+},
+"22019": {
+"text": "Foil-faced bubble insulation under exterior cement board on light steel wall panels",
+"unit": "sq m",
+"rate": 135.44,
+"page": 159,
+"part": "Other building items"
+},
+"22020": {
+"text": "Wall lining, 12 mm fire and moisture resistant fibre cement board on one face of steel frame",
+"unit": "sq m",
+"rate": 715.5,
+"page": 159,
+"part": "Other building items"
+},
+"22021": {
+"text": "Cold-formed light gauge steel framing, factory finished, erected and primed",
+"unit": "kg",
+"rate": 113.31,
+"page": 160,
+"part": "Other building items"
+},
+"22022": {
+"text": "Underfloor termite control, 8 mm piping with pressure compensation, imidacloprid 30.5% SC",
+"unit": "sq m",
+"rate": 133.0,
+"page": 160,
+"part": "Other building items"
+},
+"22023": {
+"text": "Underfloor termite control pipe network, 8 mm tubing at 2 to 3 m centres with junction boxes",
+"unit": "sq m",
+"rate": 63.0,
+"page": 161,
+"part": "Other building items"
+},
+"23001AA": {
+"text": "Galvanised steel pipe, medium grade, 15 mm bore, clamped to wall, ceiling or floor",
+"unit": "m",
+"rate": 244.13,
+"page": 162,
+"part": "Water supply and sanitary"
+},
+"23001BA": {
+"text": "Galvanised steel pipe, medium grade, 20 mm bore, clamped to wall, ceiling or floor",
+"unit": "m",
+"rate": 297.25,
+"page": 162,
+"part": "Water supply and sanitary"
+},
+"23001CA": {
+"text": "Galvanised steel pipe, medium grade, 25 mm bore, clamped to wall, ceiling or floor",
+"unit": "m",
+"rate": 393.93,
+"page": 162,
+"part": "Water supply and sanitary"
+},
+"23001DA": {
+"text": "Galvanised steel pipe, medium grade, 32 mm bore, clamped to wall, ceiling or floor",
+"unit": "m",
+"rate": 491.51,
+"page": 162,
+"part": "Water supply and sanitary"
+},
+"23001EA": {
+"text": "Galvanised steel pipe, medium grade, 40 mm bore, clamped to wall, ceiling or floor",
+"unit": "m",
+"rate": 596.73,
+"page": 162,
+"part": "Water supply and sanitary"
+},
+"23001FA": {
+"text": "Galvanised steel pipe, medium grade, 50 mm bore, clamped to wall, ceiling or floor",
+"unit": "m",
+"rate": 779.6,
+"page": 162,
+"part": "Water supply and sanitary"
+},
+"23002AA": {
+"text": "Galvanised steel pipe in trench, medium grade, 15 mm bore, earthwork separate",
+"unit": "m",
+"rate": 150.91,
+"page": 162,
+"part": "Water supply and sanitary"
+},
+"23002BA": {
+"text": "Galvanised steel pipe in trench, medium grade, 20 mm bore, earthwork separate",
+"unit": "m",
+"rate": 190.97,
+"page": 162,
+"part": "Water supply and sanitary"
+},
+"23002CA": {
+"text": "Galvanised steel pipe in trench, medium grade, 25 mm bore, earthwork separate",
+"unit": "m",
+"rate": 279.39,
+"page": 162,
+"part": "Water supply and sanitary"
+},
+"23002DA": {
+"text": "Galvanised steel pipe in trench, medium grade, 40 mm bore, earthwork separate",
+"unit": "m",
+"rate": 421.12,
+"page": 163,
+"part": "Water supply and sanitary"
+},
+"23002EA": {
+"text": "Galvanised steel pipe in trench, medium grade, 65 mm bore, earthwork separate",
+"unit": "m",
+"rate": 716.66,
+"page": 163,
+"part": "Water supply and sanitary"
+},
+"23002HA": {
+"text": "Galvanised steel pipe in trench, medium grade, 80 mm bore, earthwork separate",
+"unit": "m",
+"rate": 910.69,
+"page": 163,
+"part": "Water supply and sanitary"
+},
+"23003": {
+"text": "Galvanised steel branch connection to 50 to 80 mm main, including threaded tee",
+"unit": "each",
+"rate": 600.08,
+"page": 163,
+"part": "Water supply and sanitary"
+},
+"23004A": {
+"text": "LDPE pipe, 6.0 kgf/cm2, 20 mm outside diameter, surface mounted with compression fittings",
+"unit": "m",
+"rate": 78.12,
+"page": 163,
+"part": "Water supply and sanitary"
+},
+"23004B": {
+"text": "LDPE pipe, 6.0 kgf/cm2, 25 mm outside diameter, surface mounted with compression fittings",
+"unit": "m",
+"rate": 100.49,
+"page": 163,
+"part": "Water supply and sanitary"
+},
+"23004C": {
+"text": "LDPE pipe, 10.0 kgf/cm2, 32 mm outside diameter, surface mounted with compression fittings",
+"unit": "m",
+"rate": 116.4,
+"page": 163,
+"part": "Water supply and sanitary"
+},
+"23004D": {
+"text": "LDPE pipe, 10.0 kgf/cm2, 40 mm outside diameter, surface mounted with compression fittings",
+"unit": "m",
+"rate": 124.43,
+"page": 164,
+"part": "Water supply and sanitary"
+},
+"23004E": {
+"text": "LDPE pipe, 10.0 kgf/cm2, 50 mm outside diameter, surface mounted with compression fittings",
+"unit": "m",
+"rate": 165.38,
+"page": 164,
+"part": "Water supply and sanitary"
+},
+"23004F": {
+"text": "LDPE pipe, 10.0 kgf/cm2, 75 mm outside diameter, surface mounted with compression fittings",
+"unit": "m",
+"rate": 274.68,
+"page": 164,
+"part": "Water supply and sanitary"
+},
+"23004G": {
+"text": "LDPE pipe, 10.0 kgf/cm2, 110 mm outside diameter, surface mounted with compression fittings",
+"unit": "m",
+"rate": 332.91,
+"page": 164,
+"part": "Water supply and sanitary"
+},
+"23005BA": {
+"text": "Cast iron soil, waste or vent pipe, 75 mm, spigot and socket",
+"unit": "m",
+"rate": 732.09,
+"page": 164,
+"part": "Water supply and sanitary"
+},
+"23005CA": {
+"text": "Cast iron soil, waste or vent pipe, 100 mm, spigot and socket",
+"unit": "m",
+"rate": 881.64,
+"page": 164,
+"part": "Water supply and sanitary"
+},
+"23006B": {
+"text": "Vent cowl for 75 mm pipe",
+"unit": "each",
+"rate": 385.88,
+"page": 164,
+"part": "Water supply and sanitary"
+},
+"23006C": {
+"text": "Vent cowl for 100 mm pipe",
+"unit": "each",
+"rate": 496.9,
+"page": 164,
+"part": "Water supply and sanitary"
+},
+"23008": {
+"text": "Spun cast iron floor trap with grating, 100 mm inlet and 50 mm outlet",
+"unit": "each",
+"rate": 600.08,
+"page": 164,
+"part": "Water supply and sanitary"
+},
+"23009": {
+"text": "Indian WC pan, 580 mm long white china, excluding earthwork, bedding, footrests and trap",
+"unit": "each",
+"rate": 926.1,
+"page": 165,
+"part": "Water supply and sanitary"
+},
+"23010": {
+"text": "European washdown WC, white china with integral P or S trap, seat and cover separate",
+"unit": "each",
+"rate": 1290.8,
+"page": 165,
+"part": "Water supply and sanitary"
+},
+"23011": {
+"text": "Vitreous china P or S trap, 100 mm, for squatting WC with 1:1 mortar joints",
+"unit": "each",
+"rate": 311.85,
+"page": 165,
+"part": "Water supply and sanitary"
+},
+"23012": {
+"text": "Squatting WC footrests, pair of white china blocks, 250 x 130 x 30 mm in 1:3 mortar",
+"unit": "each",
+"rate": 113.54,
+"page": 165,
+"part": "Water supply and sanitary"
+},
+"23013": {
+"text": "Low-level cistern, 12.5 litres, white china with 40 mm flush bend, overflow separate",
+"unit": "each",
+"rate": 2321.21,
+"page": 165,
+"part": "Water supply and sanitary"
+},
+"23014": {
+"text": "High-level cistern, 12.5 litres, cast iron with pull chain, overflow separate",
+"unit": "each",
+"rate": 1538.93,
+"page": 165,
+"part": "Water supply and sanitary"
+},
+"23015": {
+"text": "Flush pipe, 32 mm galvanised steel with clamps for high-level cistern",
+"unit": "m",
+"rate": 338.46,
+"page": 166,
+"part": "Water supply and sanitary"
+},
+"23016": {
+"text": "Galvanised iron flush pipe inlet connection to WC pan",
+"unit": "each",
+"rate": 25.52,
+"page": 166,
+"part": "Water supply and sanitary"
+},
+"23017": {
+"text": "Black plastic WC seat and cover with chrome-plated brass hinges and rubber buffers",
+"unit": "each",
+"rate": 288.45,
+"page": 166,
+"part": "Water supply and sanitary"
+},
+"23018": {
+"text": "White china washbasin, flat back, 550 x 400 mm with brackets, excluding fittings",
+"unit": "each",
+"rate": 1400.18,
+"page": 166,
+"part": "Water supply and sanitary"
+},
+"23019": {
+"text": "China kitchen sink, 600 x 450 x 150 mm with brackets, excluding fittings",
+"unit": "each",
+"rate": 2257.69,
+"page": 166,
+"part": "Water supply and sanitary"
+},
+"23020A": {
+"text": "Chrome-plated brass waste for basin or sink, 32 mm",
+"unit": "each",
+"rate": 67.24,
+"page": 166,
+"part": "Water supply and sanitary"
+},
+"23020B": {
+"text": "Chrome-plated brass waste for basin or sink, 40 mm",
+"unit": "each",
+"rate": 88.94,
+"page": 166,
+"part": "Water supply and sanitary"
+},
+"23021A": {
+"text": "Malleable iron fisher union for basin or sink, 32 mm",
+"unit": "each",
+"rate": 77.97,
+"page": 166,
+"part": "Water supply and sanitary"
+},
+"23021B": {
+"text": "Malleable iron fisher union for basin or sink, 40 mm",
+"unit": "each",
+"rate": 87.77,
+"page": 166,
+"part": "Water supply and sanitary"
+},
+"23022": {
+"text": "Sand-cast iron grating, 100 mm, for gully or floor trap",
+"unit": "each",
+"rate": 36.61,
+"page": 166,
+"part": "Water supply and sanitary"
+},
+"23023": {
+"text": "Chrome-plated brass shower rose, 100 mm with 15 or 20 mm inlet",
+"unit": "each",
+"rate": 279.37,
+"page": 166,
+"part": "Water supply and sanitary"
+},
+"23024": {
+"text": "Bevelled mirror, 600 x 450 mm, on 6 mm asbestos cement or plywood backing",
+"unit": "each",
+"rate": 825.48,
+"page": 166,
+"part": "Water supply and sanitary"
+},
+"23025": {
+"text": "Chrome-plated brass towel rail, 600 x 20 mm with matching brackets",
+"unit": "each",
+"rate": 597.22,
+"page": 166,
+"part": "Water supply and sanitary"
+},
+"23026": {
+"text": "Glass shelf, 600 x 120 mm with chrome-plated brass brackets and guard rail",
+"unit": "each",
+"rate": 561.03,
+"page": 167,
+"part": "Water supply and sanitary"
+},
+"23027": {
+"text": "Toilet roll holder in chrome-plated brass",
+"unit": "each",
+"rate": 414.53,
+"page": 167,
+"part": "Water supply and sanitary"
+},
+"23028A1": {
+"text": "Screw-down bib tap, polished brass, 15 mm",
+"unit": "each",
+"rate": 184.98,
+"page": 167,
+"part": "Water supply and sanitary"
+},
+"23028A2": {
+"text": "Screw-down bib tap, polished brass, 20 mm",
+"unit": "each",
+"rate": 212.68,
+"page": 167,
+"part": "Water supply and sanitary"
+},
+"23028B1": {
+"text": "Screw-down bib tap, chrome-plated brass, 15 mm",
+"unit": "each",
+"rate": 184.98,
+"page": 167,
+"part": "Water supply and sanitary"
+},
+"23028B2": {
+"text": "Screw-down bib tap, chrome-plated brass, 20 mm",
+"unit": "each",
+"rate": 212.68,
+"page": 167,
+"part": "Water supply and sanitary"
+},
+"23028C1": {
+"text": "Screw-down bib tap, gunmetal, 15 mm",
+"unit": "each",
+"rate": 157.29,
+"page": 167,
+"part": "Water supply and sanitary"
+},
+"23028C2": {
+"text": "Screw-down bib tap, gunmetal, 20 mm",
+"unit": "each",
+"rate": 176.09,
+"page": 167,
+"part": "Water supply and sanitary"
+},
+"23029A": {
+"text": "High-pressure pillar tap, 15 mm screw-down type with capstan head",
+"unit": "each",
+"rate": 305.67,
+"page": 167,
+"part": "Water supply and sanitary"
+},
+"23029B": {
+"text": "High-pressure pillar tap, 20 mm screw-down type with capstan head",
+"unit": "each",
+"rate": 351.18,
+"page": 167,
+"part": "Water supply and sanitary"
+},
+"23030A": {
+"text": "Brass screw-down stop tap, 15 mm",
+"unit": "each",
+"rate": 203.79,
+"page": 167,
+"part": "Water supply and sanitary"
+},
+"23030B": {
+"text": "Brass screw-down stop tap, 20 mm",
+"unit": "each",
+"rate": 221.59,
+"page": 167,
+"part": "Water supply and sanitary"
+},
+"23030C": {
+"text": "Brass screw-down stop tap, 25 mm",
+"unit": "each",
+"rate": 218.63,
+"page": 167,
+"part": "Water supply and sanitary"
+},
+"23031A": {
+"text": "Gunmetal non-return valve, full-way wheel type, 15 mm",
+"unit": "each",
+"rate": 184.98,
+"page": 167,
+"part": "Water supply and sanitary"
+},
+"23031B": {
+"text": "Gunmetal non-return valve, full-way wheel type, 20 mm",
+"unit": "each",
+"rate": 201.8,
+"page": 167,
+"part": "Water supply and sanitary"
+},
+"23031C": {
+"text": "Gunmetal non-return valve, full-way wheel type, 25 mm",
+"unit": "each",
+"rate": 416.47,
+"page": 167,
+"part": "Water supply and sanitary"
+},
+"23031D": {
+"text": "Gunmetal non-return valve, full-way wheel type, 32 mm",
+"unit": "each",
+"rate": 311.61,
+"page": 167,
+"part": "Water supply and sanitary"
+},
+"23031E": {
+"text": "Gunmetal non-return valve, full-way wheel type, 40 mm",
+"unit": "each",
+"rate": 656.86,
+"page": 167,
+"part": "Water supply and sanitary"
+},
+"23032A": {
+"text": "Half-turn flush cock, chrome-plated brass, 20 mm",
+"unit": "each",
+"rate": 252.26,
+"page": 168,
+"part": "Water supply and sanitary"
+},
+"23032B": {
+"text": "Half-turn flush cock, chrome-plated brass, 25 mm",
+"unit": "each",
+"rate": 261.16,
+"page": 168,
+"part": "Water supply and sanitary"
+},
+"23032C": {
+"text": "Half-turn flush cock, chrome-plated brass, 32 mm",
+"unit": "each",
+"rate": 273.03,
+"page": 168,
+"part": "Water supply and sanitary"
+},
+"23033": {
+"text": "White earthenware urinal, flat back or corner, 430 x 260 x 350 mm with connections",
+"unit": "each",
+"rate": 1026.01,
+"page": 168,
+"part": "Water supply and sanitary"
+},
+"23034": {
+"text": "Squatting urinal, 550 x 300 mm white earthenware plate with integral flush pipe",
+"unit": "each",
+"rate": 1535.63,
+"page": 168,
+"part": "Water supply and sanitary"
+},
+"23035": {
+"text": "Rubber waste plug for basin or sink",
+"unit": "each",
+"rate": 16.98,
+"page": 168,
+"part": "Water supply and sanitary"
+},
+"23036": {
+"text": "Chrome-plated bottle trap for washbasin, including couplings",
+"unit": "each",
+"rate": 292.87,
+"page": 168,
+"part": "Water supply and sanitary"
+},
+"23037A1": {
+"text": "Ball cock, copper, 25 mm",
+"unit": "each",
+"rate": 131.57,
+"page": 168,
+"part": "Water supply and sanitary"
+},
+"23037A2": {
+"text": "Ball cock, copper, 50 mm",
+"unit": "each",
+"rate": 187.96,
+"page": 168,
+"part": "Water supply and sanitary"
+},
+"23037B1": {
+"text": "Ball cock, ebonite, 25 mm",
+"unit": "each",
+"rate": 101.89,
+"page": 168,
+"part": "Water supply and sanitary"
+},
+"23037B2": {
+"text": "Ball cock, ebonite, 50 mm",
+"unit": "each",
+"rate": 136.52,
+"page": 168,
+"part": "Water supply and sanitary"
+},
+"23038": {
+"text": "Cast iron manhole cover, 0.60 x 0.45 m, minimum 35 kg",
+"unit": "each",
+"rate": 948.68,
+"page": 168,
+"part": "Water supply and sanitary"
+},
+"23039": {
+"text": "Galvanised iron rainwater spout, 50 mm diameter, 30 cm long",
+"unit": "each",
+"rate": 100.9,
+"page": 168,
+"part": "Water supply and sanitary"
+},
+"23055": {
+"text": "Concealed CPVC drinking water pipe, SDR 13.5, 15 mm bore with fittings and clamps",
+"unit": "m",
+"rate": 165.21,
+"page": 169,
+"part": "Water supply and sanitary"
+},
+"23056": {
+"text": "Concealed CPVC drinking water pipe, SDR 13.5, 20 mm bore with fittings and clamps",
+"unit": "m",
+"rate": 202.97,
+"page": 169,
+"part": "Water supply and sanitary"
+},
+"23057": {
+"text": "Concealed CPVC drinking water pipe, SDR 13.5, 25 mm bore with fittings and clamps",
+"unit": "m",
+"rate": 247.25,
+"page": 169,
+"part": "Water supply and sanitary"
+},
+"23058": {
+"text": "Concealed CPVC drinking water pipe, SDR 13.5, 32 mm bore with fittings and clamps",
+"unit": "m",
+"rate": 330.36,
+"page": 169,
+"part": "Water supply and sanitary"
+},
+"23059": {
+"text": "Concealed CPVC drinking water pipe, SDR 13.5, 40 mm bore with fittings and clamps",
+"unit": "m",
+"rate": 437.66,
+"page": 169,
+"part": "Water supply and sanitary"
+},
+"23060": {
+"text": "Concealed CPVC drinking water pipe, SDR 13.5, 50 mm bore with fittings and clamps",
+"unit": "m",
+"rate": 647.3,
+"page": 169,
+"part": "Water supply and sanitary"
+},
+"23061": {
+"text": "Cold water pipe, 15 mm uPVC schedule 40, clamped or concealed, including testing",
+"unit": "m",
+"rate": 71.93,
+"page": 170,
+"part": "Water supply and sanitary"
+},
+"23062": {
+"text": "Cold water pipe, 25 mm uPVC schedule 40, clamped or concealed, including testing",
+"unit": "m",
+"rate": 90.93,
+"page": 170,
+"part": "Water supply and sanitary"
+},
+"23063": {
+"text": "Cold water pipe, 32 mm uPVC schedule 40, clamped or concealed, including testing",
+"unit": "m",
+"rate": 117.97,
+"page": 170,
+"part": "Water supply and sanitary"
+},
+"23064": {
+"text": "Cold water pipe, 40 mm uPVC schedule 40, clamped or concealed, including testing",
+"unit": "m",
+"rate": 146.65,
+"page": 170,
+"part": "Water supply and sanitary"
+},
+"23065": {
+"text": "Cold water pipe, 50 mm uPVC schedule 40, clamped or concealed, including testing",
+"unit": "m",
+"rate": 193.73,
+"page": 170,
+"part": "Water supply and sanitary"
+},
+"23066": {
+"text": "Drainage pipe, 160 mm type B uPVC with rubber ring sockets, fittings and testing",
+"unit": "m",
+"rate": 822.99,
+"page": 171,
+"part": "Water supply and sanitary"
+},
+"23067": {
+"text": "Drainage pipe, 110 mm type B uPVC with rubber ring sockets, fittings and testing",
+"unit": "m",
+"rate": 826.88,
+"page": 171,
+"part": "Water supply and sanitary"
+},
+"23068": {
+"text": "PVC SWR floor trap, 100 mm, self-cleaning with cast iron grating",
+"unit": "each",
+"rate": 565.43,
+"page": 171,
+"part": "Water supply and sanitary"
+},
+"23069": {
+"text": "PVC SWR floor trap, 75 mm, self-cleaning with cast iron grating",
+"unit": "each",
+"rate": 552.83,
+"page": 171,
+"part": "Water supply and sanitary"
+},
+"24001AA": {
+"text": "Salt-glazed stoneware pipe, 100 mm with 1:1 cement mortar joints and testing",
+"unit": "m",
+"rate": 211.05,
+"page": 172,
+"part": "Drains and sewers"
+},
+"24001BA": {
+"text": "Salt-glazed stoneware pipe, 150 mm with 1:1 cement mortar joints and testing",
+"unit": "m",
+"rate": 288.23,
+"page": 172,
+"part": "Drains and sewers"
+},
+"24002A": {
+"text": "Concrete bedding, 1:5:10, 112 mm average thickness for 100 mm stoneware pipe",
+"unit": "m",
+"rate": 125.9,
+"page": 172,
+"part": "Drains and sewers"
+},
+"24002B": {
+"text": "Concrete bedding, 1:5:10, 166 mm average thickness for 150 mm stoneware pipe",
+"unit": "m",
+"rate": 211.59,
+"page": 172,
+"part": "Drains and sewers"
+},
+"24003A": {
+"text": "Lime concrete bed, 1:2:4, 300 mm wide, 112 mm thick for 100 mm stoneware pipe",
+"unit": "m",
+"rate": 105.84,
+"page": 172,
+"part": "Drains and sewers"
+},
+"24003B": {
+"text": "Lime concrete bed, 1:2:4, 450 mm wide, 166 mm thick for 150 mm stoneware pipe",
+"unit": "m",
+"rate": 177.98,
+"page": 172,
+"part": "Drains and sewers"
+},
+"24004A1A": {
+"text": "Extra for salt-glazed stoneware bend, 100 mm",
+"unit": "each",
+"rate": 55.61,
+"page": 172,
+"part": "Drains and sewers"
+},
+"24004A2A": {
+"text": "Extra for salt-glazed stoneware bend, 150 mm",
+"unit": "each",
+"rate": 63.16,
+"page": 172,
+"part": "Drains and sewers"
+},
+"24004BA": {
+"text": "Extra for salt-glazed stoneware taper bend, 100 x 150 mm",
+"unit": "each",
+"rate": 73.59,
+"page": 173,
+"part": "Drains and sewers"
+},
+"24004C1A": {
+"text": "Extra for salt-glazed stoneware single junction, 100 mm",
+"unit": "each",
+"rate": 67.15,
+"page": 173,
+"part": "Drains and sewers"
+},
+"24004C2A": {
+"text": "Extra for salt-glazed stoneware single junction, 150 mm",
+"unit": "each",
+"rate": 119.23,
+"page": 173,
+"part": "Drains and sewers"
+},
+"24005A": {
+"text": "Half-round salt-glazed stoneware channel, 150 mm, laid and pointed in 1:1 cement mortar",
+"unit": "m",
+"rate": 179.16,
+"page": 173,
+"part": "Drains and sewers"
+},
+"24006AA": {
+"text": "Square-mouth stoneware gully trap, 100 x 100 mm type P, brick chamber and cast iron cover",
+"unit": "each",
+"rate": 1279.4,
+"page": 173,
+"part": "Drains and sewers"
+},
+"24006B": {
+"text": "Square-mouth stoneware gully trap, 150 x 100 mm type P or R, brick chamber and cast iron cover",
+"unit": "each",
+"rate": 1234.57,
+"page": 173,
+"part": "Drains and sewers"
+},
+"24007BA": {
+"text": "Light-duty NP2 RCC pipe, 150 mm bore, collar joints and testing",
+"unit": "m",
+"rate": 246.21,
+"page": 173,
+"part": "Drains and sewers"
+},
+"24007CA": {
+"text": "Light-duty NP2 RCC pipe, 250 mm bore, collar joints and testing",
+"unit": "m",
+"rate": 344.59,
+"page": 173,
+"part": "Drains and sewers"
+},
+"24007DA": {
+"text": "Light-duty NP2 RCC pipe, 300 mm bore, collar joints and testing",
+"unit": "m",
+"rate": 658.89,
+"page": 173,
+"part": "Drains and sewers"
+},
+"24007EA": {
+"text": "Light-duty NP2 RCC pipe, 450 mm bore, collar joints and testing",
+"unit": "m",
+"rate": 1050.09,
+"page": 174,
+"part": "Drains and sewers"
+},
+"24007FA": {
+"text": "Light-duty NP2 RCC pipe, 500 mm bore, collar joints and testing",
+"unit": "m",
+"rate": 1222.55,
+"page": 174,
+"part": "Drains and sewers"
+},
+"24007GA": {
+"text": "Light-duty NP2 RCC pipe, 600 mm bore, collar joints and testing",
+"unit": "m",
+"rate": 1367.52,
+"page": 174,
+"part": "Drains and sewers"
+},
+"24007HA": {
+"text": "Light-duty NP2 RCC pipe, 900 mm bore, collar joints and testing",
+"unit": "m",
+"rate": 2162.68,
+"page": 174,
+"part": "Drains and sewers"
+},
+"24007KA": {
+"text": "Light-duty NP2 RCC pipe, 1000 mm bore, collar joints and testing",
+"unit": "m",
+"rate": 2476.48,
+"page": 174,
+"part": "Drains and sewers"
+},
+"24007MA": {
+"text": "Light-duty NP2 RCC pipe, 1200 mm bore, collar joints and testing",
+"unit": "m",
+"rate": 3151.45,
+"page": 174,
+"part": "Drains and sewers"
+},
+"24008A": {
+"text": "Brick manhole, type A, 0.90 m deep, 1:3 plaster, 900 x 1200 mm, 150 mm sewer",
+"unit": "each",
+"rate": 10920.76,
+"page": 175,
+"part": "Drains and sewers"
+},
+"24008B": {
+"text": "Brick manhole, type B, 1.50 m deep, 1:3 plaster, 900 x 1200 mm, 150 mm sewer",
+"unit": "each",
+"rate": 19139.07,
+"page": 175,
+"part": "Drains and sewers"
+},
+"24008C": {
+"text": "Brick manhole, type C, 2.25 m deep, 1:5 plaster, 900 x 1200 mm, 150 mm sewer",
+"unit": "each",
+"rate": 23209.64,
+"page": 176,
+"part": "Drains and sewers"
+},
+"24008D": {
+"text": "Brick manhole, type D, 3.15 m deep, 230 mm walls in 1:5 mortar, 150 mm sewer",
+"unit": "each",
+"rate": 29952.74,
+"page": 176,
+"part": "Drains and sewers"
+},
+"24009A": {
+"text": "Extra for brick manhole depth, per 0.1 m or part, 0.9 to 1.5 m deep",
+"unit": "each",
+"rate": 517.78,
+"page": 176,
+"part": "Drains and sewers"
+},
+"24009B": {
+"text": "Extra for brick manhole depth, per 0.1 m or part, 1.50 to 2.25 m deep",
+"unit": "each",
+"rate": 393.26,
+"page": 176,
+"part": "Drains and sewers"
+},
+"24009C": {
+"text": "Extra for brick manhole depth, per 0.1 m or part, 2.25 to 3.15 m deep",
+"unit": "each",
+"rate": 544.95,
+"page": 176,
+"part": "Drains and sewers"
+},
+"24009D": {
+"text": "Extra for brick manhole depth, per 0.1 m or part, above 3.15 m deep",
+"unit": "each",
+"rate": 647.03,
+"page": 176,
+"part": "Drains and sewers"
+},
+"24010": {
+"text": "Cast iron steps, 500 x 150 x 22.5 mm with two coats of anticorrosive paint",
+"unit": "each",
+"rate": 162.23,
+"page": 176,
+"part": "Drains and sewers"
+},
+"24011A": {
+"text": "Gully trap cover, 300 x 300 mm cast iron, minimum 4.53 kg, without frame",
+"unit": "each",
+"rate": 491.8,
+"page": 177,
+"part": "Drains and sewers"
+},
+"24012A": {
+"text": "Steel ventilation column, 12.20 m high, with cast iron grille, concrete base and silver paint",
+"unit": "each",
+"rate": 41557.95,
+"page": 177,
+"part": "Drains and sewers"
+},
+"24013A": {
+"text": "Brick road gully, 500 x 450 x 600 mm, horizontal cast iron grating and frame",
+"unit": "each",
+"rate": 1997.22,
+"page": 177,
+"part": "Drains and sewers"
+},
+"24014": {
+"text": "Brick road gully, 450 x 450 x 775 mm, vertical grating",
+"unit": "each",
+"rate": 2520.65,
+"page": 177,
+"part": "Drains and sewers"
+},
+"24015A": {
+"text": "Brick road gully, 1100 x 775 mm, horizontal and vertical gratings",
+"unit": "each",
+"rate": 5077.8,
+"page": 177,
+"part": "Drains and sewers"
+},
+"24016AA": {
+"text": "Brick inspection chamber, 455 x 610 mm, single pipe, 450 mm deep, cast iron cover",
+"unit": "each",
+"rate": 2903.89,
+"page": 177,
+"part": "Drains and sewers"
+},
+"24016BA": {
+"text": "Brick inspection chamber, 500 x 700 mm, one or two inlets, 450 mm deep, cast iron cover",
+"unit": "each",
+"rate": 3624.51,
+"page": 178,
+"part": "Drains and sewers"
+},
+"24016CA": {
+"text": "Brick inspection chamber, 600 x 850 mm, three or more inlets, 450 mm deep, cast iron cover",
+"unit": "each",
+"rate": 7109.35,
+"page": 178,
+"part": "Drains and sewers"
+},
+"24017A": {
+"text": "Extra for 455 x 610 mm brick chamber, per 0.1 m or part beyond 450 mm depth",
+"unit": "each",
+"rate": 239.99,
+"page": 178,
+"part": "Drains and sewers"
+},
+"24017B": {
+"text": "Extra for 500 x 700 mm brick chamber, per 0.1 m or part beyond 450 mm depth",
+"unit": "each",
+"rate": 262.24,
+"page": 178,
+"part": "Drains and sewers"
+},
+"24017C": {
+"text": "Extra for 600 x 850 mm brick chamber, per 0.1 m or part beyond 450 mm depth",
+"unit": "each",
+"rate": 322.37,
+"page": 178,
+"part": "Drains and sewers"
+}
+},
+"covers": "Buildings, Ahmedabad City",
+"note": "The newest book of Ahmedabad for buildings that could be had"
 }

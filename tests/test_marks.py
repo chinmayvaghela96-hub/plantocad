@@ -350,6 +350,71 @@ def test_a_size_and_a_way_move_a_door(world):
     assert got.ops[0]["op"] == "slide" and got.sure < mean.SURE and "meant" in got.why
 
 
+def test_a_width_has_no_way(world):
+    """Written in haste "slide 100 left" looks like "wide 100 left"."""
+    window = max(world["m"].of("window"), key=lambda e: e.long)
+    way = "right" if abs(window.way[0]) > 0.9 else "up"
+    got = meant(world, middle(window), f"wide 600 {way}", "loop")
+    if got.state == "ready":
+        assert got.sure < mean.SURE and "width and a way" in got.why
+    elif got.state == "ask":
+        assert {c["ops"][0]["op"] for c in got.choices} == {"slide", "width"}
+    small = meant(world, middle(window), f"wide 100 {way}", "loop")
+    assert small.state != "ready" or small.sure < mean.SURE
+    # A ring round the middle of a long window means the window, for a wall has no width.
+    fine = meant(world, middle(window), "1500 wide", "loop")
+    assert fine.ops == [{"op": "width", "id": window.id, "width": 1.5}] 
+
+
+@pytest.mark.parametrize("text, want", [
+    ("slide 200 down 1000 wide", ["slide 200 down", "1000 wide"]),
+    ("800 wide push 450 down", ["800 wide", "push 450 down"]),
+    ("500 mm wide 200 right slide 300 right", ["500 mm wide", "200 right", "slide 300 right"]),
+    ("make the door 900 wide", []), ("window 1200 x 1500", []), ("move 300 left", []),
+    ("make 3'6\" wide", []), ("change from 900 to 1000 wide", []), ("1200", []),
+    ("move 300 left and make 900 wide", []), ("M20 concrete 150 thk", []), ("bed room 2", []),
+])
+def test_two_notes_that_ran_together(text, want):
+    assert mean._orders(text) == want
+
+
+def test_two_orders_are_never_half_done(world):
+    window = max(world["m"].of("window"), key=lambda e: e.long)
+    way = "right" if abs(window.way[0]) > 0.9 else "up"
+    got = meant(world, middle(window), f"slide 100 {way} 1200 wide", "loop")
+    if got.state == "ready":  # only one of the two can be done here
+        assert got.sure < mean.SURE and "more than one order" in got.why
+    else:
+        assert got.state == "ask" and "run together" in got.why
+        assert [c["ops"][0]["op"] for c in got.choices] == ["slide", "width"]
+
+
+def test_a_very_large_change_of_width_is_asked_about(world):
+    window = max(world["m"].of("window"), key=lambda e: e.long)
+    got = meant(world, middle(window), "500 wide", "loop")
+    assert got.ops[0]["width"] == 0.5 and got.sure < mean.SURE and "large change" in got.why
+
+
+def test_an_order_for_a_new_window_is_no_new_name(world):
+    """A line over a name with "give 750 window": no room is called that."""
+    label = next(i for i in world["items"].values() if i.kind == "text" and "KITCHEN" in i.text)
+    at = np.array(world["m"].to_plan(label.text_center()))
+    ends = [(at - [0.5, 0]).tolist(), (at + [0.5, 0]).tolist()]
+    got = meant(world, at, "give 750 window", "strike", ends)
+    assert all(o["op"] != "write" for o in got.ops) and "line to the wall" in got.why
+    named = meant(world, at, "Store", "strike", ends)
+    assert named.ops[0]["op"] == "write" and named.ops[0]["text"] == "STORE"
+
+
+def test_an_order_and_a_name_over_struck_words_are_asked_about(world):
+    """The note of a neighbour and the new name were read as one."""
+    label = next(i for i in world["items"].values() if i.kind == "text" and "KITCHEN" in i.text)
+    at = np.array(world["m"].to_plan(label.text_center()))
+    ends = [(at - [0.5, 0]).tolist(), (at + [0.5, 0]).tolist()]
+    got = meant(world, at, "500 deeper Store", "strike", ends)
+    assert got.state != "ready" or got.sure < mean.SURE
+
+
 def test_of_two_walls_the_one_that_can_move_that_way(world):
     """In a corner the hand is near two walls. Only one of them can go up."""
     walls = world["m"].of("wall")

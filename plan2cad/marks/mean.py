@@ -41,6 +41,14 @@ _KEEP = re.compile(
     r"increas|flip|break|cut|add|provid)\w*|"
     r"\b(?:retain|to remain|remains?|as is|as it is|unchanged|no change)\b", re.I)
 _MOVE = re.compile(r"\b(move|shift|slide|push|pull)\w*\b", re.I)
+_WIDE = re.compile(r"\bwide?(?:th)?\b", re.I)
+# One order: what to do, one size, and which way or what of.
+_ORDER = re.compile(
+    r"(?:\b(?:move|shift|slide|push|pull|make|change|to|width|wide|add|new|give|provide|door|window|"
+    r"wall|the)\s+)*(?<![\d.])\d[\d,.]*(?:\s*(?:mm|cm|m|ft)\b)?(?:\s+(?:to|the|left|right|up|"
+    r"down|top|bottom|wider?|narrower|thk|thick|deeper|longer|bigger|smaller|more|less|door|window|"
+    r"wall)\b)*", re.I)
+_ADDS = re.compile(r"\b(?:add|new|provide|give|put)\b.*\b(?:door|window|wall)\b", re.I)
 _WAY = re.compile(r"\b(left|right|up|down|top|bottom)\b", re.I)
 _THICK = re.compile(r"\b(thk|thick\w*|th|thc?k)\b", re.I)
 _MORE = re.compile(r"\b(wider|deeper|longer|bigger|larger|increase\w*|extend\w*|more|\+)", re.I)
@@ -607,7 +615,40 @@ def _shape(group: dict, *kinds) -> dict | None:
 def mean_of(group: dict, look: _Look) -> Fix:
     """What this correction asks for."""
     text = " ".join(str(group.get("text") or "").split())
+    if len(orders := _orders(text)) > 1:
+        # Two notes that stand close were read as one. Half of it must not be done in silence.
+        each = [_mean(group, o, look) for o in orders]
+        out = Fix(at=each[0].at)
+        good = [e for e in each if e.state == "ready"]
+        if not good:
+            out.state, out.why = "stuck", "Two notes run together here. Leave the words of one."
+            return out
+        out = look.one_of(out, "Two notes run together here. Which one belongs to this mark?", good)
+        out.sure = min(out.sure, 0.5)
+        out.why = out.why or f"Read as “{text}”, which is more than one order. Is this the one?"
+        return out
     out = _mean(group, text, look)
+    if _WIDE.search(text) and _WAY.search(text) and not _MORE.search(text) and not \
+            _LESS.search(text) and not _MOVE.search(text) and out.state == "ready":
+        # A width has no way. Written in haste "slide 300 down" looks like "wide 300 down".
+        moved = _mean(group, _WIDE.sub("move", text, count=1), look)
+        both = Fix(at=out.at)
+        if moved.state == "ready" and moved.ops != out.ops:
+            out = look.one_of(both, "Is it a move or a width?", [moved, out])
+        else:
+            out.sure = min(out.sure, 0.5)
+            out.why = f"“{text}” names a width and a way. Is it read right?"
+    if out.state == "ready" and _shape(group, "strike") and (order := _ORDER.search(text)) and \
+            marking.is_room(" ".join((text[:order.start()] + " " + text[order.end():]).split())):
+        out.sure = min(out.sure, 0.5)
+        out.why = f"“{text}” holds an order and a name, and a line runs over printed words. " \
+                  "Is it a new name?"
+    for op in out.ops if out.state == "ready" else ():
+        was = look.m.elements.get(op.get("id")) if op.get("op") == "width" else None
+        if was is not None and not 0.4 <= op["width"] / max(was.long, 1e-6) <= 2.5:
+            out.sure = min(out.sure, 0.6)
+            out.why = out.why or f"From {was.long * 1000:,.0f} to {op['width'] * 1000:,.0f} mm " \
+                                 "is a large change. Is the figure read right?"
     other = " ".join(str(group.get("other") or "").split())
     if out.state == "stuck" and " already" not in out.why and other and other != text:
         # 100 for a door cannot be; 700, the next best reading of the same strokes, can.
@@ -642,6 +683,13 @@ def _mean(group: dict, text: str, look: _Look) -> Fix:
         over = _points(out_, text, words, look)
         if over:  # the line only runs over the printed words on its way
             out_, pointer = None, over
+        elif _ADDS.search(text) and not _DELETE.search(text):
+            # Nobody calls a room "give 750 window": the line is no strike.
+            if pointer is None:
+                fix.state = "stuck"
+                fix.why = "Where should it go? A line to the wall would show it."
+                return fix
+            out_ = None
     if out_ is not None:
         box = _of(out_["box"])
         printed = [i for i in look.words_in(box if out_["kind"] != "strike" else box.buffer(
@@ -796,12 +844,15 @@ def _mean(group: dict, text: str, look: _Look) -> Fix:
                        and (not wanted or e.kind == wanted[0])][:1]
                 doubt = bool(can)
             things = can or things
-        if things and not wanted and ring_ is None and re.search(
+        if things and not wanted and re.search(
                 r"\b(wid\w*|make|change)\b", t) and _size_words(text) and not _MOVE.search(
                     t) and not _THICK.search(t) and all(e.kind == "wall" for e in things):
-            # A wall has no width: the door or the window beside the tip.
-            beside = [e for _, e in look.at_tip(tail, tip, 2.0) if e.kind != "wall"][:1]
-            doubt, things = bool(beside), beside or things
+            # A wall has no width: the door or the window beside the tip, or within the ring.
+            beside = [e for _, e in look.at_tip(tail, tip, 2.0) if e.kind != "wall"][:1] \
+                if ring_ is None else sorted(
+                    (e for e in look.m.elements.values() if e.kind in ("door", "window") and
+                     e.shape.intersects(ring)), key=lambda e: e.shape.distance(ring.centroid))[:2]
+            doubt, things = bool(beside) and ring_ is None, beside or things
         if not things and _DELETE.search(t) and not printed:
             fix.state, fix.why = "stuck", "Nothing was found where this points. What should go?"
             return fix
@@ -868,6 +919,16 @@ def _mean(group: dict, text: str, look: _Look) -> Fix:
         if got.state in ("ready", "ask"):
             return got
     return look.say([text], [], fix)
+
+
+def _orders(text: str) -> list[str]:
+    """The orders in these words, where there is more than one: “slide 200 down 1000 wide”."""
+    if re.search(r"\d\s*[x×*/:]\s*\d|\bfrom\b|\d\s*(?:'|ft|feet|-)\s*\d|\band\b|[,;&]\s*[a-z]",
+                 text, re.I):
+        return []  # a size of two figures, feet and inches, or a sentence that joins its parts
+    found = [m[0].strip() for m in _ORDER.finditer(text)]
+    clear = [o for o in found if re.search(r"[a-z]{2}", re.sub(r"\d\s*(?:mm|cm|ft)", "", o), re.I)]
+    return clear if len(clear) > 1 and len(clear) == len(found) else []
 
 
 def _told(text: str) -> bool:

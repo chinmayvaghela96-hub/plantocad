@@ -6,13 +6,18 @@ from openpyxl.styles import Alignment, Font
 from .. import boq
 from .estimate import Estimate
 from .materials import NOTES
+from .options import NOTES as SAID
+from .options import TITLES, Found
 
 
-def to_xlsx(made: dict, found: Estimate, title: str, needs: dict | None = None) -> bytes:
+def to_xlsx(made: dict, found: Estimate, title: str, needs: dict | None = None,
+            ways: Found | None = None) -> bytes:
     def more(book) -> None:
         _put(book, found, title)
         if needs and needs["needs"]:
             _materials(book.create_sheet("Materials", 2), needs)
+        if ways:
+            _ways(book.create_sheet("Alternatives", 3 if needs and needs["needs"] else 2), ways)
 
     return boq.to_xlsx(made, title, more=more)
 
@@ -36,12 +41,38 @@ def _materials(page, made: dict) -> None:
             row += 1
             boq._row(page, row, [boq._safe(r.name), round(r.area, 2), r.whole, r.cut])
         row += 1
-    for text in NOTES:
+    for text in (*made.get("notes", ()), *NOTES):
         row += 1
         page.cell(row, 1, text).alignment = Alignment(wrap_text=True, vertical="top")
         page.merge_cells(start_row=row, start_column=1, end_row=row, end_column=6)
         page.row_dimensions[row].height = 32
     boq._widths(page, [30, 16, 14, 14, 10, 76])
+    boq._print(page)
+
+
+def _ways(page, found: Found) -> None:
+    page["A1"] = "Other materials, and what they change"
+    page["A1"].font = Font(size=14, bold=True)
+    named = {(o.group, o.name): o.text.lower() for o in found.options}
+    best = ", ".join(f"{TITLES[g].lower()}: {named[g, getattr(found.choice, g)]}"
+                     for g in found.changed)
+    page["A2"] = (f"Cheapest within the limits asked for: {best}. It saves Rs {found.saved:,.0f}."
+                  if best else "Within the limits asked for nothing is cheaper.")
+    boq._row(page, 4, ["Part", "Material", "Difference, Rs with tax", "U, W/(sq m K)",
+                       "Weight, kg per sq m", "Within the limits", "What to know"], bold=True)
+    for row, o in enumerate(found.options, 5):
+        now = o.name == getattr(found.was, o.group)
+        boq._row(page, row, [TITLES[o.group], o.text + (" (in the estimate)" if now else ""),
+                             o.more, o.u and round(o.u, 2), o.weight and round(o.weight),
+                             "Yes" if o.allowed else "No", " ".join(filter(None, (o.why, o.know)))])
+        page.cell(row, 3).number_format = "+#,##0;-#,##0;0"
+    row += 1
+    for text in SAID:
+        row += 1
+        page.cell(row, 1, text).alignment = Alignment(wrap_text=True, vertical="top")
+        page.merge_cells(start_row=row, start_column=1, end_row=row, end_column=7)
+        page.row_dimensions[row].height = 32
+    boq._widths(page, [14, 44, 16, 14, 14, 12, 70])
     boq._print(page)
 
 

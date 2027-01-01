@@ -7,14 +7,14 @@ import tempfile
 import threading
 from pathlib import Path
 
-from fastapi import APIRouter, Body, File, Form, HTTPException, Response, UploadFile
+from fastapi import APIRouter, Body, File, Form, HTTPException, Query, Response, UploadFile
 
 from .. import boq
 from ..model import DrawingError
 from ..project import store
 from ..safe import check_workbook
 from . import book as books
-from . import estimate, materials, sheet
+from . import estimate, materials, options, sheet
 
 router = APIRouter(prefix="/api/cost")
 _LOCK = threading.Lock()
@@ -66,19 +66,33 @@ def current(name: str = "ahmedabad-2023-24") -> books.Book:
     return book
 
 
-def _shown(name: str) -> dict:
+def _shown(name: str, words: str | None = None, codes: str = "") -> dict:
+    """The book for the page. With words or item numbers only what fits them."""
     book, plain = current(name), books.load(name)
+    wanted = [c for c in codes.upper().split(",") if c in book.rates][:400]
+    if words is None and not codes:
+        rows, count = list(book.rates.values()), len(book.rates)
+    elif words or not codes:
+        rows, count = book.find(words or "")
+    else:
+        rows, count = [book.get(c) for c in wanted], len(wanted)
     return {"id": book.id, "name": book.name, "tax": book.tax, "publisher": book.publisher,
             "url": book.url, "choices": estimate.CHOICES, "gst": estimate.GST,
+            "count": count, "all": len(book.rates),
+            # Only a book with the building items can price a floor plan.
+            "books": [{"id": b, "name": n,
+                       "floors": estimate.WALL["clay"][0] in books.load(b).rates}
+                      for b, n in books.BOOKS.items()],
             "items": [{"code": r.code, "text": r.text, "unit": r.unit, "rate": r.rate,
-                       "source": r.source, "own": r.own, "printed": plain.get(r.code).rate}
-                      for r in book.rates.values()]}
+                       "source": r.source, "own": r.own, "printed": plain.get(r.code).rate,
+                       "part": r.part, "doubt": r.doubt} for r in rows]}
 
 
 @router.get("/rates")
-def rates(book: str = "ahmedabad-2023-24") -> dict:
+def rates(book: str = "ahmedabad-2023-24", words: str | None = Query(None, max_length=200),
+          codes: str = Query("", max_length=4000)) -> dict:
     try:
-        return _shown(book)
+        return _shown(book, words, codes)
     except DrawingError as exc:
         raise HTTPException(422, str(exc)) from exc
 
@@ -126,14 +140,24 @@ def floor(items, scale: float, box, height: float, plinth: float, wish: dict) ->
         gst = float(wish.get("gst", estimate.GST))
     except (TypeError, ValueError) as exc:
         raise DrawingError("The tax is no number.") from exc
-    found = estimate.of_floor(made, current(), choice, gst, bool(wish.get("ground", True)))
+    name = wish.get("book") or "ahmedabad-2023-24"
+    if not isinstance(name, str):
+        raise DrawingError("There is no such rate book.")
+    free = wish.get("free", ["brick", "plaster"])
+    if not isinstance(free, list) or not all(isinstance(f, str) for f in free):
+        raise DrawingError("What may change is not valid.")
+    ways = options.find(made, current(name), choice, gst, bool(wish.get("ground", True)),
+                        tuple(free), bool(wish.get("frame")), bool(wish.get("cool", True)))
+    found = ways.now
     loss = wish.get("loss")
     if loss is not None and not isinstance(loss, dict):
         raise DrawingError("The losses are not valid.")
-    return made, found, materials.of(found, made["floors"], loss)
+    return made, found, materials.of(found, made["floors"], loss), ways
 
 
-def reply(made: dict, found: estimate.Estimate, needs: dict, kind: str, title: str):
+def reply(made: dict, found: estimate.Estimate, needs: dict, ways: options.Found,
+          kind: str, title: str):
     if kind == "xlsx":
-        return Response(sheet.to_xlsx(made, found, title, needs), media_type=boq.XLSX)
-    return found.outline() | {"materials": materials.outline(needs)}
+        return Response(sheet.to_xlsx(made, found, title, needs, ways), media_type=boq.XLSX)
+    return found.outline() | {"materials": materials.outline(needs),
+                              "ways": options.outline(ways)}

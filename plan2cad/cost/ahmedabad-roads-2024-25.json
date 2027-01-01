@@ -1,0 +1,3401 @@
+{
+"id": "ahmedabad-roads-2024-25",
+"name": "Ahmedabad District, roads and bridges 2024-25",
+"year": "2024-25",
+"city": "Ahmedabad",
+"publisher": "Roads and Buildings Department, Government of Gujarat",
+"tax": "without GST",
+"url": "https://www.amrut.mohua.gov.in/uploads/amrut_mitra/project_document/Ahmedabad-SOR-2024-25-Roads-and-Bridgespdf.pdf",
+"checked": "All 484 rates compared with the book of 2023-24: 483 equal, 26036 raised from 489.54 to 650.00. Five items without a rate are left out",
+"covers": "Roads, culverts and bridges, Ahmedabad District",
+"items": {
+"26001A": {
+"text": "Embankment earthwork, borrow pits within land width, excluding watering and compaction",
+"unit": "cu m",
+"rate": 103.17,
+"page": 41,
+"part": "Roads and culverts"
+},
+"26001BA": {
+"text": "Embankment earthwork, borrow within 0.5 km, excluding watering and compaction",
+"unit": "cu m",
+"rate": 146.04,
+"page": 41,
+"part": "Roads and culverts"
+},
+"26001CA": {
+"text": "Embankment earthwork, borrow within 1.0 km, excluding watering and compaction",
+"unit": "cu m",
+"rate": 148.9,
+"page": 41,
+"part": "Roads and culverts"
+},
+"26001DA": {
+"text": "Embankment earthwork, borrow within 2.0 km, excluding watering and compaction",
+"unit": "cu m",
+"rate": 154.35,
+"page": 41,
+"part": "Roads and culverts"
+},
+"26001EA": {
+"text": "Embankment earthwork, borrow within 3.0 km, excluding watering and compaction",
+"unit": "cu m",
+"rate": 159.62,
+"page": 41,
+"part": "Roads and culverts"
+},
+"26002A": {
+"text": "Power rolling earthwork in layers and filling depressions",
+"unit": "cu m",
+"rate": 13.27,
+"page": 41,
+"part": "Roads and culverts"
+},
+"26003": {
+"text": "Watering earthwork",
+"unit": "cu m",
+"rate": 8.99,
+"page": 41,
+"part": "Roads and culverts"
+},
+"26004AA": {
+"text": "Embankment fill, borrow pits within land width, watered and compacted with 8 to 10 t roller",
+"unit": "cu m",
+"rate": 151.0,
+"page": 41,
+"part": "Roads and culverts"
+},
+"26004BA": {
+"text": "Embankment fill, borrow within 0.5 km, watered and compacted with 8 to 10 t roller",
+"unit": "cu m",
+"rate": 154.18,
+"page": 41,
+"part": "Roads and culverts"
+},
+"26004CA": {
+"text": "Embankment fill, borrow within 1.0 km, watered and compacted with 8 to 10 t roller",
+"unit": "cu m",
+"rate": 157.04,
+"page": 41,
+"part": "Roads and culverts"
+},
+"26004DA": {
+"text": "Embankment fill, borrow within 2.0 km, watered and compacted with 8 to 10 t roller",
+"unit": "cu m",
+"rate": 162.48,
+"page": 42,
+"part": "Roads and culverts"
+},
+"26004EA": {
+"text": "Embankment fill, borrow within 3.0 km, watered and compacted with 8 to 10 t roller",
+"unit": "cu m",
+"rate": 167.76,
+"page": 42,
+"part": "Roads and culverts"
+},
+"26005": {
+"text": "Soil and soft murrum cutting, haul and spread in embankment, up to 200 m lead",
+"unit": "cu m",
+"rate": 126.48,
+"page": 42,
+"part": "Roads and culverts"
+},
+"26006A": {
+"text": "Soil and soft murrum cutting, haul and spread in embankment, over 200 to 300 m lead",
+"unit": "cu m",
+"rate": 35.76,
+"page": 42,
+"part": "Roads and culverts"
+},
+"26006B": {
+"text": "Soil and soft murrum cutting, haul and spread in embankment, over 300 to 400 m lead",
+"unit": "cu m",
+"rate": 52.92,
+"page": 42,
+"part": "Roads and culverts"
+},
+"26006C": {
+"text": "Soil and soft murrum cutting, haul and spread in embankment, over 400 to 500 m lead",
+"unit": "cu m",
+"rate": 88.2,
+"page": 42,
+"part": "Roads and culverts"
+},
+"26007": {
+"text": "Soil and soft murrum cutting to spoil bank, minimum five metre clearance",
+"unit": "cu m",
+"rate": 101.91,
+"page": 42,
+"part": "Roads and culverts"
+},
+"26008": {
+"text": "Road box cutting to slope and camber, spoil placed on side slope within 50 m",
+"unit": "cu m",
+"rate": 101.91,
+"page": 42,
+"part": "Roads and culverts"
+},
+"26009A": {
+"text": "Road cutting, hard murrum, stack or use in bank within 200 m",
+"unit": "cu m",
+"rate": 244.13,
+"page": 43,
+"part": "Roads and culverts"
+},
+"26009B": {
+"text": "Road cutting, soft rock without blasting, stack or use in bank within 200 m",
+"unit": "cu m",
+"rate": 270.9,
+"page": 43,
+"part": "Roads and culverts"
+},
+"26009C": {
+"text": "Road cutting, hard rock, stack or use in bank within 200 m",
+"unit": "cu m",
+"rate": 574.88,
+"page": 43,
+"part": "Roads and culverts"
+},
+"26010A": {
+"text": "Extra for hauling cut material to embankment, over 200 to 300 m lead",
+"unit": "cu m",
+"rate": 51.84,
+"page": 43,
+"part": "Roads and culverts"
+},
+"26010B": {
+"text": "Extra for hauling cut material to embankment, over 300 to 400 m lead",
+"unit": "cu m",
+"rate": 76.8,
+"page": 43,
+"part": "Roads and culverts"
+},
+"26010C": {
+"text": "Extra for hauling cut material to embankment, over 400 to 500 m lead",
+"unit": "cu m",
+"rate": 128.0,
+"page": 43,
+"part": "Roads and culverts"
+},
+"26011A": {
+"text": "WBM aggregate supply, hand-broken stone 25 to 90 mm",
+"unit": "cu m",
+"rate": 246.53,
+"page": 44,
+"part": "Roads and culverts"
+},
+"26011B": {
+"text": "WBM aggregate supply, hand-broken stone 40 to 63 mm",
+"unit": "cu m",
+"rate": 289.28,
+"page": 44,
+"part": "Roads and culverts"
+},
+"26011C": {
+"text": "WBM aggregate supply, crushed hard stone up to 63 mm",
+"unit": "cu m",
+"rate": 417.53,
+"page": 44,
+"part": "Roads and culverts"
+},
+"26012A": {
+"text": "Crushed hard stone supply for bituminous dressing, 50 mm graded chippings",
+"unit": "cu m",
+"rate": 417.53,
+"page": 44,
+"part": "Roads and culverts"
+},
+"26012B": {
+"text": "Crushed hard stone supply for bituminous dressing, 40 mm graded chippings",
+"unit": "cu m",
+"rate": 454.58,
+"page": 44,
+"part": "Roads and culverts"
+},
+"26012C": {
+"text": "Crushed hard stone supply for bituminous dressing, 25 mm graded chippings",
+"unit": "cu m",
+"rate": 521.56,
+"page": 44,
+"part": "Roads and culverts"
+},
+"26012D": {
+"text": "Crushed hard stone supply for bituminous dressing, 20 mm graded chippings",
+"unit": "cu m",
+"rate": 588.53,
+"page": 44,
+"part": "Roads and culverts"
+},
+"26012E": {
+"text": "Crushed hard stone supply for bituminous dressing, 12 mm graded chippings",
+"unit": "cu m",
+"rate": 470.25,
+"page": 44,
+"part": "Roads and culverts"
+},
+"26012F": {
+"text": "Crushed hard stone supply for bituminous dressing, 10 mm graded chippings",
+"unit": "cu m",
+"rate": 380.0,
+"page": 44,
+"part": "Roads and culverts"
+},
+"26012G": {
+"text": "Crushed hard stone supply for bituminous dressing, 6 mm graded chippings",
+"unit": "cu m",
+"rate": 285.0,
+"page": 45,
+"part": "Roads and culverts"
+},
+"26013": {
+"text": "Brick aggregate supply, 40 mm nominal size",
+"unit": "cu m",
+"rate": 200.0,
+"page": 45,
+"part": "Roads and culverts"
+},
+"26014A": {
+"text": "Gravel supply, 10 mm screened pea gravel",
+"unit": "cu m",
+"rate": 210.0,
+"page": 45,
+"part": "Roads and culverts"
+},
+"26014B": {
+"text": "Gravel supply, 12 mm screened pea gravel",
+"unit": "cu m",
+"rate": 225.0,
+"page": 45,
+"part": "Roads and culverts"
+},
+"26014C": {
+"text": "Gravel supply, unscreened",
+"unit": "cu m",
+"rate": 160.0,
+"page": 45,
+"part": "Roads and culverts"
+},
+"26015": {
+"text": "Sharp coarse sand supply, clean and delivered to site",
+"unit": "cu m",
+"rate": 279.3,
+"page": 45,
+"part": "Roads and culverts"
+},
+"26016A": {
+"text": "Murrum or binding material supply",
+"unit": "cu m",
+"rate": 90.0,
+"page": 45,
+"part": "Roads and culverts"
+},
+"26016B": {
+"text": "Hard murrum supply, 50 to 150 mm",
+"unit": "cu m",
+"rate": 120.0,
+"page": 45,
+"part": "Roads and culverts"
+},
+"26017A": {
+"text": "Premoulded bituminous joint filler supply, 12 mm thick",
+"unit": "cu m",
+"rate": 548.31,
+"page": 45,
+"part": "Roads and culverts"
+},
+"26017B": {
+"text": "Premoulded bituminous joint filler supply, 20 mm thick",
+"unit": "cu m",
+"rate": 605.08,
+"page": 45,
+"part": "Roads and culverts"
+},
+"26017C": {
+"text": "Premoulded bituminous joint filler supply, 25 mm thick",
+"unit": "cu m",
+"rate": 794.92,
+"page": 45,
+"part": "Roads and culverts"
+},
+"26018A": {
+"text": "WBM aggregate spreading, 40 to 63 mm hand-broken stone, excluding blinding",
+"unit": "cu m",
+"rate": 247.28,
+"page": 46,
+"part": "Roads and culverts"
+},
+"26018B": {
+"text": "WBM aggregate spreading, 25 to 50 mm crushed stone, excluding blinding",
+"unit": "cu m",
+"rate": 247.28,
+"page": 46,
+"part": "Roads and culverts"
+},
+"26018C": {
+"text": "WBM aggregate spreading, 6 to 25 mm chippings, excluding blinding",
+"unit": "cu m",
+"rate": 247.28,
+"page": 46,
+"part": "Roads and culverts"
+},
+"26019A": {
+"text": "Overburnt brick soling, one layer flat, bricks and binder separate",
+"unit": "cu m",
+"rate": 41.27,
+"page": 46,
+"part": "Roads and culverts"
+},
+"26019B": {
+"text": "Overburnt brick soling, one layer on edge, bricks and binder separate",
+"unit": "cu m",
+"rate": 62.54,
+"page": 46,
+"part": "Roads and culverts"
+},
+"26019C": {
+"text": "Overburnt brick soling, two layers flat, bricks and binder separate",
+"unit": "cu m",
+"rate": 82.7,
+"page": 46,
+"part": "Roads and culverts"
+},
+"26019D": {
+"text": "Overburnt brick soling, two layers on edge, bricks and binder separate",
+"unit": "cu m",
+"rate": 128.37,
+"page": 46,
+"part": "Roads and culverts"
+},
+"26020A": {
+"text": "Road blinding with murrum, filling voids and shaping to camber",
+"unit": "cu m",
+"rate": 146.01,
+"page": 46,
+"part": "Roads and culverts"
+},
+"26020B": {
+"text": "Road blinding with sand, filling voids and shaping to camber",
+"unit": "cu m",
+"rate": 146.01,
+"page": 46,
+"part": "Roads and culverts"
+},
+"26021": {
+"text": "Soling compaction with 8 to 12 tonne power roller, including filling depressions",
+"unit": "sq m",
+"rate": 22.14,
+"page": 47,
+"part": "Roads and culverts"
+},
+"26022": {
+"text": "WBM compaction up to 150 mm, watering and rolling over 8 to 12 tonnes, no laterite or kankar",
+"unit": "sq m",
+"rate": 20.79,
+"page": 47,
+"part": "Roads and culverts"
+},
+"26023A": {
+"text": "Road surface cleaning, brushing and sweeping new water-bound macadam",
+"unit": "sq m",
+"rate": 28.04,
+"page": 48,
+"part": "Roads and culverts"
+},
+"26023B": {
+"text": "Road surface cleaning, brushing and sweeping blacktop",
+"unit": "sq m",
+"rate": 16.86,
+"page": 48,
+"part": "Roads and culverts"
+},
+"26024": {
+"text": "Bitumen prime or tack coat, 10 kg per sq m, heating included, bitumen separate",
+"unit": "sq m",
+"rate": 6.3,
+"page": 48,
+"part": "Roads and culverts"
+},
+"26025": {
+"text": "Add or deduct for variation in bitumen use, including heating",
+"unit": "sq m",
+"rate": 0.63,
+"page": 48,
+"part": "Roads and culverts"
+},
+"26026A": {
+"text": "Surface dressing, one coat, 12 mm chips, 18 kg per 10.0 sq m, rolling and materials separate",
+"unit": "kg",
+"rate": 19.7,
+"page": 48,
+"part": "Roads and culverts"
+},
+"26027A": {
+"text": "Surface dressing, two coats, 12 and 10 mm chips, compaction and materials separate",
+"unit": "sq m",
+"rate": 20.96,
+"page": 48,
+"part": "Roads and culverts"
+},
+"26028A": {
+"text": "Renewal dressing, bitumen or tar with 10 mm chips, rolling and materials separate",
+"unit": "sq m",
+"rate": 14.03,
+"page": 48,
+"part": "Roads and culverts"
+},
+"26029": {
+"text": "Labour only, add or deduct for variation in stone chippings in bituminous work",
+"unit": "cu m",
+"rate": 56.7,
+"page": 48,
+"part": "Roads and culverts"
+},
+"26030AA": {
+"text": "Open-graded premix carpet, 2 cm, tack coat 5.0 kg per 10 sq m, rolling and materials separate",
+"unit": "cu m",
+"rate": 1132.43,
+"page": 48,
+"part": "Roads and culverts"
+},
+"26030BA": {
+"text": "Open-graded premix carpet, 2 cm, tack coat 10 kg per 10 sq m, rolling and materials separate",
+"unit": "cu m",
+"rate": 1179.68,
+"page": 49,
+"part": "Roads and culverts"
+},
+"26031AA": {
+"text": "Premix carpet, 2.5 cm, tack coat 5.0 kg per 10 sq m, compaction and materials separate",
+"unit": "cu m",
+"rate": 1050.53,
+"page": 49,
+"part": "Roads and culverts"
+},
+"26031BA": {
+"text": "Premix carpet, 2.5 cm, back coat 10 kg per 10 sq m, compaction and materials separate",
+"unit": "cu m",
+"rate": 1085.18,
+"page": 49,
+"part": "Roads and culverts"
+},
+"26032A": {
+"text": "Liquid seal coat, IRC type A, 6 mm chips, 6.8 kg per 10.0 sq m, rolling and materials separate",
+"unit": "cu m",
+"rate": 1300.95,
+"page": 49,
+"part": "Roads and culverts"
+},
+"26033A": {
+"text": "Premix seal coat, IRC type B, fines, 6.8 kg per 10 sq m, rolling and materials separate",
+"unit": "cu m",
+"rate": 1482.08,
+"page": 49,
+"part": "Roads and culverts"
+},
+"26034A": {
+"text": "Premix seal coat, 10 mm chips, 7.68 kg per 10 sq m, rolling and materials separate",
+"unit": "cu m",
+"rate": 1280.48,
+"page": 49,
+"part": "Roads and culverts"
+},
+"26035A": {
+"text": "Spray grout base, two layers at 15 kg per 10 sq m each, rolling and materials separate",
+"unit": "sq m",
+"rate": 24.74,
+"page": 50,
+"part": "Roads and culverts"
+},
+"26036": {
+"text": "Labour only, hot-mix bituminous paving with tack coat, transport, paver and power rolling",
+"unit": "tonne",
+"rate": 650.0,
+"page": 50,
+"part": "Roads and culverts"
+},
+"26037": {
+"text": "Power rolling one-coat surface dressing, including roller hire and fuel",
+"unit": "sq m",
+"rate": 8.04,
+"page": 51,
+"part": "Roads and culverts"
+},
+"26038": {
+"text": "Power rolling two-coat surface dressing, including roller hire and fuel",
+"unit": "sq m",
+"rate": 11.34,
+"page": 51,
+"part": "Roads and culverts"
+},
+"26039": {
+"text": "Power rolling 2 cm open-graded premixed asphalt carpet, including roller hire and fuel",
+"unit": "sq m",
+"rate": 10.4,
+"page": 51,
+"part": "Roads and culverts"
+},
+"26040": {
+"text": "Power rolling 2.5 cm premixed asphalt carpet, including roller hire and fuel",
+"unit": "sq m",
+"rate": 10.4,
+"page": 51,
+"part": "Roads and culverts"
+},
+"26041": {
+"text": "Power rolling liquid or premixed seal coat, including roller hire and fuel",
+"unit": "sq m",
+"rate": 7.25,
+"page": 51,
+"part": "Roads and culverts"
+},
+"26042": {
+"text": "Power rolling built-up spray grout in layers, including roller hire and fuel",
+"unit": "sq m",
+"rate": 11.82,
+"page": 51,
+"part": "Roads and culverts"
+},
+"26043": {
+"text": "Power rolling bituminous macadam or concrete, including roller hire and fuel",
+"unit": "sq m",
+"rate": 15.29,
+"page": 51,
+"part": "Roads and culverts"
+},
+"26044A": {
+"text": "Painted hectometre marker with lettering, IRC pattern, set in earth",
+"unit": "each",
+"rate": 114.93,
+"page": 52,
+"part": "Roads and culverts"
+},
+"26044B": {
+"text": "Painted hectometre marker with lettering, IRC pattern, set in 1:5:10 concrete",
+"unit": "each",
+"rate": 352.97,
+"page": 52,
+"part": "Roads and culverts"
+},
+"26045A": {
+"text": "Whitewashed guard stone, IRC pattern, set in earth",
+"unit": "each",
+"rate": 107.61,
+"page": 52,
+"part": "Roads and culverts"
+},
+"26045B": {
+"text": "Whitewashed guard stone, IRC pattern, set in 1:5:10 concrete",
+"unit": "each",
+"rate": 345.65,
+"page": 52,
+"part": "Roads and culverts"
+},
+"26046A": {
+"text": "Painted and lettered boundary stone, IRC pattern, set in earth",
+"unit": "each",
+"rate": 107.61,
+"page": 52,
+"part": "Roads and culverts"
+},
+"26046B": {
+"text": "Painted and lettered boundary stone, IRC pattern, set in 1:5:10 concrete",
+"unit": "each",
+"rate": 187.43,
+"page": 52,
+"part": "Roads and culverts"
+},
+"26047": {
+"text": "Ordinary kilometre marker, hard stone in 1:4:8 concrete, NH, SH and MDR",
+"unit": "each",
+"rate": 882.7,
+"page": 52,
+"part": "Roads and culverts"
+},
+"26048": {
+"text": "Ordinary kilometre marker, precast 1:2:4 RCC in 1:4:8 concrete, NH, SH and MDR",
+"unit": "each",
+"rate": 1277.79,
+"page": 52,
+"part": "Roads and culverts"
+},
+"26049": {
+"text": "Fifth kilometre marker, hard stone in 1:4:8 concrete, NH, SH and MDR",
+"unit": "each",
+"rate": 1163.92,
+"page": 52,
+"part": "Roads and culverts"
+},
+"26050": {
+"text": "Fifth kilometre marker, precast 1:2:4 RCC in 1:4:8 concrete, NH, SH and MDR",
+"unit": "each",
+"rate": 1915.99,
+"page": 52,
+"part": "Roads and culverts"
+},
+"26051": {
+"text": "Ordinary kilometre marker, hard stone in 1:4:8 concrete, district and village roads",
+"unit": "each",
+"rate": 844.86,
+"page": 52,
+"part": "Roads and culverts"
+},
+"26052": {
+"text": "Ordinary kilometre marker, precast 1:2:4 RCC in 1:4:8 concrete, district and village roads",
+"unit": "each",
+"rate": 697.36,
+"page": 52,
+"part": "Roads and culverts"
+},
+"26053A": {
+"text": "Whitewashed indicator stone, IRC pattern, set in earth",
+"unit": "each",
+"rate": 101.83,
+"page": 53,
+"part": "Roads and culverts"
+},
+"26053B": {
+"text": "Whitewashed indicator stone, IRC pattern, set in 1:5:10 concrete",
+"unit": "each",
+"rate": 339.87,
+"page": 53,
+"part": "Roads and culverts"
+},
+"26054A": {
+"text": "Road sign, non-reflective steel plate on angles, lettered and set in 1:4:8 concrete",
+"unit": "each",
+"rate": 1860.38,
+"page": 53,
+"part": "Roads and culverts"
+},
+"26054B": {
+"text": "Road sign, reflective steel plate on angles, lettered and set in 1:4:8 concrete",
+"unit": "each",
+"rate": 3042.56,
+"page": 53,
+"part": "Roads and culverts"
+},
+"26055": {
+"text": "Village name board, painted and lettered steel plate set in 1:4:8 concrete",
+"unit": "each",
+"rate": 3403.56,
+"page": 53,
+"part": "Roads and culverts"
+},
+"26056": {
+"text": "Junction board, precast RCC, painted and lettered, set in 1:4:8 concrete",
+"unit": "each",
+"rate": 2705.34,
+"page": 53,
+"part": "Roads and culverts"
+},
+"26057": {
+"text": "Junction board, steel plate and angles, painted and lettered, set in 1:4:8 concrete",
+"unit": "each",
+"rate": 5184.85,
+"page": 53,
+"part": "Roads and culverts"
+},
+"26058A": {
+"text": "Enamel painting and lettering, 3 coats on ordinary kilometre stones for NH, SH and MDR",
+"unit": "each",
+"rate": 203.26,
+"page": 53,
+"part": "Roads and culverts"
+},
+"26058B": {
+"text": "Enamel painting and lettering, 3 coats on ordinary kilometre stones for ODR and village roads",
+"unit": "each",
+"rate": 156.8,
+"page": 53,
+"part": "Roads and culverts"
+},
+"26058C": {
+"text": "Enamel painting and lettering, 3 coats on fifth kilometre stones",
+"unit": "each",
+"rate": 389.1,
+"page": 53,
+"part": "Roads and culverts"
+},
+"26058D": {
+"text": "Enamel painting and lettering, 3 coats on hectometre stones",
+"unit": "each",
+"rate": 52.27,
+"page": 53,
+"part": "Roads and culverts"
+},
+"26058E": {
+"text": "Enamel painting and lettering, 3 coats on road signs",
+"unit": "each",
+"rate": 464.6,
+"page": 53,
+"part": "Roads and culverts"
+},
+"26058F": {
+"text": "Enamel painting and lettering, 3 coats on village name boards",
+"unit": "each",
+"rate": 464.6,
+"page": 53,
+"part": "Roads and culverts"
+},
+"26058G": {
+"text": "Enamel painting and lettering, 3 coats on junction boards",
+"unit": "each",
+"rate": 1451.88,
+"page": 53,
+"part": "Roads and culverts"
+},
+"26059": {
+"text": "Labour only, dry stone pitching 15 cm thick with surface preparation",
+"unit": "sq m",
+"rate": 214.2,
+"page": 54,
+"part": "Roads and culverts"
+},
+"26060": {
+"text": "Labour only, dry stone pitching 22.5 cm thick with surface preparation",
+"unit": "sq m",
+"rate": 307.13,
+"page": 54,
+"part": "Roads and culverts"
+},
+"26061": {
+"text": "Labour only, dry stone pitching 20.0 cm thick with surface preparation",
+"unit": "sq m",
+"rate": 398.48,
+"page": 54,
+"part": "Roads and culverts"
+},
+"26062A": {
+"text": "Panel wall for dry stone pitching, uncoursed hard stone rubble in cement mortar",
+"unit": "cu m",
+"rate": 2579.32,
+"page": 54,
+"part": "Roads and culverts"
+},
+"26063": {
+"text": "Scarifying gravel or bituminous macadam, 6 to 10 cm deep, with salvage and disposal",
+"unit": "sq m",
+"rate": 39.23,
+"page": 54,
+"part": "Roads and culverts"
+},
+"26064": {
+"text": "Labour only, filling gauge boxes with 20 to 63 mm crushed stone or gravel",
+"unit": "cu m",
+"rate": 101.91,
+"page": 54,
+"part": "Roads and culverts"
+},
+"26065": {
+"text": "Labour only, filling gauge boxes with kapachi, grit, sand or murrum",
+"unit": "cu m",
+"rate": 101.91,
+"page": 54,
+"part": "Roads and culverts"
+},
+"26066": {
+"text": "Labour only, breaking boulders and rubble into oversize soling aggregate",
+"unit": "cu m",
+"rate": 341.78,
+"page": 54,
+"part": "Roads and culverts"
+},
+"26067": {
+"text": "Labour only, breaking boulders and rubble into 40 to 63 mm soling aggregate",
+"unit": "cu m",
+"rate": 508.73,
+"page": 54,
+"part": "Roads and culverts"
+},
+"26068": {
+"text": "Timber peg supply, 4 cm diameter, 25 to 30 cm long with tapered end",
+"unit": "each",
+"rate": 0.99,
+"page": 54,
+"part": "Roads and culverts"
+},
+"26069": {
+"text": "Revenue survey, joint measurement of land for acquisition",
+"unit": "km",
+"rate": 349.15,
+"page": 54,
+"part": "Roads and culverts"
+},
+"26070": {
+"text": "Road alignment marking, pegs or rods at 25 to 50 m with 0.30 x 0.30 m side trenches",
+"unit": "km",
+"rate": 2679.7,
+"page": 54,
+"part": "Roads and culverts"
+},
+"26071": {
+"text": "Setting out centre and toe lines for road embankments and cuttings",
+"unit": "km",
+"rate": 6937.88,
+"page": 54,
+"part": "Roads and culverts"
+},
+"26072": {
+"text": "Road survey, ranging, chaining, pegging, levelling and compass work",
+"unit": "km",
+"rate": 3046.05,
+"page": 54,
+"part": "Roads and culverts"
+},
+"26073": {
+"text": "Centre line or apex marker stone, 25 x 25 x 17.5 cm, set in concrete",
+"unit": "km",
+"rate": 65.49,
+"page": 55,
+"part": "Roads and culverts"
+},
+"26074": {
+"text": "Contour mapping survey with cross sections at 30 m intervals",
+"unit": "km",
+"rate": 277.2,
+"page": 55,
+"part": "Roads and culverts"
+},
+"26075A": {
+"text": "Excavation for footings in loose or soft soil, up to 1.5 m deep and 50 m lead",
+"unit": "cu m",
+"rate": 187.43,
+"page": 56,
+"part": "Roads and culverts"
+},
+"26075B": {
+"text": "Excavation for footings in dense or hard soil, up to 1.5 m deep and 50 m lead",
+"unit": "cu m",
+"rate": 239.4,
+"page": 56,
+"part": "Roads and culverts"
+},
+"26075C": {
+"text": "Excavation for footings in hard murrum, up to 1.5 m deep and 50 m lead",
+"unit": "cu m",
+"rate": 407.93,
+"page": 56,
+"part": "Roads and culverts"
+},
+"26075D": {
+"text": "Excavation for footings in soft rock without blasting, up to 1.5 m deep and 50 m lead",
+"unit": "cu m",
+"rate": 422.1,
+"page": 56,
+"part": "Roads and culverts"
+},
+"26075E": {
+"text": "Excavation for footings in hard rock, up to 1.5 m deep and 50 m lead",
+"unit": "cu m",
+"rate": 874.13,
+"page": 56,
+"part": "Roads and culverts"
+},
+"26084": {
+"text": "Pipe surround, murrum fill dressed and tamped",
+"unit": "cu m",
+"rate": 81.12,
+"page": 56,
+"part": "Roads and culverts"
+},
+"26085": {
+"text": "Engraved marble year plate, 20 x 15 x 2.5 cm, fixed in 1:4 cement mortar",
+"unit": "km",
+"rate": 276.92,
+"page": 56,
+"part": "Roads and culverts"
+},
+"26086": {
+"text": "Painted numbering on cross-drainage structures",
+"unit": "each",
+"rate": 58.22,
+"page": 56,
+"part": "Roads and culverts"
+},
+"26087": {
+"text": "Engraved marble number plate set in 1:4 cement mortar",
+"unit": "each",
+"rate": 303.11,
+"page": 56,
+"part": "Roads and culverts"
+},
+"26088AA": {
+"text": "RCC culvert pipe, NP2, 300 mm bore with collars and 1:2 mortar joints",
+"unit": "m",
+"rate": 655.33,
+"page": 56,
+"part": "Roads and culverts"
+},
+"26088BA": {
+"text": "RCC culvert pipe, NP2, 450 mm bore with collars and 1:2 mortar joints",
+"unit": "m",
+"rate": 1016.94,
+"page": 56,
+"part": "Roads and culverts"
+},
+"26088CA": {
+"text": "RCC culvert pipe, NP2, 600 mm bore with collars and 1:2 mortar joints",
+"unit": "m",
+"rate": 1322.61,
+"page": 57,
+"part": "Roads and culverts"
+},
+"26088DA": {
+"text": "RCC culvert pipe, NP2, 800 mm bore with collars and 1:2 mortar joints",
+"unit": "m",
+"rate": 1839.27,
+"page": 57,
+"part": "Roads and culverts"
+},
+"26088EA": {
+"text": "RCC culvert pipe, NP2, 900 mm bore with collars and 1:2 mortar joints",
+"unit": "m",
+"rate": 2086.52,
+"page": 57,
+"part": "Roads and culverts"
+},
+"26088FA": {
+"text": "RCC culvert pipe, NP2, 1100 mm bore with collars and 1:2 mortar joints",
+"unit": "m",
+"rate": 2700.79,
+"page": 57,
+"part": "Roads and culverts"
+},
+"26088GA": {
+"text": "RCC culvert pipe, NP2, 1200 mm bore with collars and 1:2 mortar joints",
+"unit": "m",
+"rate": 3050.48,
+"page": 57,
+"part": "Roads and culverts"
+},
+"26089AA": {
+"text": "RCC culvert pipe for heavy traffic, NP3, 300 mm bore with collars and 1:2 mortar",
+"unit": "m",
+"rate": 643.49,
+"page": 57,
+"part": "Roads and culverts"
+},
+"26089BA": {
+"text": "RCC culvert pipe for heavy traffic, NP3, 450 mm bore with collars and 1:2 mortar",
+"unit": "m",
+"rate": 1164.84,
+"page": 57,
+"part": "Roads and culverts"
+},
+"26089CA": {
+"text": "RCC culvert pipe for heavy traffic, NP3, 600 mm bore with collars and 1:2 mortar",
+"unit": "m",
+"rate": 1932.67,
+"page": 57,
+"part": "Roads and culverts"
+},
+"26089DA": {
+"text": "RCC culvert pipe for heavy traffic, NP3, 750 mm bore with collars and 1:2 mortar",
+"unit": "m",
+"rate": 2560.17,
+"page": 58,
+"part": "Roads and culverts"
+},
+"26089EA": {
+"text": "RCC culvert pipe for heavy traffic, NP3, 900 mm bore with collars and 1:2 mortar",
+"unit": "m",
+"rate": 3412.38,
+"page": 58,
+"part": "Roads and culverts"
+},
+"26089FA": {
+"text": "RCC culvert pipe for heavy traffic, NP3, 1050 mm bore with collars and 1:2 mortar",
+"unit": "m",
+"rate": 4607.66,
+"page": 58,
+"part": "Roads and culverts"
+},
+"26089GA": {
+"text": "RCC culvert pipe for heavy traffic, NP3, 1200 mm bore with collars and 1:2 mortar",
+"unit": "m",
+"rate": 5476.18,
+"page": 58,
+"part": "Roads and culverts"
+},
+"26090": {
+"text": "Retroreflective road board, engineering grade, 2 mm steel sheet in 1:4:8 concrete",
+"unit": "sq m",
+"rate": 12550.96,
+"page": 59,
+"part": "Roads and culverts"
+},
+"26091": {
+"text": "Retroreflective board, class B type 4 for MDR/ODR, 2 mm aluminium or 4 mm ACP, 1:2:4 footing",
+"unit": "sq m",
+"rate": 7535.31,
+"page": 59,
+"part": "Roads and culverts"
+},
+"26091A": {
+"text": "Retroreflective board, class C type 11 for NH/SH, 2 mm aluminium or 4 mm ACP, 1:2:4 footing",
+"unit": "each",
+"rate": 12189.0,
+"page": 59,
+"part": "Roads and culverts"
+},
+"26092A": {
+"text": "Warning sign, 90 cm triangle, engineer grade VR, 2 mm aluminium, 3.1 m post",
+"unit": "each",
+"rate": 3309.08,
+"page": 60,
+"part": "Roads and culverts"
+},
+"26092B": {
+"text": "Warning sign, 90 cm triangle, class B type 4, 2 mm aluminium or 4 mm ACP, 3.6 m post",
+"unit": "each",
+"rate": 3867.51,
+"page": 60,
+"part": "Roads and culverts"
+},
+"26092C": {
+"text": "Warning sign, 90 cm triangle, class C type 11, 2 mm aluminium or 4 mm ACP, 3.6 m post",
+"unit": "each",
+"rate": 5027.0,
+"page": 61,
+"part": "Roads and culverts"
+},
+"26093A": {
+"text": "Facility sign, 80 x 60 cm, engineer grade VR, 2 mm aluminium, 3.1 m post",
+"unit": "each",
+"rate": 3704.4,
+"page": 61,
+"part": "Roads and culverts"
+},
+"26093B": {
+"text": "Facility sign, 80 x 60 cm, class B type 4, 2 mm aluminium or 4 mm ACP, 3.6 m post",
+"unit": "each",
+"rate": 3951.13,
+"page": 62,
+"part": "Roads and culverts"
+},
+"26093C": {
+"text": "Facility sign, 80 x 60 cm, class C type 11, 2 mm aluminium or 4 mm ACP, 3.6 m post",
+"unit": "each",
+"rate": 5848.0,
+"page": 63,
+"part": "Roads and culverts"
+},
+"26094A": {
+"text": "Mandatory sign, 60 cm circle, engineer grade VR, 2 mm aluminium, 3.1 m post",
+"unit": "each",
+"rate": 3082.28,
+"page": 63,
+"part": "Roads and culverts"
+},
+"26094B": {
+"text": "Mandatory sign, 60 cm circle, class B type 4, 2 mm aluminium or 4 mm ACP, 3.6 m post",
+"unit": "each",
+"rate": 3505.07,
+"page": 64,
+"part": "Roads and culverts"
+},
+"26094C": {
+"text": "Mandatory sign, 60 cm circle, class C type 11, 2 mm aluminium or 4 mm ACP, 3.6 m post",
+"unit": "each",
+"rate": 4573.0,
+"page": 65,
+"part": "Roads and culverts"
+},
+"26095A": {
+"text": "Stop sign, 90 x 90 cm rectangle, engineer grade VR, 2 mm aluminium, 3.1 m post",
+"unit": "each",
+"rate": 4629.76,
+"page": 65,
+"part": "Roads and culverts"
+},
+"26095B": {
+"text": "Stop sign, 90 cm octagon, class B type 4, 2 mm aluminium or 4 mm ACP, 3.6 m post",
+"unit": "each",
+"rate": 6637.98,
+"page": 66,
+"part": "Roads and culverts"
+},
+"26095C": {
+"text": "Stop sign, 90 cm octagon, class C type 11, 2 mm aluminium or 4 mm ACP, 3.6 m post",
+"unit": "each",
+"rate": 7142.0,
+"page": 67,
+"part": "Roads and culverts"
+},
+"26096A": {
+"text": "Parking sign, 60 x 60 + 60 x 20 cm, engineer grade VR, 2 mm aluminium, 3.1 m post",
+"unit": "each",
+"rate": 3795.75,
+"page": 67,
+"part": "Roads and culverts"
+},
+"26096B": {
+"text": "Parking sign, 60 x 60 + 60 x 20 cm, class B type 4, 2 mm Al or 4 mm ACP, 3.6 m post",
+"unit": "each",
+"rate": 4351.31,
+"page": 68,
+"part": "Roads and culverts"
+},
+"26096C": {
+"text": "Parking sign, 60 x 60 + 60 x 20 cm, class C type 11, 2 mm Al or 4 mm ACP, 3.6 m post",
+"unit": "each",
+"rate": 5848.0,
+"page": 69,
+"part": "Roads and culverts"
+},
+"26097A": {
+"text": "Give way sign, 90 cm inverted triangle, engineer grade VR, 2 mm aluminium, 3.1 m post",
+"unit": "each",
+"rate": 3309.08,
+"page": 69,
+"part": "Roads and culverts"
+},
+"26097B": {
+"text": "Give way sign, 90 cm inverted triangle, class B type 4, 2 mm aluminium or 4 mm ACP, 3.6 m post",
+"unit": "each",
+"rate": 3867.51,
+"page": 70,
+"part": "Roads and culverts"
+},
+"26097C": {
+"text": "Give way sign, 90 cm inverted triangle, class C type 11, 2 mm aluminium or 4 mm ACP, 3.6 m post",
+"unit": "each",
+"rate": 5027.0,
+"page": 71,
+"part": "Roads and culverts"
+},
+"26098A": {
+"text": "Junction sign, 244 x 122 cm, engineer grade VR, 2 mm aluminium, two 3.1 m posts",
+"unit": "each",
+"rate": 14684.86,
+"page": 71,
+"part": "Roads and culverts"
+},
+"26098B": {
+"text": "Junction sign, 244 x 122 cm, class B type 4, 2 mm aluminium or 4 mm ACP, two 4.0 m posts",
+"unit": "each",
+"rate": 21076.74,
+"page": 72,
+"part": "Roads and culverts"
+},
+"26098C": {
+"text": "Junction sign, 244 x 122 cm, class C type 11, 2 mm aluminium or 4 mm ACP, two 4.0 m posts",
+"unit": "each",
+"rate": 26309.0,
+"page": 73,
+"part": "Roads and culverts"
+},
+"26099A": {
+"text": "Distance sign, 180 x 120 cm, engineer grade VR, 2 mm aluminium, two 3.1 m posts",
+"unit": "each",
+"rate": 10818.39,
+"page": 73,
+"part": "Roads and culverts"
+},
+"26099B": {
+"text": "Distance sign, 180 x 120 cm, class B type 4, 2 mm aluminium or 4 mm ACP, two 4.0 m posts",
+"unit": "each",
+"rate": 18073.46,
+"page": 74,
+"part": "Roads and culverts"
+},
+"26099C": {
+"text": "Distance sign, 180 x 120 cm, class C type 11, 2 mm aluminium or 4 mm ACP, two 4.0 m posts",
+"unit": "each",
+"rate": 20711.0,
+"page": 75,
+"part": "Roads and culverts"
+},
+"26100A": {
+"text": "Place name sign, 150 x 90 cm, engineer grade VR, 2 mm aluminium, two 3.1 m posts",
+"unit": "each",
+"rate": 9297.68,
+"page": 75,
+"part": "Roads and culverts"
+},
+"26100B": {
+"text": "Place name sign, 150 x 90 cm, class B type 4, 2 mm aluminium or 4 mm ACP, two 4.0 m posts",
+"unit": "each",
+"rate": 12219.33,
+"page": 76,
+"part": "Roads and culverts"
+},
+"26100C": {
+"text": "Place name sign, 150 x 90 cm, class C type 11, 2 mm aluminium or 4 mm ACP, two 4.0 m posts",
+"unit": "each",
+"rate": 13946.0,
+"page": 77,
+"part": "Roads and culverts"
+},
+"26101A": {
+"text": "Village name or bump ahead sign, 90 x 60 cm, engineer grade VR, 2 mm aluminium, two 3.1 m posts",
+"unit": "each",
+"rate": 4794.3,
+"page": 77,
+"part": "Roads and culverts"
+},
+"26101B": {
+"text": "Village name sign, 90 x 60 cm, class B type 4, 2 mm aluminium or 4 mm ACP, 3.3 m post",
+"unit": "each",
+"rate": 6334.09,
+"page": 78,
+"part": "Roads and culverts"
+},
+"26101C": {
+"text": "Village name sign, 90 x 60 cm, class C type 11, 2 mm aluminium or 4 mm ACP, 3.3 m post",
+"unit": "each",
+"rate": 6251.0,
+"page": 79,
+"part": "Roads and culverts"
+},
+"26102A": {
+"text": "Hazard marker, 90 x 30 cm, engineer grade VR, 2 mm aluminium, 3.1 m post",
+"unit": "each",
+"rate": 2399.74,
+"page": 79,
+"part": "Roads and culverts"
+},
+"26102B": {
+"text": "Hazard marker, 90 x 30 cm, class B type 4, 2.0 mm aluminium or 4 mm ACP, 1.8 m post",
+"unit": "each",
+"rate": 3483.85,
+"page": 80,
+"part": "Roads and culverts"
+},
+"26102C": {
+"text": "Hazard marker, 90 x 30 cm, class C type 11, 2.0 mm aluminium or 4 mm ACP, 1.8 m post",
+"unit": "each",
+"rate": 3630.0,
+"page": 81,
+"part": "Roads and culverts"
+},
+"26103A": {
+"text": "Signboard, 1 x 1 m, engineer grade VR, 2 mm aluminium, two 3.1 m posts",
+"unit": "each",
+"rate": 7539.98,
+"page": 81,
+"part": "Roads and culverts"
+},
+"26103B": {
+"text": "Signboard, 1 x 1 m, class B type 4, 2 mm aluminium or 4 mm ACP, two 4 m posts",
+"unit": "each",
+"rate": 7815.86,
+"page": 82,
+"part": "Roads and culverts"
+},
+"26103C": {
+"text": "Signboard, 1 x 1 m, class C type 11, 2 mm aluminium or 4 mm ACP, two 4 m posts",
+"unit": "each",
+"rate": 12189.0,
+"page": 83,
+"part": "Roads and culverts"
+},
+"26104A": {
+"text": "Men at work sign, heavy, 120 x 90 cm, engineer grade VR, 2 mm aluminium, two 3.1 m posts",
+"unit": "each",
+"rate": 6080.4,
+"page": 83,
+"part": "Roads and culverts"
+},
+"26104B": {
+"text": "Men at work sign, heavy, 120 x 90 cm, class B type 4, 2 mm Al or 4 mm ACP, two 3.6 m posts",
+"unit": "each",
+"rate": 9057.58,
+"page": 84,
+"part": "Roads and culverts"
+},
+"26104C": {
+"text": "Men at work sign, heavy, 120 x 90 cm, class C type 11, 2 mm Al or 4 mm ACP, two 3.6 m posts",
+"unit": "each",
+"rate": 12091.0,
+"page": 85,
+"part": "Roads and culverts"
+},
+"26105A": {
+"text": "Men at work sign, 60 x 60 cm, engineer grade VR, 2 mm aluminium, 3.10 m post",
+"unit": "each",
+"rate": 3132.68,
+"page": 85,
+"part": "Roads and culverts"
+},
+"26105B": {
+"text": "Men at work sign, 60 x 60 cm, class B type 4, 2.0 mm aluminium or 4 mm ACP, 3.3 m post",
+"unit": "each",
+"rate": 3598.86,
+"page": 86,
+"part": "Roads and culverts"
+},
+"26105C": {
+"text": "Men at work sign, 60 x 60 cm, class C type 11, 2.0 mm aluminium or 4 mm ACP, 3.3 m post",
+"unit": "each",
+"rate": 4913.0,
+"page": 87,
+"part": "Roads and culverts"
+},
+"26106A": {
+"text": "Folding men at work sign, 60 cm triangle, engineer grade VR, 2 mm aluminium",
+"unit": "each",
+"rate": 1008.5,
+"page": 87,
+"part": "Roads and culverts"
+},
+"26106B": {
+"text": "Folding men at work sign, 60 cm triangle, class B type 4, 2.0 mm Al or 4 mm ACP, 3.3 m post",
+"unit": "each",
+"rate": 1447.44,
+"page": 88,
+"part": "Roads and culverts"
+},
+"26106C": {
+"text": "Folding men at work sign, 60 cm triangle, class C type 11, 2.0 mm Al or 4 mm ACP, 3.3 m post",
+"unit": "each",
+"rate": 3473.0,
+"page": 88,
+"part": "Roads and culverts"
+},
+"26107A": {
+"text": "Tree guard sign, 30 cm circle, engineer grade VR, 2 mm aluminium",
+"unit": "each",
+"rate": 404.78,
+"page": 89,
+"part": "Roads and culverts"
+},
+"26107B": {
+"text": "Tree guard sign, 30 cm circle, class B type 4, 2 mm aluminium or 3 mm ACP",
+"unit": "each",
+"rate": 585.13,
+"page": 89,
+"part": "Roads and culverts"
+},
+"26107C": {
+"text": "Tree guard sign, 30 cm circle, class C type 11, 2 mm aluminium or 3 mm ACP",
+"unit": "each",
+"rate": 526.0,
+"page": 89,
+"part": "Roads and culverts"
+},
+"26108A": {
+"text": "Route marker, 60 x 45 + 30 x 25 cm, engineer grade VR, 2 mm aluminium, 3.1 m post",
+"unit": "each",
+"rate": 3157.88,
+"page": 90,
+"part": "Roads and culverts"
+},
+"26108B": {
+"text": "Route marker, 60 x 45 + 30 x 25 cm, class B type 4, 2.0 mm Al or 4 mm ACP, 3.6 m post",
+"unit": "each",
+"rate": 3804.16,
+"page": 90,
+"part": "Roads and culverts"
+},
+"26108C": {
+"text": "Route marker, 60 x 45 + 30 x 25 cm, class C type 11, 2.0 mm Al or 4 mm ACP, 3.6 m post",
+"unit": "each",
+"rate": 5058.0,
+"page": 91,
+"part": "Roads and culverts"
+},
+"26109A": {
+"text": "Danger plate, 30 cm circle, engineer grade VR, 2 mm aluminium",
+"unit": "each",
+"rate": 404.78,
+"page": 91,
+"part": "Roads and culverts"
+},
+"26109B": {
+"text": "Danger plate, 30 cm circle, class B type 4, 2.0 mm aluminium or 4 mm ACP",
+"unit": "each",
+"rate": 585.13,
+"page": 91,
+"part": "Roads and culverts"
+},
+"26109C": {
+"text": "Danger plate, 30 cm circle, class C type 11, 2.0 mm aluminium or 4 mm ACP",
+"unit": "each",
+"rate": 526.0,
+"page": 92,
+"part": "Roads and culverts"
+},
+"26110A": {
+"text": "Rail crossing, 90 cm triangle + 90 x 30 cm, engineer grade VR, 2 mm aluminium, 3.1 m post",
+"unit": "each",
+"rate": 4791.15,
+"page": 92,
+"part": "Roads and culverts"
+},
+"26110B": {
+"text": "Rail crossing, 90 cm triangle + 90 x 30 cm, class B type 4, 2 mm Al or 4 mm ACP, 3.6 m post",
+"unit": "each",
+"rate": 5293.18,
+"page": 93,
+"part": "Roads and culverts"
+},
+"26110C": {
+"text": "Rail crossing, 90 cm triangle + 90 x 30 cm, class C type 11, 2 mm Al or 4 mm ACP, 3.6 m post",
+"unit": "each",
+"rate": 7006.0,
+"page": 94,
+"part": "Roads and culverts"
+},
+"26111A": {
+"text": "Two/four lanes ahead, 120 x 120 + 120 x 60 cm, engineer grade VR, 2 mm Al, two 3.1 m posts",
+"unit": "each",
+"rate": 11380.51,
+"page": 94,
+"part": "Roads and culverts"
+},
+"26111B": {
+"text": "Two/four lanes ahead, 120x120 + 120x60 cm, class B type 4, 2 mm Al or 4 mm ACP, two 4 m posts",
+"unit": "each",
+"rate": 17768.34,
+"page": 95,
+"part": "Roads and culverts"
+},
+"26111C": {
+"text": "Two/four lanes ahead, 120x120 + 120x60 cm, class C type 11, 2 mm Al or 4 mm ACP, two 4 m posts",
+"unit": "each",
+"rate": 19854.0,
+"page": 96,
+"part": "Roads and culverts"
+},
+"26112A": {
+"text": "Diversion sign, 180 x 60 cm, engineer grade VR, 2 mm aluminium, two 3.1 m posts",
+"unit": "each",
+"rate": 6731.6,
+"page": 96,
+"part": "Roads and culverts"
+},
+"26112B": {
+"text": "Diversion sign, 180 x 60 cm, class B type 4, 2 mm aluminium or 4 mm ACP, two 3.1 m posts",
+"unit": "each",
+"rate": 9769.38,
+"page": 97,
+"part": "Roads and culverts"
+},
+"26112C": {
+"text": "Diversion sign, 180 x 60 cm, class C type 11, 2 mm aluminium or 4 mm ACP, two 3.1 m posts",
+"unit": "each",
+"rate": 10566.0,
+"page": 98,
+"part": "Roads and culverts"
+},
+"26113A": {
+"text": "Small U-shaped kerb guard sign, 240 x 30 cm, 2 mm aluminium, engineer grade VR",
+"unit": "each",
+"rate": 5566.87,
+"page": 98,
+"part": "Roads and culverts"
+},
+"26113B": {
+"text": "Small U-shaped kerb guard sign, 240 x 30 cm, 2 mm aluminium, class B type 4",
+"unit": "each",
+"rate": 6903.97,
+"page": 99,
+"part": "Roads and culverts"
+},
+"26113C": {
+"text": "Small U-shaped kerb guard sign, 240 x 30 cm, 2 mm aluminium, class C type 11",
+"unit": "each",
+"rate": 7406.0,
+"page": 99,
+"part": "Roads and culverts"
+},
+"26114A": {
+"text": "Large U-shaped kerb guard sign, 732 x 30 cm, 2 mm aluminium, engineer grade VR, 3.1 m post",
+"unit": "each",
+"rate": 10781.21,
+"page": 100,
+"part": "Roads and culverts"
+},
+"26114B": {
+"text": "Large U-shaped kerb guard sign, 732 x 30 cm, 2 mm aluminium, class B type 4",
+"unit": "each",
+"rate": 17594.34,
+"page": 100,
+"part": "Roads and culverts"
+},
+"26114C": {
+"text": "Large U-shaped kerb guard sign, 732 x 30 cm, 2 mm aluminium, class C type 11",
+"unit": "each",
+"rate": 18924.0,
+"page": 101,
+"part": "Roads and culverts"
+},
+"26115A": {
+"text": "Island direction sign, 180 x 60 cm, engineer grade VR, 2 mm aluminium, two 3.1 m posts",
+"unit": "each",
+"rate": 6731.6,
+"page": 101,
+"part": "Roads and culverts"
+},
+"26115B": {
+"text": "Island direction sign, 180 x 60 cm, class B type 4, 2 mm Al or 4 mm ACP, 3.3 m post",
+"unit": "each",
+"rate": 9490.34,
+"page": 102,
+"part": "Roads and culverts"
+},
+"26115C": {
+"text": "Island direction sign, 180 x 60 cm, class C type 11, 2 mm Al or 4 mm ACP, 3.3 m post",
+"unit": "each",
+"rate": 8191.0,
+"page": 103,
+"part": "Roads and culverts"
+},
+"26116A": {
+"text": "Island direction sign, 60 x 60 cm, engineer grade VR, 2 mm aluminium, two 3.1 m posts",
+"unit": "each",
+"rate": 3132.68,
+"page": 103,
+"part": "Roads and culverts"
+},
+"26116B": {
+"text": "Island direction sign, 60 x 60 cm, class B type 4, 2.0 mm Al or 4 mm ACP, 3.3 m post",
+"unit": "each",
+"rate": 3549.6,
+"page": 104,
+"part": "Roads and culverts"
+},
+"26116C": {
+"text": "Island direction sign, 60 x 60 cm, class C type 11, 2.0 mm Al or 4 mm ACP, 3.3 m post",
+"unit": "each",
+"rate": 5052.0,
+"page": 105,
+"part": "Roads and culverts"
+},
+"26117A": {
+"text": "Road clearance and grubbing, manual, light jungle, trees up to 300 mm girth",
+"unit": "hectare",
+"rate": 79449.3,
+"page": 105,
+"part": "Roads and culverts"
+},
+"26117B": {
+"text": "Road clearance and grubbing, manual, thorny jungle, trees up to 300 mm girth",
+"unit": "hectare",
+"rate": 105932.93,
+"page": 105,
+"part": "Roads and culverts"
+},
+"26117C": {
+"text": "Road clearance and grubbing, mechanical, light jungle, trees up to 300 mm girth",
+"unit": "hectare",
+"rate": 28111.92,
+"page": 105,
+"part": "Roads and culverts"
+},
+"26117D": {
+"text": "Road clearance and grubbing, mechanical, thorny jungle, trees up to 300 mm girth",
+"unit": "hectare",
+"rate": 34451.77,
+"page": 105,
+"part": "Roads and culverts"
+},
+"26118": {
+"text": "Vibratory compaction, 8 to 10 tonne roller, earth up to 200 mm with watering",
+"unit": "cu m",
+"rate": 32.76,
+"page": 106,
+"part": "Roads and culverts"
+},
+"26118B": {
+"text": "Vibratory compaction, 8 to 10 tonne roller, granular sub-base up to 150 mm",
+"unit": "cu m",
+"rate": 31.2,
+"page": 106,
+"part": "Roads and culverts"
+},
+"26118C": {
+"text": "Vibratory compaction, 8 to 10 tonne roller, water-bound macadam up to 100 mm",
+"unit": "cu m",
+"rate": 58.5,
+"page": 106,
+"part": "Roads and culverts"
+},
+"26118D": {
+"text": "Vibratory compaction, 8 to 10 tonne roller, bituminous macadam up to 50 mm",
+"unit": "cu m",
+"rate": 20.3,
+"page": 106,
+"part": "Roads and culverts"
+},
+"26119": {
+"text": "RCC culvert pipe, NP3, 1400 mm bore with collars and 1:2 mortar joints",
+"unit": "m",
+"rate": 7210.46,
+"page": 106,
+"part": "Roads and culverts"
+},
+"26120": {
+"text": "RCC culvert pipe, NP3, 1600 mm bore with collars and 1:2 mortar joints",
+"unit": "m",
+"rate": 9220.48,
+"page": 106,
+"part": "Roads and culverts"
+},
+"26121": {
+"text": "RCC culvert pipe, NP3, 1800 mm bore with collars and 1:2 mortar joints",
+"unit": "m",
+"rate": 10629.46,
+"page": 106,
+"part": "Roads and culverts"
+},
+"26122": {
+"text": "RCC culvert pipe, NP4, 300 mm bore with collars and 1:2 mortar joints",
+"unit": "m",
+"rate": 1017.85,
+"page": 106,
+"part": "Roads and culverts"
+},
+"26123": {
+"text": "RCC culvert pipe, NP4, 450 mm bore with collars and 1:2 mortar joints",
+"unit": "m",
+"rate": 1604.7,
+"page": 106,
+"part": "Roads and culverts"
+},
+"26124": {
+"text": "RCC culvert pipe, NP4, 600 mm bore with collars and 1:2 mortar joints",
+"unit": "m",
+"rate": 2654.69,
+"page": 106,
+"part": "Roads and culverts"
+},
+"26125": {
+"text": "RCC culvert pipe, NP4, 900 mm bore with collars and 1:2 mortar joints",
+"unit": "m",
+"rate": 4638.8,
+"page": 107,
+"part": "Roads and culverts"
+},
+"26126": {
+"text": "RCC culvert pipe, NP4, 1000 mm bore with collars and 1:2 mortar joints",
+"unit": "m",
+"rate": 4422.04,
+"page": 107,
+"part": "Roads and culverts"
+},
+"26127": {
+"text": "RCC culvert pipe, NP4, 1200 mm bore with collars and 1:2 mortar joints",
+"unit": "m",
+"rate": 6530.59,
+"page": 107,
+"part": "Roads and culverts"
+},
+"26128": {
+"text": "RCC culvert pipe, NP4, 1400 mm bore with collars and 1:2 mortar joints",
+"unit": "m",
+"rate": 7693.25,
+"page": 107,
+"part": "Roads and culverts"
+},
+"26129": {
+"text": "RCC culvert pipe, NP4, 1600 mm bore with collars and 1:2 mortar joints",
+"unit": "m",
+"rate": 10550.64,
+"page": 107,
+"part": "Roads and culverts"
+},
+"26130": {
+"text": "RCC culvert pipe, NP4, 1800 mm bore with collars and 1:2 mortar joints",
+"unit": "m",
+"rate": 13210.97,
+"page": 107,
+"part": "Roads and culverts"
+},
+"26131": {
+"text": "Vertically vibrated RCC culvert pipe, NP3, 300 mm bore with collars and 1:2 mortar",
+"unit": "m",
+"rate": 1059.23,
+"page": 107,
+"part": "Roads and culverts"
+},
+"26132": {
+"text": "Vertically vibrated RCC culvert pipe, NP3, 450 mm bore with collars and 1:2 mortar",
+"unit": "m",
+"rate": 1422.41,
+"page": 107,
+"part": "Roads and culverts"
+},
+"26133": {
+"text": "Vertically vibrated RCC culvert pipe, NP3, 500 mm bore with collars and 1:2 mortar",
+"unit": "m",
+"rate": 1668.74,
+"page": 108,
+"part": "Roads and culverts"
+},
+"26134": {
+"text": "Vertically vibrated RCC culvert pipe, NP3, 600 mm bore with collars and 1:2 mortar",
+"unit": "m",
+"rate": 2062.87,
+"page": 108,
+"part": "Roads and culverts"
+},
+"26135": {
+"text": "Vertically vibrated RCC culvert pipe, NP3, 900 mm bore with collars and 1:2 mortar",
+"unit": "m",
+"rate": 3214.05,
+"page": 108,
+"part": "Roads and culverts"
+},
+"26136": {
+"text": "Vertically vibrated RCC culvert pipe, NP3, 1000 mm bore with collars and 1:2 mortar",
+"unit": "m",
+"rate": 4692.99,
+"page": 108,
+"part": "Roads and culverts"
+},
+"26137": {
+"text": "Vertically vibrated RCC culvert pipe, NP3, 1200 mm bore with collars and 1:2 mortar",
+"unit": "m",
+"rate": 5436.9,
+"page": 108,
+"part": "Roads and culverts"
+},
+"26138": {
+"text": "Vertically vibrated RCC culvert pipe, NP3, 1400 mm bore with collars and 1:2 mortar",
+"unit": "m",
+"rate": 7210.46,
+"page": 108,
+"part": "Roads and culverts"
+},
+"26139": {
+"text": "Vertically vibrated RCC culvert pipe, NP4, 300 mm bore with collars and 1:2 mortar",
+"unit": "m",
+"rate": 1017.85,
+"page": 108,
+"part": "Roads and culverts"
+},
+"26140": {
+"text": "Vertically vibrated RCC culvert pipe, NP4, 450 mm bore with collars and 1:2 mortar",
+"unit": "m",
+"rate": 1604.7,
+"page": 109,
+"part": "Roads and culverts"
+},
+"26141": {
+"text": "Vertically vibrated RCC culvert pipe, NP4, 500 mm bore with collars and 1:2 mortar",
+"unit": "m",
+"rate": 1929.85,
+"page": 109,
+"part": "Roads and culverts"
+},
+"26142": {
+"text": "Vertically vibrated RCC culvert pipe, NP4, 600 mm bore with collars and 1:2 mortar",
+"unit": "m",
+"rate": 2624.49,
+"page": 109,
+"part": "Roads and culverts"
+},
+"26143": {
+"text": "Vertically vibrated RCC culvert pipe, NP4, 900 mm bore with collars and 1:2 mortar",
+"unit": "m",
+"rate": 3840.7,
+"page": 109,
+"part": "Roads and culverts"
+},
+"26144": {
+"text": "Vertically vibrated RCC culvert pipe, NP4, 1000 mm bore with collars and 1:2 mortar",
+"unit": "m",
+"rate": 4422.04,
+"page": 109,
+"part": "Roads and culverts"
+},
+"26145": {
+"text": "Vertically vibrated RCC culvert pipe, NP4, 1200 mm bore with collars and 1:2 mortar",
+"unit": "m",
+"rate": 6530.59,
+"page": 109,
+"part": "Roads and culverts"
+},
+"26146": {
+"text": "Vertically vibrated RCC culvert pipe, NP4, 1400 mm bore with collars and 1:2 mortar",
+"unit": "m",
+"rate": 7693.25,
+"page": 109,
+"part": "Roads and culverts"
+},
+"26147": {
+"text": "Silane and acrylic spray on existing bituminous road, 1 litre per sq m",
+"unit": "sq m",
+"rate": 5.65,
+"page": 110,
+"part": "Roads and culverts"
+},
+"26147A": {
+"text": "Silane and acrylic spray on existing bituminous road, 3 litres per sq m",
+"unit": "sq m",
+"rate": 17.1,
+"page": 110,
+"part": "Roads and culverts"
+},
+"26147B": {
+"text": "Silane and acrylic spray on moderately distressed bituminous road, 1.5 litres per sq m",
+"unit": "sq m",
+"rate": 8.48,
+"page": 110,
+"part": "Roads and culverts"
+},
+"26147C": {
+"text": "Silane and acrylic spray on severely distressed bituminous road, 2 litres per sq m",
+"unit": "sq m",
+"rate": 11.3,
+"page": 110,
+"part": "Roads and culverts"
+},
+"26148": {
+"text": "Silane and acrylic spray on road shoulders and slopes, 2 litres per sq m",
+"unit": "sq m",
+"rate": 12.14,
+"page": 110,
+"part": "Roads and culverts"
+},
+"26149": {
+"text": "Silane and acrylic spray on non-bituminous surface, 1.5 litres per sq m, repeat 4 times",
+"unit": "sq m",
+"rate": 22.62,
+"page": 111,
+"part": "Roads and culverts"
+},
+"26150": {
+"text": "Soil stabilisation, 200 mm ripping, silane treatment and compacted 20 to 40 mm aggregate",
+"unit": "sq m",
+"rate": 174.84,
+"page": 111,
+"part": "Roads and culverts"
+},
+"26151": {
+"text": "Bituminous road spray, 3 kg silane, 100 kg CSS1 emulsion, 500 litres water, 1 litre per sq m",
+"unit": "sq m",
+"rate": 13.88,
+"page": 111,
+"part": "Roads and culverts"
+},
+"26151A": {
+"text": "Bituminous road spray, 3 kg silane, 100 kg CSS1 emulsion, 300 litres water, 1 litre per sq m",
+"unit": "sq m",
+"rate": 20.42,
+"page": 112,
+"part": "Roads and culverts"
+},
+"26152": {
+"text": "Road spray, 1.4 kg silane, 100 kg CSS1 emulsion, 200 litres water, 0.4 litre per sq m",
+"unit": "sq m",
+"rate": 8.48,
+"page": 112,
+"part": "Roads and culverts"
+},
+"26153": {
+"text": "Bituminous road spray, 1 kg silane, 100 kg CSS1 emulsion, 200 litres water, 1 litre per sq m",
+"unit": "sq m",
+"rate": 19.16,
+"page": 112,
+"part": "Roads and culverts"
+},
+"26154": {
+"text": "Pothole repair, silane waterproofing, compacted CSS1 cold mix and stone dust seal",
+"unit": "sq m",
+"rate": 936.97,
+"page": 113,
+"part": "Roads and culverts"
+},
+"26155": {
+"text": "Pothole repair, silane-treated wet mix macadam with 50 mm CSS1 cold mix topping",
+"unit": "sq m",
+"rate": 760.93,
+"page": 114,
+"part": "Roads and culverts"
+},
+"26156": {
+"text": "Embankment construction, haul, grade and compact borrow pit material, all leads and lifts",
+"unit": "cu m",
+"rate": 126.48,
+"page": 114,
+"part": "Roads and culverts"
+},
+"26157": {
+"text": "Embankment construction, haul, grade and compact borrow pit material, up to 0.5 km lead",
+"unit": "cu m",
+"rate": 294.06,
+"page": 114,
+"part": "Roads and culverts"
+},
+"26158": {
+"text": "Embankment construction, haul, grade and compact borrow pit material, up to 1.0 km lead",
+"unit": "cu m",
+"rate": 306.31,
+"page": 115,
+"part": "Roads and culverts"
+},
+"26159": {
+"text": "Embankment construction, haul, grade and compact borrow pit material, up to 2.0 km lead",
+"unit": "cu m",
+"rate": 329.85,
+"page": 115,
+"part": "Roads and culverts"
+},
+"26160": {
+"text": "Embankment construction, haul, grade and compact borrow pit material, up to 3.0 km lead",
+"unit": "cu m",
+"rate": 353.08,
+"page": 115,
+"part": "Roads and culverts"
+},
+"26161": {
+"text": "Hot road markings on bitumen, 2.5 mm thermoplastic plus 250 g of glass beads per sq m",
+"unit": "sq m",
+"rate": 364.08,
+"page": 115,
+"part": "Roads and culverts"
+},
+"26162": {
+"text": "Reflective road stud, adhesive-mounted microprismatic marker up to 20 x 130 x 130 mm",
+"unit": "each",
+"rate": 215.25,
+"page": 116,
+"part": "Roads and culverts"
+},
+"26162A": {
+"text": "Microprismatic road stud, twin shanks 19 +/- 2 mm by 30 +/- 2 mm, epoxy fixing without nails",
+"unit": "each",
+"rate": 323.0,
+"page": 116,
+"part": "Roads and culverts"
+},
+"26163": {
+"text": "High-intensity cat's eye, 12 x 6 x 2.5 cm prismatic reflector with 100 g bituminous adhesive",
+"unit": "each",
+"rate": 372.0,
+"page": 117,
+"part": "Roads and culverts"
+},
+"26164": {
+"text": "Flexible median marker, fluorescent yellow type XI sheeting, 3.4 cm shank",
+"unit": "each",
+"rate": 269.0,
+"page": 117,
+"part": "Roads and culverts"
+},
+"26165": {
+"text": "Flexible yellow and black prismatic strip, 30 cm wide with 50 micron aluminium backing",
+"unit": "each",
+"rate": 6312.0,
+"page": 118,
+"part": "Roads and culverts"
+},
+"26166": {
+"text": "Metal road delineator, minimum 800 mm above ground with white type XI reflectors",
+"unit": "each",
+"rate": 1017.0,
+"page": 119,
+"part": "Roads and culverts"
+},
+"26167": {
+"text": "Solar road stud, round IP65 polycarbonate, 360 degree LED with 50 hours minimum runtime",
+"unit": "each",
+"rate": 2068.0,
+"page": 120,
+"part": "Roads and culverts"
+},
+"26168": {
+"text": "Audible thermoplastic edge line, 2 mm base with 40 x 140 x 6 mm ribs at 250 mm spacing",
+"unit": "each",
+"rate": 908.0,
+"page": 120,
+"part": "Roads and culverts"
+},
+"26169": {
+"text": "Audible thermoplastic edge line, 2 mm base with 40 x 140 x 6 mm ribs at 500 mm spacing",
+"unit": "each",
+"rate": 819.0,
+"page": 121,
+"part": "Roads and culverts"
+},
+"26170": {
+"text": "Chevron sign, 60 x 50 cm, class C type 11, 1.5 mm aluminium or 3 mm ACP, 3.3 m post",
+"unit": "each",
+"rate": 4635.0,
+"page": 121,
+"part": "Roads and culverts"
+},
+"26171": {
+"text": "Chevron sign, 60 x 50 cm, class B type 4, 1.5 mm aluminium or 3 mm ACP, 3.3 m post",
+"unit": "each",
+"rate": 3675.0,
+"page": 122,
+"part": "Roads and culverts"
+},
+"26172": {
+"text": "Solar road stud, IP67 alloy body, 140 x 128 x 82 mm, six LEDs, 80 to 100 hours runtime",
+"unit": "each",
+"rate": 1676.0,
+"page": 122,
+"part": "Roads and culverts"
+},
+"26173": {
+"text": "Bitumen-impregnated geotextile on 1.05 kg per sq m tack coat, 80 to 100 penetration",
+"unit": "sq m",
+"rate": 713.0,
+"page": 123,
+"part": "Roads and culverts"
+},
+"26174": {
+"text": "Paving fabric under overlay, 80 to 100 penetration bitumen tack coat and pneumatic rolling",
+"unit": "sq m",
+"rate": 338.0,
+"page": 123,
+"part": "Roads and culverts"
+},
+"26175": {
+"text": "Roller safety barrier, H1 and H2, galvanised posts at 1 m with 345 x 430 mm rollers",
+"unit": "m",
+"rate": 86634.42,
+"page": 123,
+"part": "Roads and culverts"
+},
+"26B001A": {
+"text": "Embankment fill from pits within land width, without watering or compaction",
+"unit": "cu m",
+"rate": 204.1,
+"page": 124,
+"part": "Roads and culverts"
+},
+"26B001B": {
+"text": "Embankment fill from borrow pits within 0.5 km, without watering or compaction",
+"unit": "cu m",
+"rate": 208.63,
+"page": 124,
+"part": "Roads and culverts"
+},
+"26B001C": {
+"text": "Embankment fill from borrow pits within 1.0 km, without watering or compaction",
+"unit": "cu m",
+"rate": 212.72,
+"page": 124,
+"part": "Roads and culverts"
+},
+"26B001D": {
+"text": "Embankment fill from borrow pits within 2.0 km, without watering or compaction",
+"unit": "cu m",
+"rate": 220.5,
+"page": 124,
+"part": "Roads and culverts"
+},
+"26B001E": {
+"text": "Embankment fill from borrow pits within 3.0 km, without watering or compaction",
+"unit": "cu m",
+"rate": 228.03,
+"page": 124,
+"part": "Roads and culverts"
+},
+"26B004A": {
+"text": "Embankment from pits within land width, watered and rolled in layers with 8 to 10 t roller",
+"unit": "cu m",
+"rate": 215.72,
+"page": 124,
+"part": "Roads and culverts"
+},
+"26B004B": {
+"text": "Embankment from borrow pits within 0.5 km, watered and rolled in layers with 8 to 10 t roller",
+"unit": "cu m",
+"rate": 220.25,
+"page": 124,
+"part": "Roads and culverts"
+},
+"26B004C": {
+"text": "Embankment from borrow pits within 1.0 km, watered and rolled in layers with 8 to 10 t roller",
+"unit": "cu m",
+"rate": 224.34,
+"page": 124,
+"part": "Roads and culverts"
+},
+"26B004D": {
+"text": "Embankment from borrow pits within 2.0 km, watered and rolled in layers with 8 to 10 t roller",
+"unit": "cu m",
+"rate": 232.12,
+"page": 124,
+"part": "Roads and culverts"
+},
+"26B004E": {
+"text": "Embankment from borrow pits within 3.0 km, watered and rolled in layers with 8 to 10 t roller",
+"unit": "cu m",
+"rate": 239.65,
+"page": 125,
+"part": "Roads and culverts"
+},
+"26B005": {
+"text": "Cut and fill, soil and soft murrum spread in embankment, up to 200 m lead",
+"unit": "cu m",
+"rate": 239.91,
+"page": 125,
+"part": "Roads and culverts"
+},
+"26B006A": {
+"text": "Cut and fill, soil and soft murrum spread in embankment, over 200 to 300 m lead",
+"unit": "cu m",
+"rate": 51.84,
+"page": 125,
+"part": "Roads and culverts"
+},
+"26B006B": {
+"text": "Cut and fill, soil and soft murrum spread in embankment, over 300 to 400 m lead",
+"unit": "cu m",
+"rate": 76.8,
+"page": 125,
+"part": "Roads and culverts"
+},
+"26B006C": {
+"text": "Cut and fill, soil and soft murrum spread in embankment, over 400 to 500 m lead",
+"unit": "cu m",
+"rate": 128.0,
+"page": 125,
+"part": "Roads and culverts"
+},
+"26B007": {
+"text": "Road cutting in soil and soft murrum, spoil bank at least five metres from cutting",
+"unit": "cu m",
+"rate": 205.35,
+"page": 125,
+"part": "Roads and culverts"
+},
+"26B008": {
+"text": "Road base box excavation and shaping, side slope disposal up to 50 m",
+"unit": "cu m",
+"rate": 205.35,
+"page": 125,
+"part": "Roads and culverts"
+},
+"26B009A": {
+"text": "Cutting and shaping hard murrum, stacking or bank fill within 200 m",
+"unit": "cu m",
+"rate": 477.67,
+"page": 125,
+"part": "Roads and culverts"
+},
+"26B009B": {
+"text": "Cutting and shaping soft rock without blasting, stacking or bank fill within 200 m",
+"unit": "cu m",
+"rate": 557.09,
+"page": 125,
+"part": "Roads and culverts"
+},
+"26B009C": {
+"text": "Cutting and shaping hard rock, stacking or bank fill within 200 m",
+"unit": "cu m",
+"rate": 1001.84,
+"page": 126,
+"part": "Roads and culverts"
+},
+"27001A": {
+"text": "Dismantling existing RCC structures, including removal and stacking",
+"unit": "cu m",
+"rate": 877.28,
+"page": 127,
+"part": "Bridges"
+},
+"27001B": {
+"text": "Dismantling existing rubble masonry, including removal and stacking",
+"unit": "cu m",
+"rate": 385.88,
+"page": 127,
+"part": "Bridges"
+},
+"27002": {
+"text": "Flood gauge markings on bridge substructure, including painting",
+"unit": "m",
+"rate": 147.42,
+"page": 127,
+"part": "Bridges"
+},
+"27003A": {
+"text": "Masonry steps on approaches, with cement pointing",
+"unit": "step",
+"rate": 217.35,
+"page": 127,
+"part": "Bridges"
+},
+"27004AA": {
+"text": "Filter layer, 600 mm thick, behind abutments, returns and wing walls",
+"unit": "sq m",
+"rate": 1168.65,
+"page": 127,
+"part": "Bridges"
+},
+"27004BA": {
+"text": "Filter layer, 900 mm thick, behind abutments, returns and wing walls",
+"unit": "sq m",
+"rate": 1345.05,
+"page": 127,
+"part": "Bridges"
+},
+"27005": {
+"text": "Sand backfill in layers behind abutments and between returns",
+"unit": "cu m",
+"rate": 453.6,
+"page": 127,
+"part": "Bridges"
+},
+"27006A": {
+"text": "Hand-packed rubble with quarry spalls behind abutments and between returns",
+"unit": "cu m",
+"rate": 1054.26,
+"page": 127,
+"part": "Bridges"
+},
+"27007A": {
+"text": "Foundation excavation, soil, gravel or murrum, up to 3.0 m deep, up to 100 m lead per 10 cu m",
+"unit": "cu m",
+"rate": 481.95,
+"page": 128,
+"part": "Bridges"
+},
+"27007B": {
+"text": "Foundation excavation, soil, gravel or murrum, 3.0 to 6.0 m deep, up to 100 m lead per 10 cu m",
+"unit": "cu m",
+"rate": 565.43,
+"page": 128,
+"part": "Bridges"
+},
+"27007C": {
+"text": "Foundation excavation in soil, gravel and murrum, 6.0 to 9.0 m deep, with dewatering",
+"unit": "cu m",
+"rate": 623.7,
+"page": 128,
+"part": "Bridges"
+},
+"27008": {
+"text": "Foundation excavation in hard murrum, boulders or stiff clay with shoring and dewatering",
+"unit": "cu m",
+"rate": 576.45,
+"page": 128,
+"part": "Bridges"
+},
+"27009": {
+"text": "Excavation in large boulders and soft rock with shoring, dewatering and disposal",
+"unit": "cu m",
+"rate": 675.68,
+"page": 128,
+"part": "Bridges"
+},
+"27010A": {
+"text": "Hard rock foundation excavation with benching and dewatering, general blasting",
+"unit": "cu m",
+"rate": 812.7,
+"page": 128,
+"part": "Bridges"
+},
+"27010B": {
+"text": "Hard rock foundation excavation with benching and dewatering, blasting prohibited",
+"unit": "cu m",
+"rate": 1579.73,
+"page": 128,
+"part": "Bridges"
+},
+"27012A": {
+"text": "Foundation concrete, ordinary M100 with vertical pin headers and formwork",
+"unit": "cu m",
+"rate": 3213.43,
+"page": 129,
+"part": "Bridges"
+},
+"27013A": {
+"text": "RCC raft and cut-off walls, ordinary M150 concrete cast in place with shuttering",
+"unit": "cu m",
+"rate": 3601.06,
+"page": 129,
+"part": "Bridges"
+},
+"27014A": {
+"text": "RCC raft and cut-off walls, controlled M200 concrete cast in place with shuttering",
+"unit": "cu m",
+"rate": 4399.29,
+"page": 129,
+"part": "Bridges"
+},
+"27015A": {
+"text": "Rubble apron, hand-packed stones of at least 40 kg with quarry spalls",
+"unit": "cu m",
+"rate": 1030.74,
+"page": 129,
+"part": "Bridges"
+},
+"27016": {
+"text": "Sand fill below RCC raft, watered and rammed in layers",
+"unit": "cu m",
+"rate": 453.6,
+"page": 129,
+"part": "Bridges"
+},
+"27017A": {
+"text": "Rock trench filling, ordinary M75 concrete, including excavator labour",
+"unit": "cu m",
+"rate": 2842.43,
+"page": 129,
+"part": "Bridges"
+},
+"27018A": {
+"text": "Steel cutting edges for RCC well curbs, fabricated and set with launching as needed",
+"unit": "tonne",
+"rate": 47325.0,
+"page": 129,
+"part": "Bridges"
+},
+"27019A": {
+"text": "Well curb, cast-in-place M200 controlled concrete with shuttering",
+"unit": "cu m",
+"rate": 4399.29,
+"page": 129,
+"part": "Bridges"
+},
+"27020A": {
+"text": "Steel liner for well curbs and steining, fabricated and set in place",
+"unit": "tonne",
+"rate": 46855.18,
+"page": 129,
+"part": "Bridges"
+},
+"27021A": {
+"text": "Well steining, cast-in-place ordinary M100 concrete with shuttering",
+"unit": "cu m",
+"rate": 3826.47,
+"page": 129,
+"part": "Bridges"
+},
+"27022A": {
+"text": "Well steining, cast-in-place ordinary M150 concrete with shuttering",
+"unit": "cu m",
+"rate": 4347.75,
+"page": 129,
+"part": "Bridges"
+},
+"27023A": {
+"text": "Circular well sinking, 0.0 to 3.0 m depth, bore up to 4.0 m, 0.75 to 1.0 m wall, soil or murrum",
+"unit": "m",
+"rate": 25438.2,
+"page": 130,
+"part": "Bridges"
+},
+"27023B": {
+"text": "Extra for well sinking 3 to 6 m deep, bore up to 4.0 m, 0.75 to 1.0 m wall, soil or murrum",
+"unit": "m",
+"rate": 27614.8,
+"page": 130,
+"part": "Bridges"
+},
+"27023C": {
+"text": "Extra for well sinking 6 to 9 m deep, bore up to 4.0 m, 0.75 to 1.0 m wall, soil or murrum",
+"unit": "m",
+"rate": 29886.85,
+"page": 130,
+"part": "Bridges"
+},
+"27023D": {
+"text": "Extra for well sinking 9 to 12 m deep, bore up to 4.0 m, 0.75 to 1.0 m wall, soil or murrum",
+"unit": "m",
+"rate": 32255.45,
+"page": 130,
+"part": "Bridges"
+},
+"27023E": {
+"text": "Extra for well sinking 12 to 15 m deep, bore up to 4.0 m, 0.75 to 1.0 m wall, soil or murrum",
+"unit": "m",
+"rate": 35429.79,
+"page": 131,
+"part": "Bridges"
+},
+"27023F": {
+"text": "Extra for well sinking 15 to 18 m deep, bore up to 4.0 m, 0.75 to 1.0 m wall, soil or murrum",
+"unit": "m",
+"rate": 38017.36,
+"page": 131,
+"part": "Bridges"
+},
+"27023G": {
+"text": "Extra for well sinking 18 to 21 m deep, bore up to 4.0 m, 0.75 to 1.0 m wall, soil or murrum",
+"unit": "m",
+"rate": 40705.0,
+"page": 131,
+"part": "Bridges"
+},
+"27023H": {
+"text": "Extra for well sinking 21 to 24 m deep, bore up to 4.0 m, 0.75 to 1.0 m wall, soil or murrum",
+"unit": "m",
+"rate": 43493.85,
+"page": 131,
+"part": "Bridges"
+},
+"27023I": {
+"text": "Extra for well sinking 24 to 27 m deep, bore up to 4.0 m, 0.75 to 1.0 m wall, soil or murrum",
+"unit": "m",
+"rate": 46385.0,
+"page": 132,
+"part": "Bridges"
+},
+"27023J": {
+"text": "Extra for well sinking 27 to 30 m deep, bore up to 4.0 m, 0.75 to 1.0 m wall, soil or murrum",
+"unit": "m",
+"rate": 49379.58,
+"page": 132,
+"part": "Bridges"
+},
+"27024": {
+"text": "Extra for well sinking in soft rock, 0.25 m per day, bore up to 4.0 m, 0.75 to 1.0 m wall",
+"unit": "m",
+"rate": 37664.55,
+"page": 132,
+"part": "Bridges"
+},
+"27025": {
+"text": "Extra for well sinking in hard rock, 0.10 m per day, bore up to 4.0 m, 0.75 to 1.0 m wall",
+"unit": "m",
+"rate": 96197.85,
+"page": 132,
+"part": "Bridges"
+},
+"27026A": {
+"text": "Concrete infill for hollow steel floating curbs and steining, ordinary M100",
+"unit": "cu m",
+"rate": 3213.43,
+"page": 132,
+"part": "Bridges"
+},
+"27027A": {
+"text": "Concrete infill for hollow steel floating curbs and steining, ordinary M150",
+"unit": "cu m",
+"rate": 3561.03,
+"page": 133,
+"part": "Bridges"
+},
+"27030": {
+"text": "Foundation pile load test with kentledge or equivalent loading",
+"unit": "tonne",
+"rate": 185.52,
+"page": 133,
+"part": "Bridges"
+},
+"27031A": {
+"text": "Well bottom plug, M150 concrete placed dry or underwater by tremie",
+"unit": "cu m",
+"rate": 3839.03,
+"page": 133,
+"part": "Bridges"
+},
+"27032": {
+"text": "Foundation anchors, minimum 32 mm mild steel dowels in drilled and grouted holes",
+"unit": "m",
+"rate": 443.83,
+"page": 133,
+"part": "Bridges"
+},
+"27033": {
+"text": "Compacted sand filling between top and bottom well plugs",
+"unit": "cu m",
+"rate": 453.6,
+"page": 133,
+"part": "Bridges"
+},
+"27034A": {
+"text": "Well top plug, ordinary M100 concrete cast in place",
+"unit": "cu m",
+"rate": 3462.05,
+"page": 133,
+"part": "Bridges"
+},
+"27035A": {
+"text": "RCC well cap, controlled M150 concrete cast in place with formwork",
+"unit": "cu m",
+"rate": 3985.89,
+"page": 133,
+"part": "Bridges"
+},
+"27036A": {
+"text": "RCC well cap, controlled M200 concrete cast in place with formwork",
+"unit": "cu m",
+"rate": 5077.7,
+"page": 133,
+"part": "Bridges"
+},
+"27037A": {
+"text": "Mild steel reinforcement for well curb, steining, cap and RCC raft",
+"unit": "tonne",
+"rate": 56029.31,
+"page": 133,
+"part": "Bridges"
+},
+"27038A": {
+"text": "HYSD reinforcement for well curb, steining, cap and RCC raft",
+"unit": "tonne",
+"rate": 56638.88,
+"page": 133,
+"part": "Bridges"
+},
+"27039": {
+"text": "Empty boring for 1.20 m RCC piles through any strata, including casing",
+"unit": "m",
+"rate": 2680.65,
+"page": 133,
+"part": "Bridges"
+},
+"27040A": {
+"text": "Bored RCC pile concrete, M200 controlled mix for 1.20 m diameter piles",
+"unit": "cu m",
+"rate": 4461.82,
+"page": 133,
+"part": "Bridges"
+},
+"27041A": {
+"text": "Bored RCC pile concrete, M250 controlled mix for 1.20 m diameter piles",
+"unit": "cu m",
+"rate": 4577.33,
+"page": 134,
+"part": "Bridges"
+},
+"27042A": {
+"text": "Bored pile reinforcement, mild steel, including cage assembly and lowering",
+"unit": "tonne",
+"rate": 56344.45,
+"page": 134,
+"part": "Bridges"
+},
+"27043A": {
+"text": "Bored pile reinforcement, HYSD, including cage assembly and lowering",
+"unit": "tonne",
+"rate": 56344.45,
+"page": 134,
+"part": "Bridges"
+},
+"27043B": {
+"text": "Bored pile reinforcement, Fe 415 TMT up to 10 tons, including cage assembly and lowering",
+"unit": "tonne",
+"rate": 63156.52,
+"page": 134,
+"part": "Bridges"
+},
+"27043C": {
+"text": "Bored pile reinforcement, Fe 500D TMT up to 10 tons, including cage assembly and lowering",
+"unit": "tonne",
+"rate": 72289.18,
+"page": 134,
+"part": "Bridges"
+},
+"27044": {
+"text": "Load testing foundation piles, including provision of kentledge or other loading",
+"unit": "tonne",
+"rate": 35412.98,
+"page": 134,
+"part": "Bridges"
+},
+"27045A": {
+"text": "RCC pile cap, controlled M200 concrete cast in place with formwork",
+"unit": "cu m",
+"rate": 4670.56,
+"page": 134,
+"part": "Bridges"
+},
+"27046A": {
+"text": "Pile cap reinforcement, mild steel bars cut, bent, hooked and tied",
+"unit": "tonne",
+"rate": 56029.31,
+"page": 134,
+"part": "Bridges"
+},
+"27047A": {
+"text": "Pile cap reinforcement, HYSD bars cut, bent, hooked and tied",
+"unit": "tonne",
+"rate": 56029.31,
+"page": 134,
+"part": "Bridges"
+},
+"27048A": {
+"text": "Uncoursed rubble flooring, 1:5 cement mortar with 1:3 pointing on exposed faces",
+"unit": "cu m",
+"rate": 2210.52,
+"page": 135,
+"part": "Bridges"
+},
+"27049AA": {
+"text": "Coursed rubble substructure, 1:3 cement mortar, 0.0 to 5.0 m high, without cement pointing",
+"unit": "cu m",
+"rate": 2347.29,
+"page": 135,
+"part": "Bridges"
+},
+"27049BA": {
+"text": "Coursed rubble substructure, 1:3 cement mortar, 5.0 to 10.0 m high, without cement pointing",
+"unit": "cu m",
+"rate": 2741.22,
+"page": 135,
+"part": "Bridges"
+},
+"27049CA": {
+"text": "Coursed rubble substructure, 1:3 cement mortar, 10.0 to 15.0 m high, without cement pointing",
+"unit": "cu m",
+"rate": 2741.22,
+"page": 135,
+"part": "Bridges"
+},
+"27050": {
+"text": "Extra for Khanki facing on coursed rubble substructure, including 1:1 cement pointing",
+"unit": "cu m",
+"rate": 398.48,
+"page": 135,
+"part": "Bridges"
+},
+"27050A": {
+"text": "Weep holes in abutments and returns, 100 mm asbestos cement pipe",
+"unit": "each",
+"rate": 81.75,
+"page": 135,
+"part": "Bridges"
+},
+"27051": {
+"text": "Masonry pointing, 1:3 cement mortar with joint raking and scaffolding",
+"unit": "sq m",
+"rate": 83.16,
+"page": 135,
+"part": "Bridges"
+},
+"27052AA": {
+"text": "Cast-in-place M100 concrete with pin headers, with V-grooves, 0.0 to 5.0 m high",
+"unit": "cu m",
+"rate": 3488.25,
+"page": 135,
+"part": "Bridges"
+},
+"27052BA": {
+"text": "Cast-in-place M100 concrete with pin headers, with V-grooves, 5.0 to 10.0 m high",
+"unit": "cu m",
+"rate": 3941.27,
+"page": 135,
+"part": "Bridges"
+},
+"27052CA": {
+"text": "Cast-in-place M100 concrete with pin headers, with V-grooves, 10.0 to 15.0 m high",
+"unit": "cu m",
+"rate": 3941.27,
+"page": 135,
+"part": "Bridges"
+},
+"27053AA": {
+"text": "Cast-in-place M100 concrete with pin headers, without V-grooves, 0.0 to 5.0 m high",
+"unit": "cu m",
+"rate": 3414.36,
+"page": 136,
+"part": "Bridges"
+},
+"27053BA": {
+"text": "Cast-in-place M100 concrete with pin headers, without V-grooves, 5.0 to 10.0 m high",
+"unit": "cu m",
+"rate": 3921.54,
+"page": 136,
+"part": "Bridges"
+},
+"27053CA": {
+"text": "Cast-in-place M100 concrete with pin headers, without V-grooves, 10.0 to 15.0 m high",
+"unit": "cu m",
+"rate": 3921.54,
+"page": 136,
+"part": "Bridges"
+},
+"27054A": {
+"text": "Mild steel temperature reinforcement for mass concrete piers",
+"unit": "tonne",
+"rate": 56029.31,
+"page": 136,
+"part": "Bridges"
+},
+"27055A": {
+"text": "Mild steel temperature reinforcement for mass concrete piers, abutments and returns",
+"unit": "tonne",
+"rate": 56029.31,
+"page": 136,
+"part": "Bridges"
+},
+"27056": {
+"text": "Mild steel dowels in pier or abutment caps for fixed end anchorage",
+"unit": "each",
+"rate": 336.51,
+"page": 136,
+"part": "Bridges"
+},
+"27057": {
+"text": "Mild steel dowels in pier or abutment caps for free end anchorage",
+"unit": "each",
+"rate": 392.35,
+"page": 136,
+"part": "Bridges"
+},
+"27058A": {
+"text": "Bridge bearings, cast steel roller rocker, supplied and fitted",
+"unit": "tonne capacity",
+"rate": 228.58,
+"page": 136,
+"part": "Bridges"
+},
+"27059A": {
+"text": "Bridge bearings, mild steel roller rocker, supplied and fitted",
+"unit": "tonne capacity",
+"rate": 357.33,
+"page": 136,
+"part": "Bridges"
+},
+"27061A": {
+"text": "Bridge bearings, mild steel rocker, supplied and fitted",
+"unit": "tonne capacity",
+"rate": 109.48,
+"page": 136,
+"part": "Bridges"
+},
+"27062A": {
+"text": "Bridge bearings, mild steel sliding plate, supplied and fitted",
+"unit": "tonne capacity",
+"rate": 59.85,
+"page": 136,
+"part": "Bridges"
+},
+"27064AA": {
+"text": "RCC piers, abutments and returns, controlled M200 concrete, 0.0 to 5.0 m high",
+"unit": "cu m",
+"rate": 4965.09,
+"page": 137,
+"part": "Bridges"
+},
+"27064BA": {
+"text": "RCC piers, abutments and returns, controlled M200 concrete, 5.0 to 10.0 m high",
+"unit": "cu m",
+"rate": 5275.45,
+"page": 137,
+"part": "Bridges"
+},
+"27064CA": {
+"text": "RCC piers, abutments and returns, controlled M200 concrete, 10.0 to 15.0 m high",
+"unit": "cu m",
+"rate": 6049.03,
+"page": 137,
+"part": "Bridges"
+},
+"27065AA": {
+"text": "Pier caps, abutment caps and dirt walls, ordinary M150 with M200 bearing pedestals",
+"unit": "cu m",
+"rate": 4200.23,
+"page": 137,
+"part": "Bridges"
+},
+"27065BA": {
+"text": "Pier caps, abutment caps and dirt walls, controlled M150 with M200 bearing pedestals",
+"unit": "cu m",
+"rate": 4616.69,
+"page": 137,
+"part": "Bridges"
+},
+"27066AA": {
+"text": "Pier caps, abutment caps and dirt walls, ordinary M200 with M250 bearing pedestals",
+"unit": "cu m",
+"rate": 4583.05,
+"page": 137,
+"part": "Bridges"
+},
+"27066BA": {
+"text": "Pier caps, abutment caps and dirt walls, controlled M200 with M250 bearing pedestals",
+"unit": "cu m",
+"rate": 5043.35,
+"page": 138,
+"part": "Bridges"
+},
+"27067A": {
+"text": "Coping over returns, ordinary M150 concrete cast in place with formwork",
+"unit": "cu m",
+"rate": 3719.34,
+"page": 138,
+"part": "Bridges"
+},
+"27068A": {
+"text": "Mild steel reinforcement for piers, abutments and RCC returns",
+"unit": "tonne",
+"rate": 56029.31,
+"page": 138,
+"part": "Bridges"
+},
+"27069A": {
+"text": "HYSD reinforcement for piers, abutments and RCC returns",
+"unit": "tonne",
+"rate": 56638.88,
+"page": 138,
+"part": "Bridges"
+},
+"27070A": {
+"text": "Mild steel reinforcement for pier caps, abutment caps and dirt walls",
+"unit": "tonne",
+"rate": 56029.31,
+"page": 138,
+"part": "Bridges"
+},
+"27071A": {
+"text": "HYSD reinforcement for pier caps, abutment caps and dirt walls",
+"unit": "tonne",
+"rate": 56638.88,
+"page": 138,
+"part": "Bridges"
+},
+"27072": {
+"text": "Restrained elastomeric bridge bearings, fully moulded, supplied and fitted",
+"unit": "cu m",
+"rate": 0.89,
+"page": 138,
+"part": "Bridges"
+},
+"27073AA": {
+"text": "Solid RCC slab, ordinary M150 cast in place with centring and scaffolding",
+"unit": "cu m",
+"rate": 4163.86,
+"page": 139,
+"part": "Bridges"
+},
+"27073BA": {
+"text": "Solid RCC slab, controlled M150 cast in place with centring and scaffolding",
+"unit": "cu m",
+"rate": 5066.68,
+"page": 139,
+"part": "Bridges"
+},
+"27074AA": {
+"text": "Solid RCC slab, ordinary M200 cast in place with centring and scaffolding",
+"unit": "cu m",
+"rate": 4560.15,
+"page": 139,
+"part": "Bridges"
+},
+"27074BA": {
+"text": "Solid RCC slab, controlled M200 cast in place with centring and scaffolding",
+"unit": "cu m",
+"rate": 5107.65,
+"page": 139,
+"part": "Bridges"
+},
+"27075A": {
+"text": "Cast-in-place solid RCC slab, controlled M150 including centring, scaffolding and finish",
+"unit": "cu m",
+"rate": 5034.94,
+"page": 139,
+"part": "Bridges"
+},
+"27076A1A": {
+"text": "RCC superstructure, M200, T-beam bridge deck slab",
+"unit": "cu m",
+"rate": 5508.16,
+"page": 139,
+"part": "Bridges"
+},
+"27076A2A": {
+"text": "RCC superstructure, M200, T-beam bridge main and cross girders",
+"unit": "cu m",
+"rate": 5508.16,
+"page": 139,
+"part": "Bridges"
+},
+"27076B1A": {
+"text": "RCC superstructure, M200, balanced cantilever box deck slab",
+"unit": "cu m",
+"rate": 5508.16,
+"page": 139,
+"part": "Bridges"
+},
+"27076B2A": {
+"text": "RCC superstructure, M200, balanced cantilever box webs, bottom slabs and diaphragms",
+"unit": "cu m",
+"rate": 5533.35,
+"page": 139,
+"part": "Bridges"
+},
+"27077A1A": {
+"text": "RCC superstructure, M250, T-beam bridge deck slab",
+"unit": "cu m",
+"rate": 5632.37,
+"page": 139,
+"part": "Bridges"
+},
+"27077A2A": {
+"text": "RCC superstructure, M250, T-beam bridge main and cross girders",
+"unit": "cu m",
+"rate": 5632.37,
+"page": 140,
+"part": "Bridges"
+},
+"27077B1A": {
+"text": "RCC superstructure, M250, balanced cantilever box deck slab",
+"unit": "cu m",
+"rate": 5627.94,
+"page": 140,
+"part": "Bridges"
+},
+"27077B2A": {
+"text": "RCC superstructure, M250, balanced cantilever box webs, bottom slabs and diaphragms",
+"unit": "cu m",
+"rate": 5137.94,
+"page": 140,
+"part": "Bridges"
+},
+"27078AA": {
+"text": "Mild steel reinforcement for solid RCC slab",
+"unit": "tonne",
+"rate": 56029.31,
+"page": 140,
+"part": "Bridges"
+},
+"27078BA": {
+"text": "Mild steel reinforcement for T-beam deck slab and main and cross girders",
+"unit": "tonne",
+"rate": 57384.27,
+"page": 140,
+"part": "Bridges"
+},
+"27078CA": {
+"text": "Mild steel reinforcement for balanced cantilever box deck, webs, bottom slabs and diaphragms",
+"unit": "tonne",
+"rate": 58759.24,
+"page": 140,
+"part": "Bridges"
+},
+"27079AA": {
+"text": "HYSD reinforcement for solid RCC slab",
+"unit": "tonne",
+"rate": 58283.49,
+"page": 140,
+"part": "Bridges"
+},
+"27079BA": {
+"text": "HYSD reinforcement for T-beam deck slab and main and cross girders",
+"unit": "tonne",
+"rate": 59648.46,
+"page": 140,
+"part": "Bridges"
+},
+"27079CA": {
+"text": "HYSD reinforcement for balanced cantilever box deck, webs, bottom slabs and diaphragms",
+"unit": "tonne",
+"rate": 61013.42,
+"page": 141,
+"part": "Bridges"
+},
+"27080A": {
+"text": "Prestressed concrete, M350, cast in place or precast slabs, girders and diaphragms",
+"unit": "cu m",
+"rate": 7511.64,
+"page": 142,
+"part": "Bridges"
+},
+"27081A": {
+"text": "Prestressed concrete, M400, cast in place or precast slabs, girders and diaphragms",
+"unit": "cu m",
+"rate": 7428.72,
+"page": 142,
+"part": "Bridges"
+},
+"27082A": {
+"text": "Prestressed concrete, M450, cast in place or precast slabs, girders and diaphragms",
+"unit": "cu m",
+"rate": 7493.69,
+"page": 142,
+"part": "Bridges"
+},
+"27083A": {
+"text": "Prestressed concrete, M500, cast in place or precast slabs, girders and diaphragms",
+"unit": "cu m",
+"rate": 8501.42,
+"page": 142,
+"part": "Bridges"
+},
+"27084A": {
+"text": "High-tensile prestressing wire with anchorages, sheathing, stressing and duct grouting",
+"unit": "tonne",
+"rate": 71685.8,
+"page": 142,
+"part": "Bridges"
+},
+"27085AA": {
+"text": "Mild steel reinforcement for solid and deck slabs",
+"unit": "tonne",
+"rate": 56029.31,
+"page": 142,
+"part": "Bridges"
+},
+"27085BA": {
+"text": "Mild steel reinforcement for main girders, diaphragms and cross girders",
+"unit": "tonne",
+"rate": 57394.27,
+"page": 142,
+"part": "Bridges"
+},
+"27086AA": {
+"text": "HYSD reinforcement for solid and deck slabs",
+"unit": "tonne",
+"rate": 58283.49,
+"page": 142,
+"part": "Bridges"
+},
+"27086BA": {
+"text": "HYSD reinforcement for main girders, diaphragms and cross girders",
+"unit": "tonne",
+"rate": 59648.46,
+"page": 143,
+"part": "Bridges"
+},
+"27087": {
+"text": "Premoulded asphalt joint filler, 12 mm",
+"unit": "sq m",
+"rate": 695.17,
+"page": 143,
+"part": "Bridges"
+},
+"27088": {
+"text": "Metal expansion joint, 50 x 50 x 6 mm angles, 100 x 6 mm steel plate, anchors at 50 cm",
+"unit": "m",
+"rate": 1994.01,
+"page": 143,
+"part": "Bridges"
+},
+"27089": {
+"text": "Bridge superstructure load test with equipment, instruments and labour",
+"unit": "tonne",
+"rate": 168.24,
+"page": 143,
+"part": "Bridges"
+},
+"27090AA": {
+"text": "Wearing coat, 75 mm average, ordinary M150 concrete with bitumen-filled joints",
+"unit": "cu m",
+"rate": 3679.28,
+"page": 144,
+"part": "Bridges"
+},
+"27090BA": {
+"text": "Wearing coat, 75 mm average, controlled M150 concrete with bitumen-filled joints",
+"unit": "cu m",
+"rate": 4169.28,
+"page": 144,
+"part": "Bridges"
+},
+"27091AA": {
+"text": "Wearing coat, 75 mm average, ordinary M200 concrete with bitumen-filled joints",
+"unit": "cu m",
+"rate": 4162.92,
+"page": 144,
+"part": "Bridges"
+},
+"27091BA": {
+"text": "Wearing coat, 75 mm average, controlled M200 concrete with bitumen-filled joints",
+"unit": "cu m",
+"rate": 5073.54,
+"page": 144,
+"part": "Bridges"
+},
+"27092AA": {
+"text": "Kerbs and kerb blocks, ordinary M150 concrete cast in place with formwork",
+"unit": "cu m",
+"rate": 3794.28,
+"page": 144,
+"part": "Bridges"
+},
+"27092BA": {
+"text": "Kerbs and kerb blocks, controlled M150 concrete cast in place with formwork",
+"unit": "cu m",
+"rate": 4179.28,
+"page": 144,
+"part": "Bridges"
+},
+"27093AA": {
+"text": "Kerbs and kerb blocks, ordinary M200 concrete cast in place with formwork",
+"unit": "cu m",
+"rate": 4162.92,
+"page": 144,
+"part": "Bridges"
+},
+"27093BA": {
+"text": "Kerbs and kerb blocks, controlled M200 concrete cast in place with formwork",
+"unit": "cu m",
+"rate": 4662.14,
+"page": 144,
+"part": "Bridges"
+},
+"27094A": {
+"text": "Precast RCC footpath slab, 7.0 cm M200 with steel and chequered tiles in 1:5 mortar",
+"unit": "cu m",
+"rate": 1072.33,
+"page": 144,
+"part": "Bridges"
+},
+"27095A1A": {
+"text": "Reinforced parapet, ordinary M150 concrete, precast with formwork",
+"unit": "sq m",
+"rate": 969.71,
+"page": 144,
+"part": "Bridges"
+},
+"27095A2A": {
+"text": "Reinforced parapet, ordinary M150 concrete, cast in place with formwork",
+"unit": "m",
+"rate": 969.71,
+"page": 145,
+"part": "Bridges"
+},
+"27095B1A": {
+"text": "Reinforced parapet, controlled M150 concrete, precast with formwork",
+"unit": "m",
+"rate": 1132.82,
+"page": 145,
+"part": "Bridges"
+},
+"27095B2A": {
+"text": "Reinforced parapet, controlled M150 concrete, cast in place with formwork",
+"unit": "m",
+"rate": 1132.82,
+"page": 145,
+"part": "Bridges"
+},
+"27096A1A": {
+"text": "Reinforced parapet, ordinary M200 concrete, precast with formwork",
+"unit": "m",
+"rate": 1037.67,
+"page": 145,
+"part": "Bridges"
+},
+"27096A2A": {
+"text": "Reinforced parapet, ordinary M200 concrete, cast in place with formwork",
+"unit": "m",
+"rate": 1037.67,
+"page": 145,
+"part": "Bridges"
+},
+"27096B1A": {
+"text": "Parapet, precast ordinary M200 concrete including reinforcement and shuttering",
+"unit": "m",
+"rate": 1147.76,
+"page": 145,
+"part": "Bridges"
+},
+"27096B2A": {
+"text": "Parapet, cast-in-place ordinary M200 concrete including reinforcement and shuttering",
+"unit": "m",
+"rate": 1147.76,
+"page": 145,
+"part": "Bridges"
+},
+"27097A": {
+"text": "Post and pipe railing with 3 coats of paint on steelwork",
+"unit": "m",
+"rate": 1190.89,
+"page": 145,
+"part": "Bridges"
+},
+"27098A": {
+"text": "Water spout, 100 mm galvanised iron with iron grating",
+"unit": "each",
+"rate": 530.72,
+"page": 145,
+"part": "Bridges"
+},
+"27099A": {
+"text": "Water spout, 100 mm cast iron with iron grating",
+"unit": "each",
+"rate": 903.37,
+"page": 145,
+"part": "Bridges"
+},
+"27100A": {
+"text": "Water spout, 100 mm PVC with iron grating",
+"unit": "each",
+"rate": 157.79,
+"page": 145,
+"part": "Bridges"
+},
+"27101A": {
+"text": "Engraved and painted marble slab, 75 x 60 x 4 cm, supplied and fixed",
+"unit": "each",
+"rate": 1002.62,
+"page": 145,
+"part": "Bridges"
+},
+"27101B": {
+"text": "Engraved and painted marble slab, 60 x 60 x 4 cm, supplied and fixed",
+"unit": "each",
+"rate": 867.26,
+"page": 145,
+"part": "Bridges"
+},
+"27101C": {
+"text": "Engraved and painted marble slab, 60 x 45 x 4 cm, supplied and fixed",
+"unit": "each",
+"rate": 832.17,
+"page": 146,
+"part": "Bridges"
+},
+"27102AA": {
+"text": "Approach slab, ordinary M150 concrete cast in place with formwork",
+"unit": "cu m",
+"rate": 3657.5,
+"page": 146,
+"part": "Bridges"
+},
+"27102BA": {
+"text": "Approach slab, controlled M150 concrete cast in place with formwork",
+"unit": "cu m",
+"rate": 4522.04,
+"page": 146,
+"part": "Bridges"
+},
+"27103AA": {
+"text": "Approach slab, ordinary M200 concrete cast in place with formwork",
+"unit": "cu m",
+"rate": 4026.92,
+"page": 146,
+"part": "Bridges"
+},
+"27103BA": {
+"text": "Approach slab, controlled M200 concrete cast in place with formwork",
+"unit": "cu m",
+"rate": 4933.1,
+"page": 146,
+"part": "Bridges"
+},
+"27104A": {
+"text": "Mild steel reinforcement for RCC kerbs, footpaths, approach slabs and wearing coats",
+"unit": "tonne",
+"rate": 56029.31,
+"page": 146,
+"part": "Bridges"
+},
+"27105A": {
+"text": "HYSD reinforcement for RCC kerbs, footpaths, approach slabs and wearing coats",
+"unit": "tonne",
+"rate": 58283.49,
+"page": 146,
+"part": "Bridges"
+},
+"27106": {
+"text": "Well curb, steining, cap and RCC raft reinforcement, Fe 415 TMT bars",
+"unit": "tonne",
+"rate": 63412.07,
+"page": 146,
+"part": "Bridges"
+},
+"27107": {
+"text": "Well curb, steining, cap and RCC raft reinforcement, Fe 500D TMT bars",
+"unit": "tonne",
+"rate": 72492.6,
+"page": 146,
+"part": "Bridges"
+},
+"27108": {
+"text": "Pier, abutment and RCC return reinforcement, Fe 415 TMT bars",
+"unit": "tonne",
+"rate": 63412.07,
+"page": 146,
+"part": "Bridges"
+},
+"27109": {
+"text": "Pier, abutment and RCC return reinforcement, Fe 500D TMT bars",
+"unit": "tonne",
+"rate": 72492.6,
+"page": 146,
+"part": "Bridges"
+},
+"27110": {
+"text": "Pier cap, abutment cap and dirt wall reinforcement, Fe 415 TMT bars",
+"unit": "tonne",
+"rate": 63412.07,
+"page": 147,
+"part": "Bridges"
+},
+"27111": {
+"text": "Pier cap, abutment cap and dirt wall reinforcement, Fe 500D TMT bars",
+"unit": "tonne",
+"rate": 72492.6,
+"page": 147,
+"part": "Bridges"
+},
+"27112": {
+"text": "Solid slab reinforcement, Fe 415 TMT bars cut, bent, hooked and tied",
+"unit": "tonne",
+"rate": 62802.5,
+"page": 147,
+"part": "Bridges"
+},
+"27113": {
+"text": "Solid slab reinforcement, Fe 500D TMT bars cut, bent, hooked and tied",
+"unit": "tonne",
+"rate": 71883.03,
+"page": 147,
+"part": "Bridges"
+},
+"27114": {
+"text": "T-beam deck slab and main and cross girder reinforcement, Fe 415 TMT bars",
+"unit": "tonne",
+"rate": 64167.46,
+"page": 147,
+"part": "Bridges"
+},
+"27115": {
+"text": "T-beam deck slab and main and cross girder reinforcement, Fe 500D TMT bars",
+"unit": "tonne",
+"rate": 73248.0,
+"page": 147,
+"part": "Bridges"
+},
+"27116": {
+"text": "Balanced cantilever box deck, webs, bottom slabs and diaphragms, Fe 415 TMT reinforcement",
+"unit": "tonne",
+"rate": 65532.43,
+"page": 147,
+"part": "Bridges"
+},
+"27117": {
+"text": "Balanced cantilever box deck, webs, bottom slabs and diaphragms, Fe 500D TMT reinforcement",
+"unit": "tonne",
+"rate": 74612.96,
+"page": 147,
+"part": "Bridges"
+},
+"27118": {
+"text": "Solid and deck slab reinforcement, Fe 415 TMT bars",
+"unit": "tonne",
+"rate": 62802.5,
+"page": 147,
+"part": "Bridges"
+},
+"27119": {
+"text": "Solid and deck slab reinforcement, Fe 500D TMT bars",
+"unit": "tonne",
+"rate": 71883.03,
+"page": 147,
+"part": "Bridges"
+},
+"27120": {
+"text": "Main girder, diaphragm and cross girder reinforcement, Fe 415 TMT bars",
+"unit": "tonne",
+"rate": 64167.46,
+"page": 148,
+"part": "Bridges"
+},
+"27121": {
+"text": "Main girder, diaphragm and cross girder reinforcement, Fe 500D TMT bars",
+"unit": "tonne",
+"rate": 73248.0,
+"page": 148,
+"part": "Bridges"
+},
+"27122": {
+"text": "RCC kerb, footpath, approach slab and wearing coat reinforcement, Fe 415 TMT bars",
+"unit": "tonne",
+"rate": 62802.5,
+"page": 148,
+"part": "Bridges"
+},
+"27123": {
+"text": "RCC kerb, footpath, approach slab and wearing coat reinforcement, Fe 500D TMT bars",
+"unit": "tonne",
+"rate": 71883.03,
+"page": 148,
+"part": "Bridges"
+}
+}
+}

@@ -138,7 +138,8 @@ def _by_thickness(plan, volume: float, height: float, openings) -> dict[str, flo
         if opening.footprint.intersection(thin).area > 0.5 * opening.footprint.area:
             face -= opening.width * high
             solid -= opening.footprint.area * high
-    return {"thick_m3": max(0.0, volume - solid), "thin_m2": max(0.0, face)}
+    return {"thick_m3": max(0.0, volume - solid), "thin_m2": max(0.0, face),
+            "thin_m3": max(0.0, solid)}
 
 
 def _outline(plan, rooms, gaps) -> list:

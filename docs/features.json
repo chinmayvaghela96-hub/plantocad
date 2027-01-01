@@ -974,8 +974,8 @@
   "tests": [
    "tests/test_cost.py"
   ],
-  "proof": "All 42 rates are checked against the printed text of the official Ahmedabad City book 2023-24. The page and the formulas of the Excel give the same total.",
-  "limits": "Official rates of 2023-24 for Ahmedabad City only, not today's market prices. No foundations, columns, slabs, steel, wiring or plumbing. No analysis of rates yet. The typed rates of the change-impact panel are still separate.",
+  "proof": "All 2,578 rates of three official books stand behind their item number in the printed text; the page and the formulas of the Excel give the same total",
+  "limits": "The newest Ahmedabad book for buildings is of 2023-24; Mahesana 2024-25 can be chosen, and own rates stand over both. A market price of today has to be typed. No foundations, columns, slabs, steel, wiring or plumbing. The typed rates of the change-impact panel are still separate.",
   "review": "A quantity surveyor or engineer has to check it before a tender"
  },
  {
@@ -1003,7 +1003,7 @@
   "group": "Construction and cost",
   "name": "Material cost optimisation",
   "before": "missing",
-  "status": "missing",
+  "status": "limited",
   "owner": "claude",
   "stage": 3,
   "scale": "building",
@@ -1011,13 +1011,19 @@
    44,
    51
   ],
-  "today": "Nothing",
+  "today": "Five wall materials, six floors, four paints and two plasters of the official book are priced for the whole floor, each with its difference, heat and weight. The cheapest mix within limits the user sets (what may change, walls no warmer, only walls that may carry) is offered and used with one click; own rates count. Also in Excel",
   "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "code": [
+   "plan2cad/cost/options.py",
+   "plan2cad/cost/estimate.py",
+   "plan2cad/static/cost.js"
+  ],
+  "tests": [
+   "tests/test_cost_options.py"
+  ],
+  "proof": "The answer equals the cheapest of all 200 mixes worked out one by one, for two rate books and 12 sets of limits; differences agree with hand calculations from the printed rates; U of the worked example of Eco-Niwas Samhita reproduced",
+  "limits": "Walls, plaster, floors and paint only: no concrete, steel, doors, windows or pipes. Savings in the frame from lighter walls are not counted. Labour time and upkeep are told in words, not in money",
+  "review": "Structural engineer before the material of a wall changes"
  },
  {
   "n": 47,

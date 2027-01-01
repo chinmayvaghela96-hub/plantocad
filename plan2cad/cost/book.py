@@ -9,6 +9,7 @@ import datetime as dt
 import io
 import json
 import math
+import re
 from dataclasses import dataclass, field, replace
 from functools import cache
 from pathlib import Path
@@ -18,7 +19,9 @@ from openpyxl import load_workbook
 from ..model import DrawingError
 
 HERE = Path(__file__).parent
-BOOKS = {"ahmedabad-2023-24": "Ahmedabad City, building works 2023-24"}
+BOOKS = {"ahmedabad-2023-24": "Ahmedabad City, building works 2023-24",
+         "mahesana-2024-25": "Mahesana, buildings, roads and bridges 2024-25",
+         "ahmedabad-roads-2024-25": "Ahmedabad District, roads and bridges 2024-25"}
 
 
 @dataclass(frozen=True)
@@ -29,6 +32,8 @@ class Rate:
     rate: float
     source: str  # "Ahmedabad City 2023-24, page 70" or "Own rate, 26 Dec 2026"
     own: bool = False
+    part: str = ""  # the chapter
+    doubt: str = ""  # what is unclear in the printed book
 
 
 @dataclass(frozen=True)
@@ -43,7 +48,24 @@ class Book:
     rates: dict[str, Rate] = field(hash=False)
 
     def get(self, code: str) -> Rate:
+        if code not in self.rates:
+            raise DrawingError(f"The rate book “{self.name}” has no item {code}. Choose another.")
         return self.rates[code]
+
+    def find(self, words: str = "", most: int = 50) -> tuple[list[Rate], int]:
+        """Items that hold every word in their number, name or chapter, and how many there are.
+        Numbers stand for themselves: “115” does not find 1150."""
+        words = re.sub(r"(?<=\d)\s*x\s*(?=\d)", " x ", words.lower())
+        asked = [w for w in re.findall(r"\d+(?:\.\d+)?(?=mm\b|cm\b|m\b|[^\w.]|$)|\w+", words)
+                 if w not in ("x", "mm", "cm", "m")][:12]
+        out = []
+        for r in self.rates.values():
+            text = f"{r.code} {r.text} {r.part}".lower()
+            if all(re.search(rf"(?<![\w.]){re.escape(w)}" + (
+                    r"(?!\.?\d)" if w[-1].isdigit() and len(w) < 5 else ""), text)
+                    for w in asked):
+                out.append(r)
+        return out[:most], len(out)
 
     def age(self, today: dt.date | None = None) -> int:
         """Whole years since the year of the book has ended."""
@@ -71,7 +93,8 @@ def load(name: str = "ahmedabad-2023-24") -> Book:
         raise DrawingError("There is no such rate book.")
     data = json.loads((HERE / f"{name}.json").read_text(encoding="utf-8"))
     rates = {code: Rate(code, r["text"], r["unit"], r["rate"],
-                        f"{data['name']}, item {code}, page {r['page']}")
+                        f"{data['name']}, item {code}, page {r['page']}",
+                        part=r.get("part", ""), doubt=r.get("doubt", ""))
              for code, r in data["items"].items()}
     return Book(data["id"], data["name"], data["year"], data["city"], data["tax"],
                 data["publisher"], data["url"], rates)
