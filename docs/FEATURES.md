@@ -5,8 +5,8 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 | Status | Features |
 | --- | --- |
 | Missing | 20 |
-| Partial | 16 |
-| Works, with limits | 30 |
+| Partial | 15 |
+| Works, with limits | 31 |
 | Works, tested | 1 |
 | Waits for somebody outside | 0 |
 
@@ -80,7 +80,7 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 | | Feature | Status | Before | Owner | Stage | Needs | What is there, proof and limits |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 44 | Market-rate BOQ | Works, with limits | Partial | Claude | 1 |  | All 2,578 rates of three official books stand behind their item number in the printed text; the page and the formulas of the Excel give the same total Limits: The newest Ahmedabad book for buildings is of 2023-24; Mahesana 2024-25 can be chosen, and own rates stand over both. A market price of today has to be typed. No foundations, columns, slabs, steel, wiring or plumbing. The typed rates of the change-impact panel are still separate. For review by: A quantity surveyor or engineer has to check it before a tender. |
-| 45 | Live cost | Partial | Partial | Claude | 2 | 44 | Cost of a change with typed rates. Missing: whole project, always on. |
+| 45 | Live cost | Works, with limits | Partial | Claude | 2 | 44 | Preview, bar and cost panel give the same rupee for 6 mixes of materials, books and heights; one change worked out by hand Limits: Walls, finishes, doors and windows: no foundations, columns, slabs, steel, wiring or plumbing yet. About 1 s after a change on one real approval plan. The bar is not shown below 760 px For review by: Quantity surveyor. |
 | 46 | Material cost optimisation | Works, with limits | Missing | Claude | 3 | 44, 51 | The answer equals the cheapest of all 200 mixes worked out one by one, for two rate books and 12 sets of limits; differences agree with hand calculations from the printed rates; U of the worked example of Eco-Niwas Samhita reproduced Limits: Walls, plaster, floors and paint only: no concrete, steel, doors, windows or pipes. Savings in the frame from lighter walls are not counted. Labour time and upkeep are told in words, not in money For review by: Structural engineer before the material of a wall changes. |
 | 47 | Budget-based design | Missing | Missing | Claude | 5 | 1, 44 | Nothing. |
 | 48 | Infrastructure cost | Works, with limits | Missing | Claude | 3 | 19, 44 | Axles of the worked example of IRC 37:2012 (131 million) reproduced; one street worked out by hand; every width, paving and ground priced with two books Limits: IRC 37 of 2012, not 2018. Blocks of 60 mm only, concrete up to 150 trucks a day, one manhole size, trenches up to 1.5 m. No lamps, trees, water or power lines, no bridges. No real tender compared yet For review by: Highway engineer and quantity surveyor. Needs from outside: Price of bitumen (in no rate book), soil test, truck count. |

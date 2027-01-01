@@ -45,6 +45,7 @@ class Plan:
     items: dict[int, Item]
     version: int = 0
     seen: dict = field(default_factory=dict)  # what was measured on the plan as it is
+    priced: dict = field(default_factory=dict)  # what it costs
     sheet: tuple | None = None  # the plan as the check sees it, for its version
     next: tuple | None = None  # the same for the last change that was looked at, not yet made
     lock: threading.Lock = field(default_factory=threading.Lock)
@@ -355,6 +356,40 @@ def effect(token: str = Form(..., max_length=40), version: int = Form(...),
         p["text"] = changes.plain(p["text"])
     return out | {"step": step, "things": {"gone": drawn.gone,
                                            "set": [i.to_dict() for i in drawn.items]}}
+
+
+@router.post("/price")
+def price(token: str = Form(..., max_length=40), version: int = Form(...),
+          change: str = Form(...), site: str = Form("{}", max_length=5_000)) -> dict:
+    """Only what a change costs, for the first question about it. Nothing is kept."""
+    plan = _get(token)
+    walls, rest = _split(plan, change)
+    with plan.lock:
+        if version != plan.version:
+            raise HTTPException(409, "The plan has changed in the meantime.")
+        try:
+            told = impact.Site.read(site)
+            done, drawn = _make(plan, walls, rest, True)
+        except DrawingError as exc:
+            raise HTTPException(422, changes.plain(str(exc))) from exc
+        old, old_model, key = dict(plan.items), plan.model, (version, told)
+        was = plan.priced.get(key)
+    gone = set(drawn.gone)
+    new = {n: i for n, i in old.items() if n not in gone} | {i.id: i for i in drawn.items}
+
+    def worth(items: dict, model: Model):
+        lines_ = Items(items.values())
+        lines_.model = model
+        return impact.price(lines_, model.box, told)
+
+    try:
+        if was is None:
+            was = worth(old, old_model)
+            plan.priced.clear()
+            plan.priced[key] = was
+        return impact.by_book(was, worth(new, done.model), told)
+    except DrawingError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 @router.post("/apply")

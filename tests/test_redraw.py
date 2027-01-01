@@ -480,3 +480,12 @@ def test_a_broken_step_changes_nothing(plan):
         assert r.status_code == 422, step
     assert client.post("/api/edit/look", data={"token": state["token"], "version": 0}
                        ).status_code == 200
+
+
+def test_a_half_millimetre_goes_up_everywhere():
+    """A dimension line said 4732 and the name of the room 4733, both for 4732.5."""
+    for mm in (4732.5, 4732.4999999, 5057.5, 5057.4999999, 2806.5):
+        want = str(int(mm + 0.51))
+        assert lines.near(mm) == lines.like("4750", mm) == want
+    assert lines.near(18.965499, 2) == "18.97" and lines.near(18.9649, 2) == "18.96"
+    assert lines.near(4732.49) == "4732" and lines.near(0.0) == "0"

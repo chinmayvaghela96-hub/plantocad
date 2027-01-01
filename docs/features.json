@@ -983,20 +983,29 @@
   "group": "Construction and cost",
   "name": "Live cost",
   "before": "partial",
-  "status": "partial",
+  "status": "limited",
   "owner": "claude",
   "stage": 2,
   "scale": "building",
   "needs": [
    44
   ],
-  "today": "Cost of a change with typed rates. Missing: whole project, always on",
+  "today": "The cost of the open floor stands in the bar and follows every edit, undo and redo; every asked change says what it costs before it is made; the project adds building, streets and other costs",
   "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "code": [
+   "plan2cad/cost/api.py",
+   "plan2cad/edit/impact.py",
+   "plan2cad/edit/api.py",
+   "plan2cad/static/cost.js",
+   "plan2cad/project/facts.py"
+  ],
+  "tests": [
+   "tests/test_live_cost.py",
+   "tests/test_impact.py"
+  ],
+  "proof": "Preview, bar and cost panel give the same rupee for 6 mixes of materials, books and heights; one change worked out by hand",
+  "limits": "Walls, finishes, doors and windows: no foundations, columns, slabs, steel, wiring or plumbing yet. About 1 s after a change on one real approval plan. The bar is not shown below 760 px",
+  "review": "Quantity surveyor"
  },
  {
   "n": 46,

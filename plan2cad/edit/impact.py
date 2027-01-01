@@ -2,7 +2,8 @@
 
 Both plans, the one of now and the one with the change, are measured with the same functions that
 make the drawings and lists. So nothing here is an estimate: a figure that cannot be worked out is
-left out and the reason is given. Costs come only from rates that the user has typed.
+left out and the reason is given. Costs come from the rate book that the user has chosen, or only
+from the rates typed for this plan.
 """
 
 import json
@@ -13,6 +14,8 @@ import numpy as np
 from shapely.geometry import Point
 
 from .. import boq
+from ..cost import api as money
+from ..cost.estimate import Estimate
 from ..model import DIMS, DrawingError, Item, Items
 from ..site import permit, rules
 from ..site.findings import Sheet
@@ -42,6 +45,7 @@ class Site:
     others: float = 0.0  # counted area of all other floors together
     tall: float = 3.0
     rates: tuple = ()  # (what, rate) as typed
+    price: str = ""  # materials, rate book, tax and heights, as JSON. Without it no cost
 
     @classmethod
     def read(cls, text: str) -> "Site":
@@ -54,6 +58,9 @@ class Site:
                 ("road", 9), ("plot", 0), ("floors", 1), ("others", 0), ("tall", 3))}
             rates = tuple(sorted((k, float(v)) for k, v in (data.get("rates") or {}).items()
                                  if k in NAMES and v not in ("", None)))
+            price = data.get("cost")
+            if price is not None and not isinstance(price, dict):
+                raise ValueError("cost")
             if not all(math.isfinite(v) and 0 <= v < 1e8 for v in (
                     *number.values(), *(v for _, v in rates))) or not (
                     1 <= number["floors"] <= 60 and 2 <= number["tall"] <= 8):
@@ -61,7 +68,8 @@ class Site:
         except (ValueError, TypeError, AttributeError) as exc:
             raise DrawingError("The figures of the project are not valid.") from exc
         return cls(place, str(data.get("zone") or "")[:40], use, number["road"], number["plot"],
-                   int(number["floors"]), number["others"], number["tall"], rates)
+                   int(number["floors"]), number["others"], number["tall"], rates,
+                   "" if price is None or rates else json.dumps(price, sort_keys=True))
 
 
 @dataclass
@@ -73,6 +81,7 @@ class State:
     amounts: dict[str, float] = field(default_factory=dict)
     areas: dict[str, float] = field(default_factory=dict)
     openings: dict[str, int] = field(default_factory=dict)
+    price: Estimate | None = None
     missing: list[str] = field(default_factory=list)
 
 
@@ -99,7 +108,28 @@ def measure(sheet: Sheet, items: Items, box, site: Site) -> State:
                 kind = "doors" if title == "Doors" else "windows"
                 out.amounts[kind] = out.amounts.get(kind, 0) + r.amount
                 out.openings[r.text] = out.openings.get(r.text, 0) + int(r.amount)
+    if site.price:
+        try:
+            out.price = price(items, box, site, made)
+        except DrawingError as exc:
+            out.missing.append(f"Cost: {exc}")
     return out
+
+
+def price(items: Items, box, site: Site, made: dict | None = None) -> Estimate:
+    """The same estimate as in the panel of costs: same heights, same rates. ``made``: the amounts
+    for the usual heights, if they are known."""
+    wish = json.loads(site.price)
+    try:
+        high, plinth = float(wish.get("height", site.tall)), float(wish.get("plinth", 0.45))
+    except (TypeError, ValueError) as exc:
+        raise DrawingError("the heights are no numbers") from exc
+    if not (2.2 <= high <= 10 and 0 <= plinth <= 3):
+        raise DrawingError("the height of the walls has to be between 2.2 and 10 m, that of the "
+                           "plinth between 0 and 3 m")
+    if made is None or (high, plinth) != (site.tall, 0.45):
+        made = boq.of_plan(items, 1000 / items.model.per, box, high, plinth)
+    return money.price(made, wish)
 
 
 # --------------------------------------------------------------------------- #
@@ -125,7 +155,7 @@ def compare(was: State, now: State, done: Result, step: dict, drawn: list[Item],
         "drawings": _drawings(was, now, changed, lost, rooms, drawn, gone),
         "missing": list(dict.fromkeys(was.missing + now.missing)),
     }
-    out["cost"] = _cost(out["amounts"], site)
+    out["cost"] = _cost(out["amounts"], site, was.price, now.price)
     out["site"], more = _site(was, now, site)
     out["missing"] += more
     return out
@@ -222,8 +252,21 @@ def _openings(was: State, now: State) -> list[dict]:
             if a.get(k, 0) != b.get(k, 0)]
 
 
-def _cost(amounts: list[dict], site: Site) -> dict:
-    """The difference in money, only for work that the user has given a rate for."""
+def by_book(was: Estimate, now: Estimate, site: Site) -> dict:
+    parts = [dict(e.outline()["parts"]) for e in (was, now)]
+    tax = 1 + now.gst / 100
+    rows = [{"what": p, "by": round((parts[1].get(p, 0) - parts[0].get(p, 0)) * tax, 2),
+             "rate": None} for p in dict.fromkeys([*parts[0], *parts[1]])]
+    by = round(now.total - was.total, 2)
+    return {"rows": [r for r in rows if abs(r["by"]) >= 0.01], "by": by, "without": [],
+            "book": now.book.name, "gst": now.gst, "floors": site.floors,
+            "all": round(by * site.floors, 2), "total": now.total}
+
+
+def _cost(amounts: list[dict], site: Site, was: Estimate | None, now: Estimate | None) -> dict:
+    """The difference in money: by the rate book, or only for work with a typed rate."""
+    if was and now:
+        return by_book(was, now, site)
     rates = dict(site.rates)
     rows = [{"what": r["what"], "by": round((r["now"] - r["was"]) * rates[r["key"]], 2),
              "rate": rates[r["key"]]} for r in amounts if r["key"] in rates]

@@ -316,7 +316,7 @@ def export_boq(
 def cost_floor(
     drawing: UploadFile = File(...), wall_height_m: float = Form(3.0, ge=2.2, le=10),
     plinth_m: float = Form(0.45, ge=0, le=3), project: str = Form("", max_length=80),
-    wish: str = Form("{}", max_length=2000), kind: Literal["", "xlsx"] = Form(""),
+    wish: str = Form("{}", max_length=2000), kind: Literal["", "xlsx", "sum"] = Form(""),
 ):
     """What the walls, finishes and openings of this floor cost, by the rate book."""
     items, scale, box, _ = _drawing(drawing)
@@ -327,6 +327,10 @@ def cost_floor(
     except ValueError as exc:
         raise HTTPException(422, "The choices are not valid.") from exc
     try:
+        if kind == "sum":  # the figure that stands in the bar while the plan is edited
+            made = cost.price(boq.of_plan(items, scale, box, wall_height_m, plinth_m), asked)
+            return {"total": made.total, "gst": made.gst, "floor_area": made.floor_area,
+                    "book": made.book.name}
         return cost.reply(*cost.floor(items, scale, box, wall_height_m, plinth_m, asked), kind,
                           project.strip())
     except DrawingError as exc:

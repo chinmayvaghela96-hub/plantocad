@@ -46,6 +46,8 @@ FACTS = [
          scale="floor"),
     Fact("cost.gst", "GST", "%", low=0, high=50, digits=1),
     Fact("cost.building", "The same for all floors, with tax", "₹"),
+    Fact("cost.other", "Other costs, with tax", "₹"),
+    Fact("cost.project", "Cost of the whole project so far, with tax", "₹"),
     Fact("people.forecast", "People in the last year looked at", "people", low=0, high=1e12,
          scale="city"),
     Fact("people.year", "That year", low=1, high=9999, scale="city"),
@@ -77,7 +79,7 @@ FACTS = [
     Fact("signal.wait", "Lost by a driver at a signal, worst period", "s", digits=1),
     Fact("signal.wave", "Green wave in every period, at least", "s"),
     Fact("streets.long", "Streets to build", "m", scale="city"),
-    Fact("streets.cost", "Cost of the streets without tax", "Rs", scale="city"),
+    Fact("streets.cost", "Cost of the streets without tax", "₹", scale="city"),
     Fact("schedule.days", "Days to build, by the calendar", "days", low=1, high=100_000),
 ]
 
@@ -161,6 +163,18 @@ def _cost(v: dict) -> dict:
         "plumbing" + ("" if "cost.gst" in v else ". GST of 18% assumed"))}
 
 
+def _sum(v: dict) -> dict:
+    gst, total, said = v.get("cost.gst", 18.0), v["cost.building"], ["the building"]
+    if "streets.cost" in v:
+        total += math.floor(v["streets.cost"] * (1 + gst / 100) + 0.5)
+        said.append("the streets")
+    if "cost.other" in v:
+        total += v["cost.other"]
+        said.append("the other costs that were typed")
+    return {"cost.project": (total, f"With tax: {', '.join(said)}. What a part leaves out is left "
+                             "out here too")}
+
+
 def _homes(v: dict) -> dict:
     size = v.get("people.home", 5.0)
     return {"people.homes": (math.ceil(v["people.forecast"] / size), "One home for each family" + (
@@ -206,6 +220,8 @@ MODULES = [
            "A public health engineer"),
     Module("cost", "Cost of all floors", ("cost.floor", "building.floors"), ("cost.building",),
            _cost, ("cost.gst",), "", "A quantity surveyor"),
+    Module("sum", "Cost of the whole project so far", ("cost.building",), ("cost.project",), _sum,
+           ("streets.cost", "cost.other", "cost.gst"), "", "A quantity surveyor"),
     Module("homes", "Homes for the people to come", ("people.forecast",), ("people.homes",),
            _homes, ("people.home",), "", "A town planner"),
     Module("town", "Water, sewage, waste and beds of the town", ("people.forecast",),

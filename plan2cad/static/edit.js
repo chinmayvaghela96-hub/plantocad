@@ -21,7 +21,7 @@ const Edit = (() => {
     return `${f}'-${i}${cut}"`;
   }
   const unit = () => (feet() ? "" : " mm");
-  const area = (a) => (feet() ? `${(a * 10.7639).toFixed(1)} sq ft` : `${a.toFixed(2)} m\u00b2`);
+  const area = (a) => (feet() ? `${(a * 10.7639).toFixed(1)} sq ft` : `${(a + 1e-6).toFixed(2)} m\u00b2`);
   function length(text) { // what was typed, in metres; a bare number is in millimetres
     const t = text.trim();
     if (/^\d+(\.\d+)?$/.test(t) && !feet()) return +t / 1000;
@@ -192,7 +192,7 @@ const Edit = (() => {
   async function effect(steps, options, text) {
     const box = $("ask"), n = steps.length === 1 && NUMBER[steps[0].op]; flat();
     box.hidden = false; box.className = "effect"; box.replaceChildren(make("p", { textContent: "Working out the effect..." })); 
-    let got; try { got = await ask("impact", { change: JSON.stringify(steps), about: about(), site: JSON.stringify(figures()) }); } catch (e) { box.hidden = true; ghost = trial = null; draw(); return say(e.message); }
+    let got; try { got = await ask("impact", { change: JSON.stringify(steps), about: about(), site: JSON.stringify({ ...figures(), cost: Cost.asked() }) }); } catch (e) { box.hidden = true; ghost = trial = null; draw(); return say(e.message); }
     if (!on) return;
     ghost = null;
     if (got.refused) { trial = null; draw(); return refuse(got.refused); }
@@ -205,7 +205,7 @@ const Edit = (() => {
     for (const r of got.site) row(r.what, show_(r.was, r.unit), show_(r.now, r.unit), [r.limit !== null ? `limit ${show_(r.limit, r.unit)}${r.most && r.most !== r.limit ? `, up to ${show_(r.most, r.unit)} when paid for` : ""}` : "", r.clause].filter(Boolean).join(", "));
     for (const r of got.openings) row(r.what, r.was, r.now);
     for (const r of got.amounts) row(r.what, show_(r.was, r.unit), show_(r.now, r.unit));
-    if (got.cost.by !== null) row("Cost by your rates", "", `${got.cost.by > 0 ? "+" : ""}${got.cost.by.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`, got.cost.without.length ? `without ${got.cost.without.join(", ").toLowerCase()}` : "");
+    if (got.cost.book) { if (Math.abs(got.cost.by) >= 1) row("Cost", "", `${rupees(got.cost.by)} with GST`, `${got.cost.floors > 1 ? `${rupees(got.cost.all)} on ${got.cost.floors} floors. ` : ""}${got.cost.rows.map((r) => `${r.what} ${rupees(r.by)}`).join(", ")}. Rates: ${got.cost.book}`); } else if (got.cost.by !== null) row("Cost by your rates", "", `${got.cost.by > 0 ? "+" : ""}${got.cost.by.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`, got.cost.without.length ? `without ${got.cost.without.join(", ").toLowerCase()}` : "");
     const part = (title, list) => (list.length ? [make("h4", { textContent: title }), make("ul", {}, ...list)] : []);
     const issue = (f) => make("li", { className: f.level === "high" ? "stop" : "" }, act(f.text, () => f.at && show({ at: f.at })));
     const buttons = make("div", { className: "row" }, act("Make the change", () => { box.hidden = true; trial = null; change(steps, { ...options, force: true, sure: true, text }); }, { className: got.ok ? "primary" : "" }), act("Leave it", close, { className: got.ok ? "" : "primary" }));
@@ -256,10 +256,17 @@ const Edit = (() => {
     box.className = stops.length ? "stop" : doubts.length ? "warn" : "effect";
     box.replaceChildren(make("p", { textContent: stops.length ? "This would make a mistake:" : doubts.length ? "Is this what you mean?" : "This will be changed:" }), peel(), ...(stops.length ? [spotted(stops)] : []), list, ...(doubts.length ? [make("h4", { textContent: "Not certain" }), make("ul", {}, ...doubts.map((t) => make("li", { textContent: t })))] : []), ...(rows.length ? [make("h4", { textContent: "Rooms" }), make("ul", {}, ...rows)] : []), ...(warns.length ? [make("h4", { textContent: "Please check" }), spotted(warns)] : []),
       make("div", { className: "row" }, act(stops.length ? "Change it anyway" : doubts.length ? "Yes, change it" : "Make the change", () => go_(!!stops.length), { className: stops.length || doubts.length ? "" : "primary" }), act("Show the full effect", () => effect(got.steps, { choose: false, said: got.said }, text)), act("Leave it", close, { className: stops.length || doubts.length ? "primary" : "" })));
+    price(got.steps, box);
     if (trial) { const seen = [...trial.set, ...trial.gone.map(get).filter(Boolean)].filter((e) => e.kind !== "way"); if (seen.length) { const b = boundsOf(seen.flatMap((e) => e.shape[0])), m = 0.3; focus = null; reveal([...drawn([b[0] - m, b[1] - m]), ...drawn([b[2] + m, b[3] + m])]); } }
     draw(); box.scrollIntoView({ block: "nearest" });
     if (matchMedia("(pointer: fine)").matches) box.querySelector(".primary")?.focus({ preventScroll: true });
   }
+  async function price(steps, box) { // what it costs comes a moment later, the question does not wait for it
+    const line = make("p", { className: "note price", textContent: "" }); box.lastElementChild.before(line);
+    if (Object.keys(figures().rates || {}).length) return; // then only the full effect knows
+    try { if (!token) return line.remove(); const c = await post("price", { token, version, change: JSON.stringify(steps), site: JSON.stringify({ ...figures(), cost: Cost.asked() }) }); line.textContent = Math.abs(c.by) < 1 ? "It costs the same." : `${rupees(c.by)} with GST${c.floors > 1 ? `, ${rupees(c.all)} on ${c.floors} floors` : ""}, by the rate book.`; } catch { line.remove(); }
+  }
+  const rupees = (v) => `${v > 0 ? "+" : v < 0 ? "\u2212" : ""}\u20b9${Math.abs(Math.round(v)).toLocaleString("en-IN")}`;
   function examples() { // sentences that hold for this very plan
     const names = [...new Set([...rooms].sort((a, b) => b.area - a.area).map((r) => r.names[0]).filter((t) => t && /^[^\d]{3,}/.test(t)))].map((t) => t.replace(/[(\d].*$/, "").trim().toLowerCase()).filter((t, i, a) => t && a.indexOf(t) === i);
     const [a, b = a] = names; if (!a) return ["delete this wall", "make this wall 200 thick", "undo"];
@@ -318,7 +325,7 @@ const Edit = (() => {
       now.index = null; rooms = got.rooms; doubts = got.doubts;
     } catch (e) { say(e.message); return false; } finally { hint(""); }
     checked = null; audited(); project_(); letter.enter(); options.enter(); prints.enter();
-    stop(); on = true; tool = "select"; chosen = room = hover = null; selected.clear(); focus = null;
+    Cost.fresh(); stop(); on = true; tool = "select"; chosen = room = hover = null; selected.clear(); focus = null;
     document.body.classList.add("editing"); $("box").hidden = true;
     pick("select"); panel(); redraw(); thread(); return true;
   }

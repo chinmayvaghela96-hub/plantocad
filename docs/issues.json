@@ -2158,5 +2158,15 @@
   "status": "fixed",
   "owner": "claude",
   "test": "tests/test_studies.py::test_numbers_of_a_narrow_table_do_not_run_into_each_other"
+ },
+ {
+  "id": "edit-1",
+  "file": "plan2cad/edit/lines.py",
+  "found_by": "own look at the page",
+  "severity": "wrong result",
+  "what": "After a change a dimension line said 4732 and the room 4733 for the same width of 4732.5 mm",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_redraw.py::test_a_half_millimetre_goes_up_everywhere"
  }
 ]

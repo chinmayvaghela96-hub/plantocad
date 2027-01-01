@@ -23,6 +23,9 @@ The drawing work of an architect's or road designer's office, from first sketch 
 * **Studies**, each one page with a drawing, checks, tables and a file to take away:
   * City: people (`/people`), the schools, beds and water they need (`/needs`), town planning scheme
     (`/scheme`), map files (`/gis`), noise of a road (`/noise`), accidents (`/accidents`).
+  * Money: what the walls, finishes, doors and windows of a floor cost by the official rate books of
+    Gujarat or your own rates. The sum stands in the bar, follows every change, and a typed change
+    says what it costs before it is made. Foundations, frame, steel and pipes are not in it yet.
   * Money: what the streets of a plan cost, with layers by the Indian road codes, quantities and
     official rates (`/streets`).
   * Traffic: signal timings and green waves (`/signals`), swept paths (`/swept`), shared parking

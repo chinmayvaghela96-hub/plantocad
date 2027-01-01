@@ -132,9 +132,8 @@ def rates_file(file: UploadFile = File(...), book: str = Form("ahmedabad-2023-24
     return set_rates(book, found) | {"taken": len(found), "notes": notes}
 
 
-def floor(items, scale: float, box, height: float, plinth: float, wish: dict) -> tuple:
-    """The amounts of a floor and their price. ``wish``: choices, tax, floor on the ground."""
-    made = boq.of_plan(items, scale, box, height, plinth)
+def asked(wish: dict) -> tuple[books.Book, estimate.Choice, float, bool]:
+    """Rate book, materials, tax and whether the floor lies on the ground."""
     choice = estimate.Choice(**{k: str(wish[k]) for k in estimate.CHOICES if wish.get(k)})
     try:
         gst = float(wish.get("gst", estimate.GST))
@@ -143,11 +142,24 @@ def floor(items, scale: float, box, height: float, plinth: float, wish: dict) ->
     name = wish.get("book") or "ahmedabad-2023-24"
     if not isinstance(name, str):
         raise DrawingError("There is no such rate book.")
+    return current(name), choice, gst, bool(wish.get("ground", True))
+
+
+def price(made: dict, wish: dict) -> estimate.Estimate:
+    """Only what the floor costs, quick enough to follow every change."""
+    book, choice, gst, ground = asked(wish)
+    return estimate.of_floor(made, book, choice, gst, ground)
+
+
+def floor(items, scale: float, box, height: float, plinth: float, wish: dict) -> tuple:
+    """The amounts of a floor and their price. ``wish``: choices, tax, floor on the ground."""
+    made = boq.of_plan(items, scale, box, height, plinth)
+    book, choice, gst, ground = asked(wish)
     free = wish.get("free", ["brick", "plaster"])
     if not isinstance(free, list) or not all(isinstance(f, str) for f in free):
         raise DrawingError("What may change is not valid.")
-    ways = options.find(made, current(name), choice, gst, bool(wish.get("ground", True)),
-                        tuple(free), bool(wish.get("frame")), bool(wish.get("cool", True)))
+    ways = options.find(made, book, choice, gst, ground, tuple(free), bool(wish.get("frame")),
+                        bool(wish.get("cool", True)))
     found = ways.now
     loss = wish.get("loss")
     if loss is not None and not isinstance(loss, dict):

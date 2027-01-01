@@ -41,7 +41,7 @@ def test_one_change_moves_all_that_hangs_on_it_and_goes_back():
     told = p.change(BOOK, {"building.floors": 7})["changed"]
     assert {t["key"] for t in told} == {
         "building.floors", "building.built", "building.height", "building.fsi", "rules.left",
-        "parking.area", "cost.building"}
+        "parking.area", "cost.building", "cost.project"}
     assert p.get("rules.left") == 2700 - 2800
     assert "More is planned" in p.values["rules.left"].note
     assert p.back() and {k: v.value for k, v in p.values.items()} == before

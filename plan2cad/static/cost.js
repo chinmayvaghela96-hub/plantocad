@@ -5,6 +5,7 @@ const Cost = (() => {
   const make = (tag, more = {}, ...inside) => { const e = Object.assign(document.createElement(tag), more); e.append(...inside); return e; };
   const rupees = (v) => `₹${Math.round(v).toLocaleString("en-IN")}`, plain = (v) => v.toLocaleString("en-IN", { maximumFractionDigits: v < 1 ? 4 : 2 });
   const NAMES = { brick: "Walls", floor: "Floor", paint: "Paint inside", plaster: "Plaster" };
+  let last = null, turn = 0, later = 0; // the figure in the bar
   let book = null, listed = "", typed = "", used = [], before = null, asked = 0, timer = 0, open = false;
   const wish = () => ((plan.figures ||= {}).cost ||= {}); // kept with the other figures of the project
 
@@ -101,6 +102,20 @@ const Cost = (() => {
     } catch (e) { if (mine === asked) $("costs").replaceChildren(make("p", { className: "note", textContent: e.message })); }
     if (mine === asked) $("costs").classList.remove("again");
   }
+  // The sum stands in the bar and follows every change, whether the panel is open or not.
+  async function live() {
+    const chip = $("livecost"), mine = ++turn;
+    if (!plan || !mm) { chip.hidden = true; last = null; return; }
+    try {
+      const reply = await fetch("/api/cost/floor", { method: "POST", body: form("sum") }); if (!reply.ok) throw new Error();
+      const got = await reply.json(); if (mine !== turn) return;
+      const by = last === null ? 0 : got.total - last, floors = +(plan.figures?.floors) || 1;
+      chip.replaceChildren(make("span", { textContent: rupees(got.total) }), Math.abs(by) >= 1 ? make("small", { className: by > 0 ? "more" : "less", textContent: `${by > 0 ? "+" : "−"}${rupees(Math.abs(by))}` }) : "");
+      chip.title = `This floor with ${plain(got.gst)}% GST, by ${got.book}: walls, finishes, doors and windows.${floors > 1 ? ` ${floors} floors like it: ${rupees(got.total * floors)}.` : ""} Click for the amounts.`;
+      chip.hidden = false; last = got.total;
+    } catch { if (mine === turn) { chip.hidden = true; last = null; } } // no closed rooms yet: nothing to price
+  }
+  $("livecost").onclick = () => Studio.use("amounts");
   $("priced").onclick = (e) => busy(e.target, async () => save(await (await call("/api/cost/floor", form("xlsx"))).blob(), "-estimate.xlsx"));
   $("myrates").querySelector("input[type=file]").onchange = async (e) => {
     const f = new FormData(); f.append("file", e.target.files[0]); e.target.value = "";
@@ -108,7 +123,8 @@ const Cost = (() => {
   };
   return {
     panel(shown) { open = shown === "amounts"; if (open) { if (book) choices(); work(); } },
-    follow() { clearTimeout(timer); timer = setTimeout(work, 350); },
-    fresh() { before = null; },
+    follow() { clearTimeout(timer); timer = setTimeout(work, 350); clearTimeout(later); later = setTimeout(live, 600); },
+    fresh() { before = last = null; clearTimeout(later); later = setTimeout(live, 600); },
+    asked: () => ({ ...wish(), height: +$("height").value, plinth: +$("plinth").value }),
   };
 })();

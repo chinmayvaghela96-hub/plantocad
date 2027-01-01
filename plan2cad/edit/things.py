@@ -191,10 +191,10 @@ def _size(page: Lines, change: dict) -> None:
 
 def _number(run: float, items: list[Item]) -> str:
     """The length as the other sizes of this drawing are written."""
-    from .lines import like
+    from .lines import like, near
 
     known = [i.text for i in items if i.kind == "text" and i.layer == DIMS]
     for text in known[:40]:
         if out := like(text.strip(), run * 1000):
             return out
-    return f"{run * 1000:.0f}"
+    return near(run * 1000)

@@ -31,6 +31,7 @@
     <button id="editundo" data-icon="undo" disabled title="Undo (Ctrl Z)" aria-label="Undo"></button><button id="editredo" data-icon="redo" disabled title="Redo (Ctrl Y)" aria-label="Redo"></button>
     <button id="saveproject" data-icon="save" hidden title="Save the original file and every change in one project file (Ctrl S)" aria-label="Save project"></button>
     <label class="button" id="open" data-icon="bring" title="Open another drawing"><span class="sr">Open</span><input id="file" type="file" aria-label="Open another drawing" accept=".pdf,.dwg,.dxf,.ifc,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.webp,.p2c"></label>
+    <button id="livecost" hidden title="What this floor costs. Open the amounts"></button>
     <button id="issue" disabled>Drawings</button>
   </nav>
   <div id="lean" role="group" aria-label="View"><button id="flat" aria-pressed="true" title="Plan (M)">Plan</button><button id="solidview" aria-pressed="false" title="Model (M)">Model</button></div>
@@ -79,7 +80,7 @@
     <section data-panel="figures" id="figures"><h2>Your project</h2><label class="tick"><input type="checkbox" id="effects"> Show the effect of every change before it is made</label>
         <p class="note">Leave empty what you do not know. It is then left out, not guessed.</p>
         <div id="figurelist"></div>
-        <details id="ratelist"><summary>Your rates</summary><p class="note">Costs are shown only for work with a rate typed here.</p><div></div></details></section>
+        <details id="ratelist"><summary>Your rates</summary><p class="note">Left empty, a change is priced by the rate book under Amounts. With a rate typed here, only work with a typed rate is priced.</p><div></div></details></section>
     <section data-panel="audit" id="audit"><h2>Check the whole plan <span id="auditcount"></span></h2><p class="note">Sizes, rooms, doors, walls, stairs and words. Building rules only when you choose them under Your project.</p>
         <button id="auditgo">Check now</button><p class="note" id="auditnote" role="status"></p><ul id="auditlist"></ul></section>
     <section data-panel="options" id="options"><h2>Other layouts <span id="optionscount"></span></h2><p class="note">Other ways to lay out the same rooms of a flat between the same outer walls. Each one is drawn, read back and measured before you see it.</p>

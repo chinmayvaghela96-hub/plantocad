@@ -378,12 +378,19 @@ _PLAIN = re.compile(r"\d+(?:[.,]\d+)?")
 _DECIMAL_FEET = re.compile(r"\d+\.\d+\s*(?:'|’|′|ft\b|feet\b)", re.I)
 
 
+def near(value: float, digits: int = 0) -> str:
+    """A half goes up, on every sheet the same: 4732.5 is 4733, also when the computer holds
+    4732.4999999 for it."""
+    k = 10 ** digits
+    return f"{math.floor(value * k + 0.5 + 1e-4) / k:.{digits}f}"
+
+
 def _feet(text: str, found, mm: float) -> str:
     parts = 8 if found[4] else 1
     inch = found[3] or found[4]
     if not inch and 13 < mm % 304.8 < 291.8:  # 12' becomes 12'-4"
         inch = True
-    total = round(mm / 25.4 * parts)
+    total = int(near(mm / 25.4 * parts))
     feet, rest = divmod(total, 12 * parts)
     whole, part = divmod(rest, parts)
     out = f"{feet}{found[2] if inch else found[2].rstrip(' -–')}"
@@ -420,9 +427,9 @@ def like(text: str, mm: float, was: float | None = None) -> str | None:
     unit = min(units, key=lambda u: abs(value * u - (was or old)))
     digits = len(re.split(r"[.,]", found[0])[1]) if re.search(r"[.,]", found[0]) else 0
     # A size in whole metres gets as many places as it takes to stay true to 5 mm.
-    while digits < 3 and abs(round(mm / unit, digits) * unit - mm) > 5:
+    while digits < 3 and abs(float(near(mm / unit, digits)) * unit - mm) > 5:
         digits += 1
-    out = f"{mm / unit:.{digits}f}".replace(".", "," if "," in found[0] else ".")
+    out = near(mm / unit, digits).replace(".", "," if "," in found[0] else ".")
     return text[:found.start()] + out + text[found.end():]
 
 
