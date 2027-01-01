@@ -351,7 +351,7 @@ def read(data: dict, lat: float, lon: float, reach: float = REACH) -> Place:
                 rings.append((tags, parts["outer"]))
     _rivers(place, rings, frame)
     place.water = [(k, w) for k, s in place.water for w in shapely.get_parts(s.intersection(frame))
-                   if w.geom_type == "Polygon" and w.area > 20]
+                   if w.geom_type == "Polygon" and w.area > 1]  # a small tank is water too
     place.green = [w for s in place.green for w in shapely.get_parts(s.intersection(frame))
                    if w.geom_type == "Polygon" and w.area > 20]
     return place

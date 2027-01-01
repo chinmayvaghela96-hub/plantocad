@@ -1,5 +1,6 @@
 """The land tools: a file or typed sizes in, a checked drawing out."""
 
+import hashlib
 import re
 import threading
 from collections import OrderedDict
@@ -14,6 +15,7 @@ from fastapi.responses import Response
 from .. import boq
 from ..gis import sheet as maps
 from ..model import DrawingError
+from ..safe import check_workbook
 from . import (
     analysis,
     around,
@@ -57,15 +59,23 @@ SPEEDS = (20, 30, 40, 50, 60, 65, 80, 100)
 
 def once(file: UploadFile, how: Callable, *more):
     """What a file holds. The page asks again at every choice, so the last files are kept."""
+    return _read(file, how, *more)[1]
+
+
+def _read(file: UploadFile, how: Callable, *more) -> tuple[tuple, object]:
+    """Keep the full input identity for answers, even when two plans have the same outline."""
     content = file.file.read(MAX_BYTES + 1)
     if len(content) > MAX_BYTES:
         raise HTTPException(413, "The file is larger than 50 MB.")
-    key = (how.__module__, how.__name__, hash(content), file.filename, *more)
-    if key not in _READ:
-        _READ[key] = how(content, file.filename or "", *more)
-        while len(_READ) > KEEP:
-            _READ.popitem(last=False)
-    return _READ[key]
+    name = file.filename or ""
+    key = (how, hashlib.sha256(content).digest(), name, *more)
+
+    def parse():
+        if name.rpartition(".")[2].lower() in ("xlsx", "xlsm"):
+            check_workbook(content)
+        return how(content, name, *more)
+
+    return key, _kept(key, parse)
 
 
 def answer(make: Callable[[], Drawing], kind: str, title: str, date: str):
@@ -197,9 +207,9 @@ def layout_tool(
         wish = layout.Wish(wide, deep, picked, road, street_width, common, direct, choice)
         made = _kept(("layout", shape.wkb, repr(wish), tuple(notes)),
                      lambda: layout.draw(shape, wish, notes))
-        made.checks = ([check] if check else []) + [c for c in made.checks if c != check]
-        made.more |= {"shapes": count, "roads": list(wish.roads)}
-        return made
+        checks = ([check] if check else []) + [c for c in made.checks if c != check]
+        more = made.more | {"shapes": count, "roads": list(wish.roads)}
+        return replace(made, checks=checks, more=more)
 
     return answer(make, kind, title, date)
 
@@ -248,7 +258,8 @@ def parking_tool(
 
         def lay(roads) -> Drawing:
             this = replace(wish, roads=roads)
-            return _kept(("parking", shape.wkb, shapely.union_all(solids).wkb, repr(this)),
+            return _kept(("parking", shape.wkb, shapely.union_all(solids).wkb, repr(this),
+                          tuple(notes)),
                          lambda: parking.draw(shape, solids, this, notes))
 
         try:
@@ -284,8 +295,8 @@ def survey_tool(
         raise HTTPException(422, "Choose the order of the columns from the list.")
 
     def make() -> Drawing:
-        points = once(file, survey.read, order)
-        return _kept(("survey", points.xyz.tobytes(), tuple(points.codes), step, level, earth),
+        source, points = _read(file, survey.read, order)
+        return _kept(("survey", source, step, level, earth),
                      lambda: survey.draw(points, step, level, earth))
 
     return answer(make, kind, title, date)
@@ -308,15 +319,14 @@ def gis_tool(
     wish = maps.Wish(own, to, known, way, words)
 
     def make() -> Drawing:
-        layers = once(file, maps.read)
+        source, layers = _read(file, maps.read)
         if kind in maps.SAVED:
             done = maps.prepare(layers, wish)[0]
             return _File(maps.save([done[sheet - 2]] if 1 < sheet <= len(done) + 1 and
                                    kind == "geojson" else done, kind))
         rows = kind == "xlsx"
-        # The layers are kept with the answer, so that their id is not given to another file.
-        _, made = _kept(("gis", id(layers), repr(wish), bool(kind), rows),
-                        lambda: (layers, maps.draw(layers, wish, bool(kind), rows)))
+        made = _kept(("gis", source, repr(wish), bool(kind), rows),
+                     lambda: maps.draw(layers, wish, bool(kind), rows))
         return _pick(made, sheet, kind)
 
     return answer(make, kind, title, date)
@@ -342,12 +352,11 @@ def highway_tool(
         raise HTTPException(422, "The road needs at least 3 m, and 5 m between two sections.")
 
     def make() -> Drawing:
-        points = once(file, survey.read, order)
-        given = once(line, highway.read_line) if line else None
+        source, points = _read(file, survey.read, order)
+        road_source, given = _read(line, highway.read_line) if line else (None, None)
         wish = highway.Wish(road, land, speed, wide, apart, side, crust, lift, every, cut, fill,
                             camber / 100)
-        made = _kept(("highway", points.xyz.tobytes(), tuple(points.codes), repr(wish), b"".join(
-            v.tobytes() for v in given) if given else b""),
+        made = _kept(("highway", source, road_source, repr(wish)),
                      lambda: highway.draw(points, wish, given))
         return _pick(made, sheet, kind)
 
@@ -368,13 +377,12 @@ def scheme_tool(
     date: str = Form("", max_length=20),
 ):
     def make() -> Drawing:
-        site = once(file, scheme.read, page)
+        source, site = _read(file, scheme.read, page)
         given = once(owners, scheme.owners) if owners else {}
         if given:
             site = scheme.join(site, given)
         wish = scheme.Wish(road_share, park, social, sale, main, local, before, after, built)
-        return _kept(("scheme", hash(tuple(p.shape.wkb for p in site.plots)), repr(given),
-                      repr(wish)), lambda: scheme.draw(site, wish))
+        return _kept(("scheme", source, repr(given), repr(wish)), lambda: scheme.draw(site, wish))
 
     return answer(make, kind, title, date)
 
@@ -397,9 +405,9 @@ def rules_tool(
         raise HTTPException(422, "Choose from the lists.")
 
     def make() -> Drawing:
-        plan = once(file, rooms.read, page)
+        source, plan = _read(file, rooms.read, page)
         wish = comply.Wish(place, zone, use, road, floors, tall, glass, advice, width, depth, face)
-        return _pick(_kept(("rules", hash(plan.filled.wkb), repr(wish)),
+        return _pick(_kept(("rules", source, repr(wish)),
                            lambda: comply.make(plan, wish)), sheet, kind)
 
     return answer(make, kind, title, date)
@@ -431,7 +439,9 @@ def approval_tool(
     around_it = _place(spot) if spot.strip() else None
 
     def make() -> Drawing:
-        plans = [once(f, rooms.read, 0) for f in (file, first, *(others or [])) if f]
+        inputs = [_read(f, rooms.read, 0) for f in (file, first, *(others or [])) if f]
+        sources = tuple(key for key, _ in inputs)
+        plans = [plan for _, plan in inputs]
         lot, count, picked, notes, check = _shape(land_file, page, which, width, depth, 0, 0,
                                                   roads)
         wish = permit.Wish(place, zone, use, road, floors, tall, glass, True, width, depth, face,
@@ -440,7 +450,7 @@ def approval_tool(
         missing = portal.layers(theirs)[1]
         if kind == "portal":
             return _File(portal.pack(portal.make(plans, wish, theirs), bool(theirs)))
-        made = _kept(("approval", *(hash(p.filled.wkb) for p in plans), lot.wkb, repr(wish),
+        made = _kept(("approval", sources, lot.wkb, repr(wish),
                       around_it and (around_it.lat, around_it.lon)),
                      lambda: permit.make(plans, wish, around_it))
         out = _pick(made, sheet, kind)
@@ -582,8 +592,7 @@ def details_tool(
     def make() -> Drawing:
         wish = details.Wish(tall, tile=tile, sunk=sunk, worktop=worktop, fresh=fresh, use=use,
                             floors=floors)
-        plan = once(file, rooms.read, page) if file else None
-        key = hash(plan.filled.wkb) if plan else (room, width, depth)
+        key, plan = _read(file, rooms.read, page) if file else ((room, width, depth), None)
         made = _kept(("details", key, repr(wish)), lambda: details.make(plan, wish) if plan
                      else details.one(room, width, depth, wish))
         return _pick(made, sheet, kind)
@@ -601,9 +610,9 @@ def vastu_tool(
     date: str = Form("", max_length=20),
 ):
     def make() -> Drawing:
-        plan = once(file, rooms.read, page)
+        source, plan = _read(file, rooms.read, page)
         wish = vastu.Wish(north, own, wet)
-        return _pick(_kept(("vastu", hash(plan.filled.wkb), repr(wish)),
+        return _pick(_kept(("vastu", source, repr(wish)),
                            lambda: vastu.make(plan, wish)), sheet, kind)
 
     return answer(make, kind, title, date)

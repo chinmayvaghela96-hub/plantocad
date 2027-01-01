@@ -12,6 +12,7 @@ from fastapi import APIRouter, Body, File, Form, HTTPException, Response, Upload
 from .. import boq
 from ..model import DrawingError
 from ..project import store
+from ..safe import check_workbook
 from . import book as books
 from . import estimate, materials, sheet
 
@@ -32,16 +33,28 @@ def own() -> dict[str, dict]:
                 for b, rows in data.items() if b in books.BOOKS}
     except FileNotFoundError:
         return {}
-    except (ValueError, TypeError, AttributeError) as exc:
-        raise DrawingError(f"The file with your own rates is damaged: {_file()}") from exc
+    except (ValueError, TypeError, AttributeError, RecursionError, OverflowError) as exc:
+        raise DrawingError("The saved office rates are damaged. Restore a backup.") from exc
+    except OSError as exc:
+        raise DrawingError("Check that you can read the saved office rates.") from exc
 
 
 def _keep(data: dict) -> None:
-    _file().parent.mkdir(parents=True, exist_ok=True)
-    handle, name = tempfile.mkstemp(dir=_file().parent, suffix=".part")
-    with os.fdopen(handle, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=1)
-    os.replace(name, _file())
+    target = _file()
+    name = None
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=target.parent,
+                                        suffix=".part", delete=False) as f:
+            name = Path(f.name)
+            json.dump(data, f, indent=1)
+        os.replace(name, target)
+        name = None
+    except OSError as exc:
+        raise DrawingError("Check the free space and permission to save office rates.") from exc
+    finally:
+        if name is not None:
+            name.unlink(missing_ok=True)
 
 
 def current(name: str = "ahmedabad-2023-24") -> books.Book:
@@ -95,6 +108,7 @@ def rates_file(file: UploadFile = File(...), book: str = Form("ahmedabad-2023-24
     if len(content) > MOST:
         raise HTTPException(413, "This list is too large.")
     try:
+        check_workbook(content)
         found, notes = books.read_own(content, books.load(book))
         printed = books.load(book)
         # The list that the program wrote holds all rates; only what differs is the office's own.

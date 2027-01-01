@@ -28,6 +28,7 @@ class Choice:
     plate: float = 0.0
     common: Polygon | None = None
     fit: int = 0  # floors that the height allows
+    counted_stilt: float = 0.0
 
 
 @dataclass
@@ -58,13 +59,20 @@ def _strip(line: np.ndarray, wide: float, before: float, after: float):
     """Land closer to this side than its margin. At an outward corner the line runs on."""
     if wide <= 0:
         return Polygon()
-    p = line.copy()
+    p, caps = line.copy(), []
     for end, turn, inner in ((0, before, 1), (-1, after, -2)):
         if turn > 0:  # an outward corner
             d = p[end] - p[inner]
             p[end] = p[end] + d / np.hypot(*d) * 3 * wide
-    return shapely.union(LineString(p).buffer(wide, cap_style="flat", join_style="mitre"),
-                         LineString(line).buffer(wide, quad_segs=16))
+        else:
+            # Tangents around a re-entrant corner, so no chord cuts into the setback.
+            d = line[end] - line[inner]
+            step = math.pi / 128
+            angles = math.atan2(d[1], d[0]) + (np.arange(256) + 0.5) * step
+            unit = np.column_stack((np.cos(angles), np.sin(angles)))
+            caps.append(Polygon(line[end] + unit * (wide / math.cos(step / 2))))
+    strip = LineString(p).buffer(wide, cap_style="flat", join_style="mitre")
+    return shapely.union_all([strip, *caps]) if caps else strip
 
 
 def _ground(plot: Polygon, sides: list[np.ndarray], wide: list[float]):
@@ -75,7 +83,8 @@ def _ground(plot: Polygon, sides: list[np.ndarray], wide: list[float]):
     strips = [_strip(s, w, turn[i - 1], turn[i]) for i, (s, w) in enumerate(zip(sides, wide))]
     left = plot.difference(shapely.union_all(strips)).buffer(0)
     # A strip too thin for any room is not land to build on.
-    return left.buffer(-1.2, join_style="mitre").buffer(1.2, join_style="mitre")
+    trimmed = left.buffer(-1.2, join_style="mitre").buffer(1.2, join_style="mitre")
+    return trimmed.intersection(left).buffer(0) if min(turn) < 0 else trimmed
 
 
 def _common(plot: Polygon, sides, roads, need: float) -> list[Polygon]:
@@ -107,7 +116,7 @@ def _common(plot: Polygon, sides, roads, need: float) -> list[Polygon]:
         else:
             piece = cut(deep)
         piece = max(shapely.get_parts(piece), key=lambda g: g.area)
-        if piece.geom_type == "Polygon" and piece.area > 0.98 * need \
+        if piece.geom_type == "Polygon" and piece.area >= need - 1e-7 \
                 and not piece.buffer(-4.9).is_empty:
             out.append(piece)
     return out
@@ -119,9 +128,10 @@ def _margins(place, wish: Wish, area: float, height: float, floor: float = 0.0) 
     return rules.margins(place, wish.use, wish.road, area, height, floor)
 
 
-def _choice(plot, sides, roles, wish, place, height, need, floor=0.0) -> Choice:
-    m = _margins(place, wish, plot.area, height, floor)
-    front = [m.front] + [rules.margins(place, wish.use, wish.road2, plot.area, height,
+def _choice(plot, sides, roles, wish, place, height, need, floor=0.0, spots=None) -> Choice:
+    area = round(plot.area, 7)  # remove coordinate noise at survey origins
+    m = _margins(place, wish, area, height, floor)
+    front = [m.front] + [rules.margins(place, wish.use, wish.road2, area, height,
                                        floor).front
                          if wish.road2 and place.kind != "own" else m.front] * len(sides)
     order = {i: n for n, i in enumerate(i - 1 for i in wish.roads)}
@@ -129,17 +139,19 @@ def _choice(plot, sides, roles, wish, place, height, need, floor=0.0) -> Choice:
     ways = [("rear", "left", "right")] if m.sides == 2 else [("rear", "left"), ("rear", "right")]
     if m.any_side:
         ways = [("rear",), ("left",), ("right",)]
-    if m.sides == 0:
+    if m.sides == 0 or len(order) == len(sides):
         ways = [("rear",)]
     best = None
+    if spots is None:
+        spots = _common(plot, sides, order, need) if need else [None]
     for way in ways:
-        wide = [base[i] or (m.rear if role == "rear" else m.side) if i in order or role in way
-                else 0.0 for i, role in enumerate(roles)]
+        wide = [base[i] if i in order else (m.rear if role == "rear" else m.side)
+                if role in way else 0.0 for i, role in enumerate(roles)]
         if not any(r in way for r in roles) and len(ways) > 1:
             continue
-        spots = _common(plot, sides, order, need) if need else [None]
+        free = _ground(plot, sides, wide)
         for spot in spots or [None]:
-            ground = _ground(plot, sides, wide)
+            ground = free
             if spot is not None:
                 far = height > 25 or rules.special(place, wish.use, height, floor)
                 gap = 6.0 if far else 3.0
@@ -154,21 +166,36 @@ def _choice(plot, sides, roles, wish, place, height, need, floor=0.0) -> Choice:
 
 
 def solve(plot: Polygon, wish: Wish) -> dict:
-    place = rules.PLACES[wish.place]
+    place = rules.PLACES.get(wish.place)
+    if not place or wish.use not in place.uses:
+        raise DrawingError("Choose a listed place and building use.")
+    if not isinstance(plot, Polygon) or plot.is_empty or not plot.is_valid or not math.isfinite(
+            plot.area) or plot.area <= 0:
+        raise DrawingError("Give one closed plot with a positive area and no crossing sides.")
+    values = [wish.road, wish.road2, wish.floor, wish.price, wish.flat]
+    if place.kind == "own":
+        values += [wish.front, wish.side, wish.rear, wish.fsi, wish.height, wish.cover]
+    if any(not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0 for v in values) \
+            or min(wish.road, wish.floor, wish.flat) <= 0 or not isinstance(wish.most, int) \
+            or wish.most < 0 or place.kind == "own" and not (
+                wish.fsi > 0 and wish.height > 0 and 0 < wish.cover <= 100):
+        raise DrawingError("Check the road, floor sizes, floor count and plot limits.")
     sides = land.sides(plot)
-    roads = [r for r in wish.roads if 1 <= r <= len(sides)] or [1]
-    wish.roads = tuple(roads)
+    roads = wish.roads
+    if not roads or any(not isinstance(r, int) or not 1 <= r <= len(sides) for r in roads) \
+            or len(set(roads)) != len(roads):
+        raise DrawingError("Choose each road side once using its number on this plot.")
     face = land.facing(sides[roads[0] - 1])
     along = np.array([-face[1], face[0]])
     out = [land.facing(s) for s in sides]
     # The rear looks away from the road. Everything else is left or right.
     roles = ["road" if i + 1 in roads else "rear" if o @ face < -0.7 else
              "left" if o @ along > 0 else "right" for i, o in enumerate(out)]
-    if "rear" not in roles:
+    if "rear" not in roles and not any(o @ face < -0.7 for o in out):
         free = [i for i, r in enumerate(roles) if r != "road"]
         if free:
             roles[min(free, key=lambda i: out[i] @ face)] = "rear"
-    area = plot.area
+    area = round(plot.area, 7)
     if place.kind == "own":
         base = most = wish.fsi
         limit, clause, fsi_clause = wish.height, "typed by you", "typed by you"
@@ -178,40 +205,55 @@ def solve(plot: Polygon, wish: Wish) -> dict:
     allowed = most if wish.paid else base
     cover = (wish.cover / 100, "typed by you") if place.kind == "own" else rules.coverage(
         place, area)
-    counted = STILT if place.kind == "delhi" and area > 100 else 0.0
+    counted = STILT if place.kind == "delhi" and (area > 100 or wish.use != rules.HOUSE) else 0.0
     choices = []
-    for height in rules.bands(place, wish.use, limit):
+    if wish.floor <= 0.15 or limit > 300:  # slab thickness and the plot tool's height limit
+        raise DrawingError("Give a floor taller than the slab and a height limit up to 300 m.")
+    heights = rules.bands(place, wish.use, limit)
+    if place.kind == "maharashtra":
+        # Side margins vary continuously with height. Compare actual whole storeys.
+        top = int((limit - PLINTH) / wish.floor + 1e-9)
+        heights = [PLINTH + n * wish.floor for n in range(1, min(wish.most or top, top) + 1)]
+    common = {}
+    for height in heights or [limit]:
         need, _ = rules.common_plot(place, area, height, wish.use)
-        c = _choice(plot, sides, roles, wish, place, height, need)
+        if need and need not in common:
+            common[need] = _common(plot, sides, {i - 1 for i in roads}, need)
+        c = _choice(plot, sides, roles, wish, place, height, need, spots=common.get(need))
         small = math.inf
         if c.ground.area >= 500 and rules.special(place, wish.use, 0, 500):
             # A floor of 500 sq m makes it a special building: wider margins, or a smaller floor.
-            big = _choice(plot, sides, roles, wish, place, height, need, 500)
+            big = _choice(plot, sides, roles, wish, place, height, need, 500, common.get(need))
             if big.ground.area >= 500 and wish.road >= 12:
                 c = big
             else:
                 small = 499.0
-        c.plate = min(c.ground.area, cover[0] * area if cover else math.inf, small)
-        fit = int((height - PLINTH - counted) / wish.floor + 1e-9)
+        c.counted_stilt = counted
+        c.plate = min(c.ground.area, cover[0] * area if cover else math.inf, small, allowed * area)
+        fit = max(0, int((height - PLINTH - counted) / wish.floor + 1e-9))
         c.fit = fit = min(fit, wish.most) if wish.most else fit
-        c.floors = min(fit, math.ceil(allowed * area / c.plate - 1e-6)) if c.plate > 1 else 0
+        c.floors = min(fit, math.ceil(allowed * area / c.plate - 1e-10)) if c.plate > 1 else 0
         c.built = min(allowed * area, c.floors * c.plate)
         choices.append(c)
     most_built = max(c.built for c in choices)
-    # Of the bands that give the same area, the lowest building costs least.
+    # Of the bands that give nearly the same area, the lowest building costs least: nobody builds
+    # one more floor for the last half percent. The note says what is left.
     pick = next(c for c in choices if c.built >= 0.995 * most_built)
     return {"place": place, "wish": wish, "plot": plot, "sides": sides, "roles": roles,
             "area": area, "base": base, "most": most, "allowed": allowed, "limit": limit,
+            "more": most_built - pick.built,
             "limit_clause": clause, "fsi_clause": fsi_clause, "cover": cover,
             "choices": choices, "pick": pick}
 
 
 def _height(c: Choice, wish: Wish, floors: int | None = None) -> float:
-    return PLINTH + (c.floors if floors is None else floors) * wish.floor
+    return PLINTH + c.counted_stilt + (c.floors if floors is None else floors) * wish.floor
 
 
 def draw(plot: Polygon, wish: Wish, notes: list[str] | None = None) -> Drawing:
     first = r = solve(plot, wish)
+    if r["pick"].plate > 1 and not r["pick"].floors:
+        raise DrawingError("The height limit leaves no room for a floor above the plinth.")
     form = shapes.pick(r, wish.shape) if wish.shape else None
     if form is not None:
         r = shapes.use(r, form)
@@ -291,8 +333,7 @@ def draw(plot: Polygon, wish: Wish, notes: list[str] | None = None) -> Drawing:
                        for f in forms])
     out.notes += [*(notes or []), f"Rules: {place.code}. Newer changes are not in it. Confirm "
                   "with the authority before you design or buy.",
-                  ("This is a first shape for the building, not a design." if "form" in r else
-                   "This is the largest shape that the rules allow, not a design.") + (
+                  "Ask the architect to verify this preliminary shape and the site constraints." + (
                        " Stairs, lifts and parking under the building do not count in FSI."
                        if place.kind == "gujarat" else "")]
     _model(out, r)
@@ -306,7 +347,7 @@ def _middle(s: np.ndarray) -> np.ndarray:
 def _parking(r: dict) -> dict | None:
     c = r["pick"]
     wish = r["wish"]
-    return rules.parking(r["place"], wish.use, r["area"], c.built, c.plate, wish.flat)
+    return rules.parking(r["place"], wish.use, r["area"], c.built, round(c.plate, 7), wish.flat)
 
 
 def _judge(out: Drawing, r: dict) -> None:
@@ -322,11 +363,17 @@ def _judge(out: Drawing, r: dict) -> None:
     front = sum(LineString(r["sides"][i - 1]).length for i in wish.roads[:1])
     if place.kind == "gujarat":
         need = rules.frontage(area)
-        out.check(front >= need - 0.005,
-                  f"The plot is {front:.2f} m wide at the road. {need:g} m is needed", "table 6.49")
+        out.check(front >= need - 1e-9,
+                  f"The plot is {front:.3f} m wide at the road. {need:g} m is needed", "table 6.49")
     m = c.margin
     side = "any one side" if m.any_side else "one side" if m.sides == 1 else "both sides"
-    if m.any_side:
+    if len(wish.roads) > 1:
+        streets = ", ".join(f"side {i} {c.wide[i - 1]:g} m" for i in wish.roads)
+        others = [f"side {i} {w:g} m" for i, w in enumerate(c.wide, 1) if i not in wish.roads and w]
+        text = f"Margins at roads, {streets}"
+        if others:
+            text += ". Also keep " + ", ".join(others)
+    elif m.any_side:
         text = f"Keep open: {m.front:g} m at the road and {m.side:g} m at {side}"
     elif m.sides == 0 and m.rear == 0:
         text = f"Keep open: {m.front:g} m at the road" if m.front else "No open margin is needed"
@@ -338,16 +385,17 @@ def _judge(out: Drawing, r: dict) -> None:
             w for w, role in zip(c.wide, r["roles"]) if role in ("left", "right")):
         out.check(None, "The second road was counted as the open side",
                   "Ask the authority if a corner plot needs a side margin as well")
-    full = c.built >= 0.995 * r["allowed"] * area
+    full = c.built >= r["allowed"] * area - 1e-7
     form = r.get("form")
     if form and form.gap:
         out.check(None, f"{form.gap:.1f} m stay open between the blocks. The rule for the distance "
                   "between buildings of one plot is not in this tool",
                   "Ask the authority. The tool keeps at least 6 m")
     why = "" if full else ". You asked for fewer floors" if wish.most and c.floors == wish.most \
-        else ". The height and margins stop you first" if not form else \
+        else f". A higher building would add only {r['more']:.1f} sq m" if r["more"] > 0.05 \
+        and not form else ". The height and margins stop you first" if not form else \
         ". This shape does not use all of it"
-    if r["allowed"] >= rules.FREE:
+    if wish.use == rules.HOTEL and r["allowed"] == rules.FREE:
         out.check(True, f"FSI {c.built / area:.2f} fits. There is no upper limit, all over "
                   f"{r['base']:g} is paid" + why, r["fsi_clause"])
     else:
@@ -359,11 +407,9 @@ def _judge(out: Drawing, r: dict) -> None:
     park = _parking(r)
     if park and "area" in park:
         levels = math.ceil(park["area"] / max(0.85 * c.plate, 1))
-        out.check(True if levels == 1 else None,
-                  f"Parking {park['area']:.0f} sq m. " + (
-                      "It fits on one level under the building" if levels == 1 else
-                      f"It needs about {levels} levels under the building"
-                      + (". Choose fewer floors" if levels > 4 else "")), park["clause"])
+        out.check(None, f"Parking {park['area']:.0f} sq m. Allow about {levels} "
+                  f"level{'' if levels == 1 else 's'} at 85% usable area per floor. "
+                  "Check the layout and access", park["clause"])
     elif park:
         count = [f"{n} {word}{'' if n == 1 else 's'}" for n, word in (
             (park["cars"], "car"), (park.get("scooters", 0), "scooter")) if n]
@@ -410,7 +456,8 @@ def _tables(out: Drawing, r: dict) -> None:
     if len(r["choices"]) > 1:
         out.table("Compare building heights",
                   ["Height up to", "Back and side", "Ground area", "Floors", "Built area", "FSI"],
-                  [[f"{k.height:g} m" + (" (best)" if k is c else ""), f"{k.margin.side:g} m",
+                  [[f"{k.height:g} m" + (" (best)" if k is c else ""),
+                    f"{k.margin.rear:g} m / {k.margin.side:g} m",
                     round(k.plate, 1), k.floors, round(k.built, 1), round(k.built / area, 2)]
                    for k in r["choices"]])
     paid = max(0.0, c.built - r["base"] * area)
@@ -462,10 +509,11 @@ def _model(out: Drawing, r: dict) -> None:
                      "green": (0.52, 0.70, 0.45, 1.0)}
     solids = [_Solid("Plot", "land", shapely.geometry.polygon.orient(r["plot"]), -0.3, 0.0,
                      "Model")]
-    for i in wish.roads:
+    for n, i in enumerate(wish.roads):
         s = r["sides"][i - 1]
+        wide = wish.road2 if n and wish.road2 else wish.road
         solids.append(_Solid("Road", "road", Polygon(
-            [*s, *(s + land.facing(s) * wish.road)[::-1]]).buffer(0), -0.3, -0.05, "Model"))
+            [*s, *(s + land.facing(s) * wide)[::-1]]).buffer(0), -0.3, -0.05, "Model"))
     if c.common is not None:
         solids.append(_Solid("Common plot", "green", c.common, 0.0, 0.08, "Model"))
     parts = [p for p in shapely.get_parts(c.ground) if p.area > 5]
@@ -484,7 +532,7 @@ def _model(out: Drawing, r: dict) -> None:
         now = _sized(shape, min(left, c.plate))
         left -= min(left, c.plate)
         for p in shapely.get_parts(now):
-            if p.area > 0.5:
+            if p.area > 1e-8:
                 solids.append(_Solid(f"Slab {n}", "floor", p, z, z + 0.15, "Model"))
                 for q in shapely.get_parts(p.buffer(-0.12, join_style="mitre")):
                     if q.area > 0.5:
@@ -496,11 +544,11 @@ def _model(out: Drawing, r: dict) -> None:
 
 def _sized(shape, area: float):
     """Drawn in evenly from all sides until it has this area."""
-    if shape.area <= area * 1.001:
+    if shape.area <= area + 1e-8:
         return shape
     low, high = 0.0, math.sqrt(shape.area)
     for _ in range(40):
         mid = (low + high) / 2
         low, high = (mid, high) if shape.buffer(-mid, join_style="mitre").area > area else (
             low, mid)
-    return shape.buffer(-low, join_style="mitre")
+    return shape.buffer(-high, join_style="mitre")

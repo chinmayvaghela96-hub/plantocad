@@ -13,7 +13,7 @@ from pdfminer.pdfpage import PDFPage
 from pdfminer.pdfparser import PDFParser
 from pdfminer.pdftypes import PDFObjRef, resolve1, stream_value
 from pdfminer.psparser import PSLiteral, literal_name
-from shapely.geometry import Polygon
+from shapely.geometry import Polygon, box
 
 from . import pages
 from .model import HOLE, DrawingError, Item, Pt, arc_angles, fit_circle
@@ -81,6 +81,7 @@ class _Interpreter(PDFPageInterpreter):
         self.device.pop_layer()
 
     def do_Do(self, xobjid) -> None:
+        xobj = None
         try:
             xobj = resolve1(self.xobjmap[literal_name(xobjid)])
             content = xobj.get("OC")
@@ -89,10 +90,17 @@ class _Interpreter(PDFPageInterpreter):
         saved = self.device.clip
         self.device.push_layer(self.device.layer_name(content) if content else None)
         try:
+            if xobj is not None and (bounds := resolve1(xobj.get("BBox"))):
+                x0, y0, x1, y1 = map(resolve1, bounds)
+                local = resolve1(xobj.get("Matrix")) or (1, 0, 0, 1, 0, 0)
+                matrix = utils.mult_matrix(tuple(map(resolve1, local)), self.ctm)
+                self._intersect([utils.apply_matrix_pt(matrix, (x, y))
+                                 for x in (x0, x1) for y in (y0, y1)])
             super().do_Do(xobjid)
         finally:
             self.device.pop_layer()
             self.device.clip = saved
+            self.device.set_ctm(self.ctm)
 
     def do_q(self) -> None:
         super().do_q()
@@ -119,6 +127,9 @@ class _Interpreter(PDFPageInterpreter):
         ]
         if not points:
             return
+        self._intersect(points)
+
+    def _intersect(self, points) -> None:
         xs, ys = zip(*points)
         new = (min(xs), min(ys), max(xs), max(ys))
         old = self.device.clip
@@ -150,6 +161,7 @@ class _Device(PDFTextDevice):
         self.stack: list[str | None] = []
         self.image_area = 0.0
         self.clip = None
+        self.sheet = None
         self._last = None  # text run being assembled
 
     # -- layers ---------------------------------------------------------------
@@ -203,6 +215,7 @@ class _Device(PDFTextDevice):
         except Exception:
             char = ""
         a, b, c, d, x, y = matrix
+        x, y = x + c * rise, y + d * rise
         size = fontsize * math.hypot(c, d)
         if not char or not self._visible or size <= 0:
             return advance
@@ -247,7 +260,7 @@ class _Device(PDFTextDevice):
     def paint_path(self, state, stroke, fill, evenodd, path) -> None:
         if not self._visible:
             return
-        if self.clip:
+        if self.clip and self.clip != self.sheet:
             self.clips[tuple(round(v, 1) for v in self.clip)] += 1
         color = state.scolor if stroke else state.ncolor
         if not stroke and not self.white and _is_white(color):
@@ -261,15 +274,22 @@ class _Device(PDFTextDevice):
             "fill": _color(state.ncolor) if fill else "",
         }
         paths = list(_subpaths(path, self.ctm))
-        holes = _holes(paths) if fill and len(paths) > 1 else set()
+        if fill and not stroke:
+            for n, (parts, closed) in enumerate(paths):
+                if parts and not closed:
+                    start, end = parts[0][1][0], parts[-1][1][-1]
+                    if end != start:
+                        parts.append(("l", [end, start]))
+                    paths[n] = parts, True
+        holes = _holes(paths, evenodd) if fill and len(paths) > 1 else set()
         for n, (parts, closed) in enumerate(paths):
             style["fill"] = style["fill"].removesuffix(HOLE) + (HOLE if n in holes else "")
             for shape in _shapes(parts, closed, bool(fill and not stroke)):
-                for piece in _clipped(shape, self.clip, self._inside):
+                for piece in _clipped(shape, self.clip, self._inside, fill):
                     self._add(**piece, **style)
 
 
-def _holes(paths) -> set[int]:
+def _holes(paths, evenodd=False) -> set[int]:
     """Which outlines of one filled shape are cut out of it: rooms in solid walls."""
     if len(paths) > 500:
         return set()
@@ -285,8 +305,8 @@ def _holes(paths) -> set[int]:
             continue
         round_it = [r for m, r in enumerate(rings) if m != n and r is not None
                     and r.area > ring.area and r.contains(ring)]
-        # Cut out, whether the file counts crossings or the direction of the outline.
-        if len(round_it) % 2 and round_it[0].exterior.is_ccw != ring.exterior.is_ccw:
+        winding = sum(1 if r.exterior.is_ccw else -1 for r in round_it)
+        if (len(round_it) % 2 if evenodd else winding == (-1 if ring.exterior.is_ccw else 1)):
             out.add(n)
     return out
 
@@ -502,15 +522,25 @@ def _clip_segment(a: Pt, b: Pt, rect) -> tuple[Pt, Pt] | None:
     )
 
 
-def _clipped(shape: dict, rect, inside):
+def _clipped(shape: dict, rect, inside, fill=False):
     if not rect:
         yield shape
         return
     probe = Item(id=0, **shape)
     points = probe.outline_points()
+    if rect[0] >= rect[2] or rect[1] >= rect[3]:
+        return
     if all(inside(p) for p in points):
         yield shape
         return
+    if fill and (probe.closed or probe.kind == "circle") and len(points) >= 3:
+        polygon = Polygon(points)
+        if polygon.is_valid:
+            clipped = polygon.intersection(box(*rect))
+            for part in getattr(clipped, "geoms", [clipped]):
+                if isinstance(part, Polygon) and not part.is_empty:
+                    yield {"kind": "poly", "pts": list(part.exterior.coords)[:-1], "closed": True}
+            return
     run: list[Pt] = []
     for a, b in probe.segments():
         piece = _clip_segment(a, b, rect)
@@ -536,6 +566,8 @@ def _shx_text(page: PDFPage, ctm, device: _Device) -> None:
             continue
         (ax, ay), (bx, by) = (utils.apply_matrix_pt(ctm, rect[i : i + 2]) for i in (0, 2))
         x0, x1, y0, y1 = min(ax, bx), max(ax, bx), min(ay, by), max(ay, by)
+        if device.sheet and (x1 < 0 or y1 < 0 or x0 > device.sheet[2] or y0 > device.sheet[3]):
+            continue
         upright = len(content) > 1 and y1 - y0 > x1 - x0
         device._add(
             "text",
@@ -550,17 +582,20 @@ def _shx_text(page: PDFPage, ctm, device: _Device) -> None:
 
 def _dedupe(items: list[Item]) -> list[Item]:
     """Drop exact repeats (plotters often draw shared edges twice)."""
-    seen, out = set(), []
+    seen, out = {}, []
     for item in items:
         if item.kind == "text":
             item.text = item.text.strip()
             if not item.text:
                 continue
         points = [(round(x, 3), round(y, 3)) for x, y in item.outline_points()]
-        key = (item.kind, item.text, item.src, min(tuple(points), tuple(points[::-1])))
+        key = (item.kind, item.text, item.src, item.closed,
+               min(tuple(points), tuple(points[::-1])))
         if key not in seen:
-            seen.add(key)
+            seen[key] = item
             out.append(item)
+        elif item.fill and not seen[key].fill:  # an outline, and its filling after it
+            seen[key].fill = item.fill
     for i, item in enumerate(out):
         item.id = i
     return out
@@ -681,23 +716,33 @@ def read_pdf(content: bytes, page_number: int = 1, most: int = _MAX_ITEMS,
     device = _Device(manager, hidden, most, white)
     interpreter = _Interpreter(manager, device)
     try:
-        interpreter.process_page(page)
+        # Use one transform for paths, glyphs and annotations, in physical PDF points.
+        media, crop = page.mediabox, page.cropbox
+        x0, y0 = map(max, media[:2], crop[:2])
+        x1, y1 = map(min, media[2:], crop[2:])
+        unit = float(resolve1(page.attrs.get("UserUnit", 1)))
+        width, height = (x1 - x0) * unit, (y1 - y0) * unit
+        if not (unit > 0 and 0 < width < math.inf and 0 < height < math.inf):
+            raise DrawingError("Save the PDF with a valid page size and crop box.")
+        turn = page.rotate % 360
+        matrix = {
+            0: (1, 0, 0, 1, -x0, -y0),
+            90: (0, -1, 1, 0, -y0, x1),
+            180: (-1, 0, 0, -1, x1, y1),
+            270: (0, 1, -1, 0, y1, -x0),
+        }[turn]
+        matrix = tuple(v * unit for v in matrix)
+        if turn in (90, 270):
+            width, height = height, width
+        device.sheet = device.clip = (0, 0, width, height)
+        device.begin_page(page, matrix)
+        interpreter.render_contents(page.resources, page.contents, ctm=matrix)
+        device.end_page(page)
+        _shx_text(page, matrix, device)
     except DrawingError:
         raise
     except Exception as exc:
         raise DrawingError("This PDF page is damaged and could not be read.") from exc
-
-    x0, y0, x1, y1 = page.mediabox
-    width, height = x1 - x0, y1 - y0
-    turn = page.rotate % 360
-    matrix = {
-        90: (0, -1, 1, 0, -y0, x1),
-        180: (-1, 0, 0, -1, x1, y1),
-        270: (0, 1, -1, 0, y1, -x0),
-    }.get(turn, (1, 0, 0, 1, -x0, -y0))
-    _shx_text(page, matrix, device)
-    if turn in (90, 270):
-        width, height = height, width
 
     items = tidy(_solid_strokes(_dedupe(device.items)))
     lines = sum(item.kind != "text" for item in items)

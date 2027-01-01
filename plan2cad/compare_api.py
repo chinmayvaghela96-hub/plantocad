@@ -26,7 +26,7 @@ def _compared(old: UploadFile, new: UploadFile, page_old: int, page_new: int) ->
         if len(content) > MAX_BYTES:
             raise HTTPException(413, "The file is larger than 50 MB.")
         files.append((content, file.filename or "", page))
-    key = tuple((hashlib.sha256(c).hexdigest(), page) for c, _, page in files)
+    key = tuple((hashlib.sha256(c).digest(), name, page) for c, name, page in files)
     if key not in _DONE:
         read = [compare.read(*f) for f in files]
         _DONE[key] = (compare.run(read[0][0], read[1][0]), [pages for _, pages in read])

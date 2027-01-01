@@ -129,10 +129,10 @@ def test_marks_of_doors():
     found = said(look(t), "door")
     assert (True, "D1 is 1,000 mm wide here, but 900 mm elsewhere") in found
     assert len([f for f in found if f[0]]) == 1
-    t.text("A-ANNO-TEXT", (12500, 8000), 130, "D2")
-    t.text("A-ANNO-TEXT", (13200, 8000), 130, "800 x 2100")
-    t.text("A-ANNO-TEXT", (12500, 7700), 130, "D3")
-    t.text("A-ANNO-TEXT", (13200, 7700), 130, "700 x 2100")
+    t.text("A-ANNO-TEXT", (11500, 8000), 130, "D2")
+    t.text("A-ANNO-TEXT", (12200, 8000), 130, "800 x 2100")
+    t.text("A-ANNO-TEXT", (11500, 7700), 130, "D3")
+    t.text("A-ANNO-TEXT", (12200, 7700), 130, "700 x 2100")
     found = said(look(t), "door")
     assert (True, "D2 is 750 mm wide here, but 800 mm in the schedule") in found
 

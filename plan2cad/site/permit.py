@@ -197,7 +197,7 @@ def _open(plan: Plan):
 
 
 def built(plan: Plan) -> float:
-    return outline(plan).area - _open(plan).area
+    return outline(plan).difference(_open(plan)).area
 
 
 def counted(plan: Plan) -> float:
@@ -329,7 +329,7 @@ def _tags(plans: list[Plan]) -> dict[tuple, str]:
 
 def _size(o) -> tuple[str, float]:
     kind = "small" if o.kind == "window" and o.width <= 0.61 else o.kind
-    return kind, round(round(o.width / 0.05) * 0.05, 2)
+    return kind, round(o.width, 3)
 
 
 def _floor(plan: Plan, title: str, tags: dict, scale: int, cuts=()) -> Drawing:
@@ -479,8 +479,13 @@ def _spread(points: list[Point], want: int) -> list[tuple[float, float]]:
 def _solid(s: Storey, wish: Wish) -> working.Building:
     names = [(r.shape.representative_point(), r.name.upper()) for r in s.plan.rooms
              if not r.name.startswith("Room") and r.kind != "stair"]
-    return working.Building(s.plan.filled, [(o.shape, o.kind, *o.heights) for o in s.plan.openings],
-                            names, wish.tall - SLAB, 0.0, "m")
+    openings = []
+    for o in s.plan.openings:
+        sill, head = o.heights
+        if _size(o)[0] == "window":
+            head = sill + wish.glass
+        openings.append((o.shape, o.kind, sill, head))
+    return working.Building(s.plan.filled, openings, names, wish.tall - SLAB, 0.0, "m")
 
 
 _LOOK = {working.CUT: ("PROPOSED", RED, 0.35), working.BEYOND: ("A-FIXT", "#8a94a0", 0.13),
@@ -690,6 +695,7 @@ class Ground:
     needs: dict = field(default_factory=dict)
     missing: list[str] = field(default_factory=list)
     short: int = 0  # cars without a place
+    stilt_cars: int = 0
 
     @property
     def paved(self):
@@ -734,19 +740,23 @@ def _ground(job: Job) -> Ground:
     front = _front(job.storeys[0].plan)
     x, y = foot.centroid.x, foot.bounds[1]
     door = affinity.translate(front.shape, *job.move).centroid if front else Point(x, y)
-    total = sum(round(built(s.plan), 2) for s in job.storeys)
-    fsi = sum(round(counted(s.plan), 2) for s in job.storeys)
-    area = lot.area
+    total = math.fsum(built(s.plan) for s in job.storeys)
+    fsi = math.fsum(counted(s.plan) for s in job.storeys)
+    area = job.site["base"]["area"]
     place = job.site["base"]["place"]
     house = wish.use == rules.HOUSE
     g.needs = need = {
-        "parking": rules.parking(place, wish.use, area, total if house else fsi, foot.area),
+        "parking": rules.parking(place, wish.use, area, total if house else fsi,
+                                 round(foot.area, 7)),
         "trees": 3 * math.ceil(area / 200 - 1e-9) if area > 100 else 0,
         "wells": math.ceil(area / 4000 - 1e-9) if area > 500 else 0,
         "pit": area <= 500 and foot.area >= 80, "built": total, "fsi": fsi}
     # Cars: straight in from the road, as far from the front door as can be.
     want = need["parking"].get("cars", 0) if house else math.ceil(
         max(0.0, need["parking"]["area"] - (_stilt_room(job) if wish.stilt else 0)) / 16)
+    if house and wish.stilt:
+        g.stilt_cars = len(_stilt_bays(job.storeys[0].plan)[0])
+        want = max(0, want - g.stilt_cars)
     taken, low = Polygon(), 4.5 if area > 750 else 0.0
     line = _road(job)
     gate = 3.0 if house else 6.0
@@ -955,10 +965,13 @@ def _bays(zone: Polygon) -> tuple[list, list]:
         while y + CAR[1] + 3.0 <= y1 + 1e-6:
             two = y + 2 * CAR[1] + 5.5 <= y1 + 1e-6
             lane = 5.5 if two else 3.0
-            for foot in (y, y + CAR[1] + lane) if two else (y,):
-                cars += [box(x, foot, x + CAR[0], foot + CAR[1])
-                         for x in np.arange(x0, x1 - CAR[0] + 1e-6, CAR[0])]
-            lanes.append(box(x0, y + CAR[1], x1, y + CAR[1] + lane))
+            aisle = box(x0, y + CAR[1], x1, y + CAR[1] + lane).intersection(z)
+            lanes.extend(p for p in shapely.get_parts(aisle) if p.area > 0)
+            for x in np.arange(x0, x1 - CAR[0] + 1e-6, CAR[0]):
+                front = box(x, y + CAR[1], x + CAR[0], y + CAR[1] + lane)
+                if aisle.buffer(1e-7).covers(front):
+                    for foot in (y, y + CAR[1] + lane) if two else (y,):
+                        cars.append(box(x, foot, x + CAR[0], foot + CAR[1]))
             y += (2 if two else 1) * CAR[1] + lane
         cars = [c for c in cars if z.buffer(0.01).covers(c)]
         if len(cars) > len(best[0]):
@@ -967,13 +980,18 @@ def _bays(zone: Polygon) -> tuple[list, list]:
     return best
 
 
+def _stilt_bays(plan: Plan) -> tuple[list, list]:
+    foot, core = outline(plan), _core(plan)
+    zone = foot.buffer(-0.3, join_style="mitre").difference(core.buffer(0.2, join_style="mitre"))
+    return _bays(max(shapely.get_parts(zone), key=lambda g: g.area)) if not zone.is_empty else (
+        [], [])
+
+
 def _parking_plan(job: Job, scale: int) -> tuple[Drawing, int]:
     d = Drawing((0, 0, 1, 1), "Parking", scale=scale)
     plan = job.storeys[0].plan
     foot, core = outline(plan), _core(plan)
-    zone = foot.buffer(-0.3, join_style="mitre").difference(core.buffer(0.2, join_style="mitre"))
-    part = max(shapely.get_parts(zone), key=lambda g: g.area)
-    cars, lanes = _bays(part)
+    cars, lanes = _stilt_bays(plan)
     d.line(foot.exterior.coords[:-1], "PROPOSED", RED, 0.5, closed=True)
     for v in lanes:
         d.label(v, [("LANE", 1.8, False)], "PARKING", SOFT)
@@ -1250,7 +1268,8 @@ def _form(job: Job, g: Ground, land_: dict, stilt_cars: int) -> list[dict]:
         ["14.1", "Other margins", sides(False, False), sides(False, True)],
         ["14.2", "Total margin area", "", round(lot - foot - common, 2)],
         ["15", "Internal road", "", "none"],
-        ["16", "Built-up area in the common plot and margins", 0, 0],
+        ["16", "Built-up area in the common plot and margins", 0,
+         round(job.foot.difference(c.ground).area, 2)],
         ["17", "Total developable area, with chargeable FSI", "", round(base["most"] * lot, 2)],
         ["18", "Permissible FSI, base", base["base"], round(min(fsi / lot, base["base"]), 2)],
         ["18.1", "Permissible FSI with chargeable", base["most"],
@@ -1270,7 +1289,8 @@ def _form(job: Job, g: Ground, land_: dict, stilt_cars: int) -> list[dict]:
         floors.append(["21.3" if s.name.startswith("GROUND") else "21.5", s.name.capitalize(), n,
                        round(built(s.plan), 2), round(area, 2), round(over, 2)])
     floors.append(["21.6", "Total", sum(f[2] or 0 for f in floors),
-                   *(round(sum(f[i] for f in floors), 2) for i in (3, 4, 5))])
+                   round(need["built"] + (foot if wish.stilt else 0), 2), round(fsi, 2),
+                   round(max(0.0, fsi - base["base"] * lot), 2)])
     out.append({"title": "Form 6A: floors", "rows": floors, "head": [
         "No.", "Floor", "Homes", "Built-up area, sq m", "Counted in FSI, sq m",
         "Chargeable FSI, sq m"]})
@@ -1392,26 +1412,36 @@ def _named(job: Job, s: Storey) -> str:
 
 
 def plan_job(plans: list[Plan], wish: Wish) -> Job:
-    plans = [p for p in plans if p.rooms]
-    if not plans:
+    comply._validate(wish)
+    if rules.PLACES[wish.place].kind != "gujarat" or wish.use not in (
+            rules.HOUSE, rules.FLATS, rules.SHOPS):
+        raise DrawingError("Choose a Gujarat house, flats or shops for these approval drawings.")
+    if any(not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0
+           for v in (wish.front, wish.left) if v is not None):
+        raise DrawingError("Give non-negative distances from the front and left edges.")
+    if not plans or any(not p.rooms for p in plans):
         raise DrawingError("No closed rooms were found on this plan. Open it in Paper or PDF to "
                            "CAD and look at the walls first.")
     if wish.lot is None and not (wish.wide and wish.deep):
         raise DrawingError("Type the width and the depth of the plot.")
     storeys, asks = _stack(plans, wish)
     lot, roads = wish.lot, wish.roads
+    if lot is None and roads:
+        lot = land.typed(wish.wide, wish.deep)
     if lot is not None:  # turned so that its road lies at the bottom
-        roads = roads or (1 + min(range(len(land.sides(lot))),
-                                  key=lambda i: land.facing(land.sides(lot)[i])[1]),)
+        if not isinstance(lot, Polygon) or lot.is_empty or not lot.is_valid:
+            raise DrawingError("Give a closed plot without crossing sides.")
         sides = land.sides(lot)
-        roads = tuple(r for r in roads if r <= len(sides)) or (1,)
+        roads = roads or (1 + min(range(len(sides)), key=lambda i: land.facing(sides[i])[1]),)
+        if any(type(r) is not int or not 1 <= r <= len(sides) for r in roads):
+            raise DrawingError("Choose the road sides by their numbers on the plot.")
         way = land.facing(sides[roads[0] - 1])
         turn = -90 - math.degrees(math.atan2(way[1], way[0]))
         if abs((turn + 180) % 360 - 180) > 1e-6:
             lot = affinity.rotate(lot, turn, origin=(0, 0))
         lot = affinity.translate(lot, -lot.bounds[0], -lot.bounds[1])
     ground = replace(wish, face="bottom", lot=lot, roads=roads)
-    site = comply.stand(storeys[0].plan, ground)
+    site = comply.stand(storeys[0].plan, ground, reduce_floors=False)
     x0, y0, _, _ = outline(storeys[0].plan).bounds
     lot = site["lot"]
     a, b = lot.bounds[0], lot.bounds[2]
@@ -1425,9 +1455,12 @@ def plan_job(plans: list[Plan], wish: Wish) -> Job:
     if wish.front is not None or wish.left is not None:
         line = _road(job(at))
         mid = line + (wish.front if wish.front is not None else at[1] - line)
-        edge = lot.intersection(LineString([(a - 1, mid), (b + 1, mid)])).bounds
-        left = edge[0] if edge else a
-        return job((left + wish.left if wish.left is not None else at[0], mid))
+        edge = lot.intersection(LineString([(a - 1, mid), (b + 1, mid)]))
+        if not edge.is_empty:
+            placed = job((edge.bounds[0] + wish.left if wish.left is not None else at[0], mid))
+            if lot.buffer(1e-7).covers(placed.foot):
+                return placed
+        raise DrawingError("Choose front and left distances that keep the building on the plot.")
     return _with_cars(job, at, site)
 
 
@@ -1541,10 +1574,10 @@ def _checks(job: Job, g: Ground, land_: dict, out: list[Drawing], stairs: bool) 
     place, lot = base["place"], job.lot.area
     done = {i.key: i for i in job.site["issues"]}
     fsi = need["fsi"] / lot
-    site.check(fsi <= base["most"] + 1e-3, f"FSI {fsi:.2f}. {base['base']:g} comes with the plot, "
-               f"{base['most']:g} is the most", f"{base['fsi_clause']}. Stairs and lifts are not "
-               "counted")
-    if fsi > base["base"] + 1e-3:
+    site.check(need["fsi"] <= base["most"] * lot + 1e-7,
+               f"FSI {fsi:.5g}. {base['base']:g} comes with the plot, {base['most']:g} is the most",
+               f"{base['fsi_clause']}. Stairs and lifts are not counted")
+    if need["fsi"] > base["base"] * lot + 1e-7:
         site.check(None, f"{need['fsi'] - base['base'] * lot:.2f} sq m of FSI must be bought",
                    base["fsi_clause"])
     high = _height(job)
@@ -1553,23 +1586,40 @@ def _checks(job: Job, g: Ground, land_: dict, out: list[Drawing], stairs: bool) 
     for role, least, real, *_ in _gaps(job):
         if least > 0:
             name = "Road side" if role == "road" else role.capitalize()
-            site.check(real >= least - 0.005, f"{name} margin {real:.2f} m, {least:.2f} m is "
+            value = f"{real:.3f}" if 1e-7 < least - real < 0.005 else f"{real:.2f}"
+            site.check(real >= least - 1e-7, f"{name} margin {value} m, {least:.2f} m is "
                        "needed", job.site["choice"].margin.clause)
-    if "margin" in done:
-        site.check(False, done["margin"].text, done["margin"].why)
+    common = job.site["choice"].common
+    if common is not None and not job.site["choice"].ground.buffer(1e-7).covers(job.foot):
+        gap = 6.0 if high > 25 else 3.0
+        if job.foot.distance(common) < gap - 1e-7:
+            site.check(False, f"Keep {gap:g} m between the building and common plot",
+                       "Check the proposed position against the building line")
+    for s in _distinct(job)[1:]:
+        upper = affinity.translate(outline(s.plan), *job.move)
+        if not job.lot.buffer(1e-7).covers(upper):
+            site.check(False, f"The {s.name.lower()} extends beyond the plot",
+                       "Check the alignment of the floors and the plot boundary")
+        elif not job.site["choice"].ground.buffer(1e-7).covers(upper):
+            site.check(None, f"The {s.name.lower()} extends beyond the building line",
+                       "Ask the architect to check the projection and margins")
+    for key in ("margin", "common"):
+        if key in done:
+            site.check(False, done[key].text, done[key].why)
     use = rules.use_check(place, wish.use, wish.road, wish.zone)
     if use:
         site.check(*use)
     park = need["parking"]
     if "cars" in park:
-        site.check(len(g.cars) >= park["cars"], f"{len(g.cars)} car space"
-                   f"{'' if len(g.cars) == 1 else 's'} of 2.5 x 5.5 m, {park['cars']} "
+        cars = len(g.cars) + g.stilt_cars
+        site.check(cars >= park["cars"], f"{cars} car space"
+                   f"{'' if cars == 1 else 's'} of 2.5 x 5.5 m, {park['cars']} "
                    f"{'is' if park['cars'] == 1 else 'are'} needed" if park["cars"] else
                    "No car space is needed", park["clause"])
     else:
         have = (_stilt_room(job) if wish.stilt else 0.0) + (
             shapely.union_all([*g.cars, *g.drive]).area if g.cars else 0.0)
-        site.check(have >= park["area"] - 0.05, f"Parking of {have:.0f} sq m, {park['area']:.0f} "
+        site.check(have >= park["area"] - 1e-7, f"Parking of {have:.2f} sq m, {park['area']:.2f} "
                    "sq m is needed", park["clause"])
     site.check(len(g.trees) >= need["trees"], f"{len(g.trees)} trees, {need['trees']} are needed",
                "CGDCR, tree plantation: 3 for every 200 sq m")
@@ -1586,19 +1636,22 @@ def _checks(job: Job, g: Ground, land_: dict, out: list[Drawing], stairs: bool) 
     for text in g.missing:
         if "trees" not in text and "car spaces" not in text and "percolation" not in text:
             site.check(None, text)
-    wrong = {}
+    wrong, incomplete = {}, False
+    plans = next(d for d in out if d.name == "Floor plans")
     for s in _distinct(job):
         for i in comply.check(s.plan, wish)[0]:
             if i.law:
                 wrong.setdefault((i.text, i.why), s.name.lower())
-    plans = next(d for d in out if d.name == "Floor plans")
+            elif i.key == "steps":
+                incomplete = True
+                plans.check(None, f"{s.name.capitalize()}: {i.text}", i.why)
     for (text, why), where in wrong.items():
         plans.check(False, f"{where.capitalize()}: {text}", why)
     if wrong:
         site.check(False, f"The floor plans break {len(wrong)} rule{'s' if len(wrong) > 1 else ''}"
                    ". See the sheet Floor plans, and correct them with the Rule check", "CGDCR 13")
-    else:
-        plans.check(True, "Rooms, windows and stairs keep the rules", "CGDCR 13")
+    elif not incomplete:
+        plans.check(True, "No breach found in the measured rooms and openings", "CGDCR 13")
     cut = next(d for d in out if "ections" in d.name)
     if not stairs and wish.floors > 1:
         cut.check(None, "The steps could not be drawn in the section. The plan must show the "
@@ -1625,7 +1678,7 @@ def _panels(job: Job, out: list[Drawing], different: list[Storey], tags: dict, m
             count[tags[_size(o)]] = count.get(tags[_size(o)], 0) + 1
     high = {"door": "2.10", "window": f"{wish.glass:.2f}", "small": "0.60"}
     plans.table("Doors and windows", ["Mark", "Kind", "Width, m", "Height, m", "Number"],
-                [[tag, names[k], f"{w:.2f}", high[k], count[tag]]
+                [[tag, names[k], f"{w:.3f}", high[k], count[tag]]
                  for (k, w), tag in tags.items()])
     site.table("Colours, Schedule 5", None, [
         ["Thick black", "Plot line"], ["Thick dotted black", "Permissible building line"],
@@ -1654,7 +1707,8 @@ def _panels(job: Job, out: list[Drawing], different: list[Storey], tags: dict, m
         if "levations" not in d.name and d.name != "Sections":
             continue
         d.notes += [f"Assumed: plinth {plots.PLINTH:g} m, slab {SLAB * 1000:g} mm, parapet "
-                    f"{PARAPET:g} m, stair cabin {CABIN:g} m, windows from 0.9 to 2.1 m. "
+                     f"{PARAPET:g} m, stair cabin {CABIN:g} m, windows from 0.9 to "
+                     f"{0.9 + wish.glass:g} m, ventilators from 1.5 to 2.1 m. "
                     "Measured from the ground of the plot."]
     green = next(d for d in out if d.name.startswith("Landscape"))
     green.notes += ["Trees: shade-giving, from Schedule 24. The green strip is a proposal."]

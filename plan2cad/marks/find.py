@@ -113,7 +113,7 @@ def _writing(soft: np.ndarray, shapes: list[Mark], names: tuple[str, ...] = (),
 
     whole = picture([])
     first = [w for w in read(whole) if _meaning(w)]
-    shapes = ink.crossed(_cut_free(shapes, first))
+    shapes = ink.crossed(_cut_free(_apart(shapes, first), first))
     big = [s for s in shapes if s.kind != "other" and s.size > 0.02 * max(soft.shape)]
     # Joined letters look like a stroke. Each one is read alone as well.
     doubt = [s for s in big if s.kind != "loop" and s.box[3] - s.box[1] < 0.06 * max(soft.shape)]
@@ -153,6 +153,87 @@ def _writing(soft: np.ndarray, shapes: list[Mark], names: tuple[str, ...] = (),
     notes = _notes(good)
     _again(picture(drawn), notes, names)
     return notes, drawn
+
+
+def _apart(shapes: list[Mark], found: list) -> list[Mark]:
+    """Gaps in a stroke are closed before this, and that also ties two arrows together whose tips
+    come close. Strokes that are whole by themselves are taken apart again."""
+    high = float(np.median([w.high for w in found])) if found else 0.0
+    out = []
+    for s in shapes:
+        if not high or s.size < 2 * high:
+            out.append(s)
+            continue
+        parts = [p for p in _pieces_of(s, s.ink) if p.ends and p.kind in ("arrow", "line")
+                 and p.sure > 0.45 and p.size > 0.4 * high and not any(
+                     _inside(p.box, _word_box(w)) > 0.5 for w in found)]
+        big = [p for p in _strokes(s, parts, high) if p.size > 1.5 * high]
+        arrows = [p for p in big if p.kind == "arrow" and p.sure > 0.8]
+        # What looks like one good arrow is two only when both have a head of their own.
+        whole = s.kind != "other" and s.sure >= 0.7
+        if len(big) < 2 or len(arrows) < 1 + whole or len(arrows) == 1 and all(
+                _goes_on(arrows[0], q) for q in big if q is not arrows[0]):
+            out.append(s)
+            continue
+        rest = s.ink.copy()
+        for p in big:
+            x, y = p.box[0] - s.box[0], p.box[1] - s.box[1]
+            rest[y:y + p.ink.shape[0], x:x + p.ink.shape[1]] &= ~p.ink.astype(bool)
+        out += big + _pieces_of(s, rest)
+    return out
+
+
+def _strokes(s: Mark, parts: list[Mark], high: float) -> list[Mark]:
+    """Pieces that lie behind each other on one line, with a gap where a printed line ran, as one
+    stroke again."""
+    parts = list(parts)
+    while True:
+        for n, p in enumerate(parts):
+            q = next((q for q in parts[n + 1:] if _in_line(p, q, 0.8 * high)), None)
+            if q is None:
+                continue
+            a, b = min(((a, b) for a in p.ends for b in q.ends),
+                       key=lambda e: math.dist(*e))
+            x0, y0, x1, y1 = (round(v) for v in _around([p.box, q.box]))
+            both = np.zeros((y1 - y0, x1 - x0), np.uint8)
+            wide = max(2, round(min(float(o.ink.sum()) / max(o.size, 1) for o in (p, q))))
+            cv2.line(both, *((round(e[0]) - x0, round(e[1]) - y0) for e in (a, b)), 1, wide)
+            for o in (p, q):
+                u, v = o.box[0] - x0, o.box[1] - y0
+                both[v:v + o.ink.shape[0], u:u + o.ink.shape[1]] |= o.ink.astype(bool)
+            one = ink.shape_of((x0, y0, x1, y1), both > 0)
+            head = p if p.kind == "arrow" else q if q.kind == "arrow" else None
+            if head and math.dist(head.ends[1], a if head is p else b) > 0.5 * head.size:
+                line = q if head is p else p  # the rest of the shaft, behind the gap
+                tail = max(line.ends, key=lambda e: math.dist(e, head.ends[1]))
+                one = Mark("arrow", (x0, y0, x1, y1), both > 0, head.sure, [tail, head.ends[1]])
+            if one.kind != ("arrow" if head else "line") or head and _far(
+                    head.box, one.ends[1]) > 0.2 * high:  # the head stays where it was
+                continue
+            parts = [o for o in parts if o is not p and o is not q] + [one]
+            break
+        else:
+            return parts
+
+
+def _in_line(p: Mark, q: Mark, gap: float) -> bool:
+    if p.kind == q.kind == "arrow":
+        return False
+    a, b = np.array(p.ends, float), np.array(q.ends, float)
+    far = np.hypot(*(a[:, None] - b[None]).transpose(2, 0, 1))
+    i, j = np.unravel_index(far.argmin(), far.shape)
+    if far[i, j] > gap:
+        return False
+    one, two = a[i] - a[1 - i], b[1 - j] - b[j]
+    one, two = one / max(np.hypot(*one), 1e-9), two / max(np.hypot(*two), 1e-9)
+    return bool(one @ two > 0.94)
+
+
+def _goes_on(arrow: Mark, line: Mark) -> bool:
+    """Whether a line is the far end of this arrow, behind a gap in its shaft."""
+    tail, tip = np.array(arrow.ends)
+    ends = np.array(line.ends)
+    return float(np.hypot(*(ends - tail).T).min()) < float(np.hypot(*(ends - tip).T).min())
 
 
 def _cut_free(shapes: list[Mark], found: list) -> list[Mark]:
@@ -411,8 +492,13 @@ def _together(notes: list[Note], shapes: list[Mark], unit: float, strike, level=
         if not inside:  # a ring round one's own words says nothing more
             left.append(s)
     for s in left:
-        if s.kind == "line" and strike(s):
+        if s.kind == "line" and s.size > 0.6 * unit and strike(s):
             s.kind = "strike"
+    # The same line may have been found as a stroke and again over the printed word.
+    strikes = sorted((s for s in left if s.kind == "strike"), key=lambda s: -s.sure)
+    for n, s in enumerate(strikes):
+        if any(max(_inside(s.box, o.box), _inside(o.box, s.box)) > 0.5 for o in strikes[:n]):
+            left = [o for o in left if o is not s]
     groups: list[list] = []
     pointers = [s for s in left if s.kind in ("arrow", "line")]
     things = [s for s in left if s not in pointers]
@@ -569,7 +655,9 @@ _USED = set("""delete remove omit cancel demolish door window wall move shift sl
     office passage lobby pooja puja balcony utility wash guest master dressing drawing hall
     terrace verandah parking stair lift shaft duct room please check okay instead between from
     open close closed keep only new with and the this that for not sill lintel height level
-    floor above below same size reverse""".split())
+    floor above below same size reverse""".split()) | {
+        w for o in (*order.VERBS, *order.ORDERS, *order.ROOMS, *order.THINGS, *order.HOW)
+        for w in o.split()}
 
 
 def _letters(found) -> str:

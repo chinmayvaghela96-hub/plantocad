@@ -14,7 +14,14 @@ from ezdxf.document import Drawing
 from ezdxf.lldxf.encoding import decode_dxf_unicode, has_dxf_unicode
 from ezdxf.lldxf.tagger import binary_tags_loader
 
-from .cad_export import _INSUNITS, _WALL_NAME, UNIT_TO_METRES
+from .cad_export import (
+    _INSUNITS,
+    _WALL_NAME,
+    UNIT_TO_METRES,
+    _block_parts,
+    _entity_segments,
+    _transformed,
+)
 from .model import DrawingError, Item, flaw
 
 _MAX_DEPTH = 8
@@ -128,9 +135,20 @@ def _shapes(entity):
         if (a.x, a.y) != (b.x, b.y):
             yield {"kind": "poly", "pts": [(a.x, a.y), (b.x, b.y)]}
     elif kind in ("ARC", "CIRCLE"):
+        normal = entity.dxf.extrusion
+        if kind == "ARC" and entity.dxf.start_angle == entity.dxf.end_angle:
+            return
+        full = kind == "CIRCLE" or (entity.dxf.end_angle - entity.dxf.start_angle) % 360 == 0
+        if normal.x or normal.y:
+            segments = _entity_segments(entity)
+            if segments:
+                points = [segments[0][0], *(end for _, end in segments)]
+                closed = full and bool(normal.z)
+                yield {"kind": "poly", "pts": points[:-1] if closed else points, "closed": closed}
+            return
         center = entity.ocs().to_wcs(entity.dxf.center)
         shape = {"c": (center.x, center.y), "r": entity.dxf.radius}
-        if kind == "CIRCLE":
+        if full:
             yield {"kind": "circle", **shape}
         else:
             a0, a1 = entity.dxf.start_angle % 360, entity.dxf.end_angle % 360
@@ -156,9 +174,17 @@ def _shapes(entity):
         for part in entity.virtual_entities():
             yield from _shapes(part)
     elif kind in ("SPLINE", "ELLIPSE"):
-        curve = entity.construction_tool()
-        points = curve.vertices(curve.params(48)) if kind == "ELLIPSE" else curve.approximate(48)
-        yield {"kind": "poly", "pts": [(p.x, p.y) for p in points]}
+        try:
+            curve = entity.construction_tool()
+            samples = (curve.vertices(curve.params(48)) if kind == "ELLIPSE"
+                       else curve.approximate(48))
+            points = [(p.x, p.y) for p in samples]
+        except (ArithmeticError, ValueError, ezdxf.DXFError):
+            return  # counted by visit
+        closed = entity.closed if kind == "SPLINE" else curve.param_span == math.tau
+        if closed and points and math.dist(points[0], points[-1]) < 1e-9:
+            points.pop()
+        yield {"kind": "poly", "pts": points, "closed": closed}
     elif kind in ("TEXT", "ATTRIB", "MTEXT"):
         text = (entity.plain_text() or "").replace("\\~", " ").replace("\n", " ").strip()
         if not text:
@@ -175,6 +201,7 @@ def _shapes(entity):
             flat.set_rotation(0)
         else:
             flat.dxf.rotation = 0
+            flat.dxf.extrusion = (0, 0, 1)  # measure in the text's own plane
         box = bbox.extents([flat], fast=False)
         anchor = entity.dxf.insert
         if kind != "MTEXT" and (entity.dxf.halign or entity.dxf.valign):
@@ -186,6 +213,10 @@ def _shapes(entity):
             dx, dy, width, tall = 0.0, 0.0, len(text) * height * 0.8, height
         x = anchor.x + dx * math.cos(a) - dy * math.sin(a)
         y = anchor.y + dx * math.sin(a) + dy * math.cos(a)
+        if kind != "MTEXT" and entity.dxf.extrusion.z < 0:
+            # The left-handed box needs its other edge as the new baseline.
+            x, y = -x + tall * math.sin(a), y + tall * math.cos(a)
+            direction = 180 - direction
         yield {
             "kind": "text", "pts": [(x, y)], "text": text, "h": tall or height,
             "w": width, "rot": direction % 360,
@@ -199,8 +230,9 @@ def _plain_matrix(insert) -> tuple | None:
             0, 0, 1):
         return None
     m = insert.matrix44()
-    o, a, b = (m.transform(p) for p in ((0, 0, 0), (1, 0, 0), (0, 1, 0)))
-    return abs(x), 1 if x * y > 0 else -1, (a.x - o.x, a.y - o.y, b.x - o.x, b.y - o.y), (o.x, o.y)
+    o = m.transform((0, 0, 0))
+    a, b = m.transform_direction((1, 0, 0)), m.transform_direction((0, 1, 0))
+    return abs(x), 1 if x * y > 0 else -1, (a.x, a.y, b.x, b.y), (o.x, o.y)
 
 
 def _moved(item: Item, scale: float, mirror: int, turn, shift) -> Item:
@@ -242,6 +274,7 @@ def read_doc(doc, most: int = _MAX_ITEMS, space=None, bare: bool = False) -> dic
         shown = {name for name in used & hidden if _WALL_NAME.search(name)}
         hidden -= shown
     colors = {layer.dxf.name.lower(): layer.color for layer in doc.layers}
+    patterns = {layer.dxf.name.lower(): layer.dxf.linetype.upper() for layer in doc.layers}
     items: list[Item] = []
     skipped: dict[str, int] = {}
 
@@ -260,6 +293,8 @@ def read_doc(doc, most: int = _MAX_ITEMS, space=None, bare: bool = False) -> dic
         return unpacked[name]
 
     def stamp(insert, layer, top, out) -> bool:
+        if patterns.get(layer.lower(), "CONTINUOUS") != "CONTINUOUS":
+            return False  # resolve inherited linetypes on this insertion
         matrix = _plain_matrix(insert)
         inside = once(insert.dxf.name) if matrix else None
         if inside is None or matrix[1] < 0 and any(i.kind == "text" for i in inside):
@@ -268,15 +303,18 @@ def read_doc(doc, most: int = _MAX_ITEMS, space=None, bare: bool = False) -> dic
             raise DrawingError("This drawing is too large. Save just the plan as a DXF.")
         for item in inside:
             made = _moved(item, *matrix)
+            if flaw(made):
+                skipped["damaged shape"] = skipped.get("damaged shape", 0) + 1
+                continue
             if made.src == _INHERIT:
                 made.src = layer
-                if not made.pen:
+                if not made.pen and layer != _INHERIT:
                     made.pen = f"{colors.get(layer.lower(), 7)}"
             made.id, made.handle = len(out), top
             out.append(made)
         return True
 
-    def visit(entities, parent, handle, depth, items) -> None:
+    def visit(entities, parent, handle, depth, items, matrix=None) -> None:
         for entity in entities:
             layer = entity.dxf.get("layer", "0")
             if layer == "0" and parent:
@@ -289,16 +327,27 @@ def read_doc(doc, most: int = _MAX_ITEMS, space=None, bare: bool = False) -> dic
                 if depth < _MAX_DEPTH:
                     copies = entity.multi_insert() if entity.mcount > 1 else [entity]
                     for single in copies:
-                        if stamp(single, layer, top, items):
+                        if matrix is None and stamp(single, layer, top, items):
                             visit(single.attribs, layer, top, depth + 1, items)
                             continue
                         try:
-                            parts = list(single.virtual_entities())
+                            parts, transform = _block_parts(single, matrix)
+                            if transform is None:
+                                parts = list(parts)
                         except (ArithmeticError, ValueError, ezdxf.DXFError):
                             skipped["damaged block"] = skipped.get("damaged block", 0) + 1
-                            parts = []
-                        visit(parts, layer, top, depth + 1, items)
-                        visit(single.attribs, layer, top, depth + 1, items)
+                            parts, transform = [], None
+                        visit(parts, layer, top, depth + 1, items, transform)
+                        visit(single.attribs, layer, top, depth + 1, items, matrix)
+                else:
+                    skipped["block depth"] = skipped.get("block depth", 0) + 1
+                continue
+            if matrix is not None:
+                if kind != "ATTDEF":
+                    parts = list(_transformed(entity, matrix))
+                    if not parts:
+                        skipped[kind] = skipped.get(kind, 0) + 1
+                    visit(parts, layer, top, depth, items)
                 continue
             if kind == "DIMENSION":
                 visit(entity.virtual_entities(), layer, top, depth + 1, items)
@@ -312,6 +361,8 @@ def read_doc(doc, most: int = _MAX_ITEMS, space=None, bare: bool = False) -> dic
                 if color in (0, 256):
                     color = "" if layer == _INHERIT else colors.get(layer.lower(), 7)
                 linetype = entity.dxf.get("linetype", "BYLAYER").upper()
+                if linetype == "BYLAYER":
+                    linetype = patterns.get(layer.lower(), linetype)
                 item = Item(
                     id=len(items), src=layer, handle=top, pen=f"{color}",
                     dashed=any(k in linetype for k in ("DASH", "HIDDEN", "CENTER", "DOT")),

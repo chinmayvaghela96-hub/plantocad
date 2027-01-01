@@ -738,5 +738,1355 @@
   "status": "fixed",
   "owner": "claude",
   "test": "tests/test_studies.py::test_accidents_page"
+ },
+ {
+  "id": "core-1",
+  "file": "plan2cad/cad_export.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "Nested INSERTs lost the shear produced by an outer stretch after a rotation.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_nested_export"
+ },
+ {
+  "id": "core-2",
+  "file": "plan2cad/dxf_reader.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "The plan reader misplaced rotated geometry inside mirrored, stretched inserts.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_nested_block"
+ },
+ {
+  "id": "core-3",
+  "file": "plan2cad/cad_export.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "A nested array kept its original column spacing after scaling.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_array_inside_insert"
+ },
+ {
+  "id": "core-4",
+  "file": "plan2cad/cad_export.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "A rotated semicircular bulge was distorted under a nonuniform reflection.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_nested_bulge"
+ },
+ {
+  "id": "core-5",
+  "file": "plan2cad/dxf_reader.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "A tilted circle was shown as a circle of its full radius.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_sloped_circle"
+ },
+ {
+  "id": "core-6",
+  "file": "plan2cad/dxf_reader.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "A full ARC lost its sweep when both angles were reduced modulo 360.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_full_turn"
+ },
+ {
+  "id": "core-7",
+  "file": "plan2cad/dxf_reader.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "A zero sweep was accepted as a degenerate arc in the plan and a full circle in the model.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_zero_width_arc"
+ },
+ {
+  "id": "core-8",
+  "file": "plan2cad/cad_export.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "Floating point drift at the last point lost the closed flag for a circle.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_closed_export"
+ },
+ {
+  "id": "core-9",
+  "file": "plan2cad/dxf_reader.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "Curve sampling discarded the closed state.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_closed_curve"
+ },
+ {
+  "id": "core-10",
+  "file": "plan2cad/dxf_reader.py",
+  "found_by": "core audit, January 2027",
+  "severity": "crash",
+  "what": "An empty spline stopped reading otherwise valid lines.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_damaged_spline"
+ },
+ {
+  "id": "core-11",
+  "file": "plan2cad/dxf_reader.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "Cached block copies lost precision at large offsets.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_survey_angle"
+ },
+ {
+  "id": "core-12",
+  "file": "plan2cad/dxf_reader.py",
+  "found_by": "core audit, January 2027",
+  "severity": "limit",
+  "what": "Cached copies bypassed the drawing coordinate limit.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_damaged_block_copy"
+ },
+ {
+  "id": "core-13",
+  "file": "plan2cad/dxf_reader.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "Nested layer-zero copies cached the default pen too early.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_layer_zero_nested"
+ },
+ {
+  "id": "core-14",
+  "file": "plan2cad/dxf_reader.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "A dashed layer produced continuous strokes.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_hidden_layer_linetype"
+ },
+ {
+  "id": "core-15",
+  "file": "plan2cad/dxf_reader.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "Mirrored rotated text mixed object and world coordinates.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_extruded_text"
+ },
+ {
+  "id": "core-16",
+  "file": "plan2cad/dxf_reader.py",
+  "found_by": "core audit, January 2027",
+  "severity": "limit",
+  "what": "The reader silently discarded deep inserts.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_block_limit"
+ },
+ {
+  "id": "core-17",
+  "file": "plan2cad/cad_export.py",
+  "found_by": "core audit, January 2027",
+  "severity": "limit",
+  "what": "The 3D reader silently truncated recursive linework.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_recursive_export"
+ },
+ {
+  "id": "core-18",
+  "file": "plan2cad/cad_export.py",
+  "found_by": "core audit, January 2027",
+  "severity": "limit",
+  "what": "Symbol geometry bypassed the segment budget.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_array_symbol_limit"
+ },
+ {
+  "id": "core-19",
+  "file": "plan2cad/cad_export.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "Moving the first vertex turned a door panel across its opening.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_panel_axis"
+ },
+ {
+  "id": "core-20",
+  "file": "plan2cad/cad_export.py",
+  "found_by": "core audit, January 2027",
+  "severity": "crash",
+  "what": "An unknown unit escaped as a lookup failure.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_bad_unit"
+ },
+ {
+  "id": "core-21",
+  "file": "plan2cad/cad_export.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "Invalid heights entered the COLLADA model or failed during formatting.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_impossible_height"
+ },
+ {
+  "id": "core-22",
+  "file": "plan2cad/pdf_reader.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "The visible PDF page was measured from the media box instead of the crop.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_page_window"
+ },
+ {
+  "id": "core-23",
+  "file": "plan2cad/pdf_reader.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "PDF UserUnit was ignored.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_page_units"
+ },
+ {
+  "id": "core-24",
+  "file": "plan2cad/pdf_reader.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "Text rise did not follow the text matrix.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_text_rise"
+ },
+ {
+  "id": "core-25",
+  "file": "plan2cad/pdf_reader.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "Invisible text was imported. Kept on purpose: on plans whose letters are drawn as strokes it holds the only names of the rooms",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_audit_core.py::test_searchable_text_over_drawn_letters"
+ },
+ {
+  "id": "core-26",
+  "file": "plan2cad/pdf_reader.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "Hidden SHX labels outside the crop remained on the plan.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_shx_crop"
+ },
+ {
+  "id": "core-27",
+  "file": "plan2cad/pdf_reader.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "A PDF form could paint beyond its bounding box.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_form_clip"
+ },
+ {
+  "id": "core-28",
+  "file": "plan2cad/pdf_reader.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "A form matrix leaked into subsequent page content.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_form_clip_and_restore"
+ },
+ {
+  "id": "core-29",
+  "file": "plan2cad/pdf_reader.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "Even-odd fills lost cutouts with the same orientation as the exterior.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_fill_rule"
+ },
+ {
+  "id": "core-30",
+  "file": "plan2cad/pdf_reader.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "Clipping only the perimeter erased fills enclosing the clip.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_clipped_fill"
+ },
+ {
+  "id": "core-31",
+  "file": "plan2cad/pdf_reader.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "Unclosed filled paths remained open.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_open_fill"
+ },
+ {
+  "id": "core-32",
+  "file": "plan2cad/pdf_reader.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "Deduplication lost the closing edge of an outline.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_distinct_outlines"
+ },
+ {
+  "id": "core-33",
+  "file": "plan2cad/scale.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "Multi-digit numerators after feet were split into whole inches and a fraction.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_fraction"
+ },
+ {
+  "id": "core-34",
+  "file": "plan2cad/scale.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "Standalone fractions, spaces around the slash and inch abbreviations were missed.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_fraction"
+ },
+ {
+  "id": "core-35",
+  "file": "plan2cad/scale.py",
+  "found_by": "core audit, January 2027",
+  "severity": "crash",
+  "what": "A zero denominator was ignored or caused division by zero.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_bad_dimension"
+ },
+ {
+  "id": "core-36",
+  "file": "plan2cad/scale.py",
+  "found_by": "core audit, January 2027",
+  "severity": "limit",
+  "what": "Very long dimensions returned infinity.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_bad_dimension"
+ },
+ {
+  "id": "core-37",
+  "file": "plan2cad/scale.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "Dual dimensions only recognised straight quotation marks.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_dual_units"
+ },
+ {
+  "id": "core-38",
+  "file": "plan2cad/scale.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "Imperial labels with decimal commas were missed.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_decimal_comma"
+ },
+ {
+  "id": "core-39",
+  "file": "plan2cad/scale.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "A mixed paper fraction lost its whole inches.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_written_scale"
+ },
+ {
+  "id": "core-40",
+  "file": "plan2cad/scale.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "The real side of an imperial scale stopped at the foot mark.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_foot_scale_note"
+ },
+ {
+  "id": "core-41",
+  "file": "plan2cad/scale.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "Dimensions used the offset of the last candidate rather than the measured line.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_dimension_row"
+ },
+ {
+  "id": "core-42",
+  "file": "plan2cad/scale.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "Unitless model space received a PDF point conversion from a print note.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_cad_scale_is_not_paper"
+ },
+ {
+  "id": "core-43",
+  "file": "plan2cad/scale.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "A measured CAD scale was rounded to a nearby paper scale.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_cad_exact_scale"
+ },
+ {
+  "id": "core-44",
+  "file": "plan2cad/storeys.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "Basement names lost written depth when read and when shortened.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_basement_name"
+ },
+ {
+  "id": "core-45",
+  "file": "plan2cad/tidy.py",
+  "found_by": "core audit, January 2027",
+  "severity": "crash",
+  "what": "A superscript digit near a dimension crashed stacked fraction recognition.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_fraction_superscript"
+ },
+ {
+  "id": "core-46",
+  "file": "plan2cad/tidy.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "A rejected arc candidate removed a short stroke.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_rejected_arc_keeps_its_tail"
+ },
+ {
+  "id": "core-47",
+  "file": "plan2cad/dwg.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "A true colour tag before a negative colour index switched on an off layer.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_off_layer"
+ },
+ {
+  "id": "core-48",
+  "file": "plan2cad/dwg.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "The DWG loss check misread legacy DXF layer names as UTF-8.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_dwg_encoding"
+ },
+ {
+  "id": "core-49",
+  "file": "plan2cad/building.py",
+  "found_by": "core audit, January 2027",
+  "severity": "crash",
+  "what": "A nonpositive repeat count could leave a building with no levels.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_zero_repeats"
+ },
+ {
+  "id": "core-50",
+  "file": "plan2cad/building.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "Zero height mixed the default extrusion with a near-zero level spacing.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_zero_wall"
+ },
+ {
+  "id": "core-51",
+  "file": "plan2cad/building.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "Same-named storeys shared a selectable view and COLLADA group.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_duplicate_groups"
+ },
+ {
+  "id": "core-52",
+  "file": "plan2cad/working.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "Sheets accepted a wall height of zero.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_zero_wall_sheet"
+ },
+ {
+  "id": "core-53",
+  "file": "plan2cad/ifc.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "Repeated names generated duplicate IFC identifiers across floors and spaces.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_duplicate_levels"
+ },
+ {
+  "id": "core-54",
+  "file": "plan2cad/ifc.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "Nonfinite elevations were emitted as IFC numbers.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_invalid_ifc_number"
+ },
+ {
+  "id": "core-55",
+  "file": "plan2cad/working.py",
+  "found_by": "core audit, January 2027",
+  "severity": "misleading text",
+  "what": "The title block described user choices and assumptions as standard values.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_sheet_assumptions"
+ },
+ {
+  "id": "core-56",
+  "file": "plan2cad/cad_export.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "Door and window panels rose above low walls.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_low_opening"
+ },
+ {
+  "id": "core-57",
+  "file": "plan2cad/working.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "A level label could put a lintel above the roof.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_short_wall_mark"
+ },
+ {
+  "id": "core-58",
+  "file": "plan2cad/cad_export.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "An extra vertex along an opening shortened and skewed the panel.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_extra_wall_vertices"
+ },
+ {
+  "id": "core-59",
+  "file": "plan2cad/scale.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "Two separate dimension rows from one polyline shared one offset.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_dimension_polyline_rows"
+ },
+ {
+  "id": "core-60",
+  "file": "plan2cad/scale.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "A scale with a decimal comma on the feet side was missed.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_inch_note_decimal_comma"
+ },
+ {
+  "id": "core-61",
+  "file": "plan2cad/scale.py",
+  "found_by": "core audit, January 2027",
+  "severity": "wrong result",
+  "what": "Unit detection ignored spelled-out feet and inch abbreviations.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_core.py::test_parsed_title_inches"
+ },
+ {
+  "id": "rules-1",
+  "file": "plan2cad/site/around.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "The map reader discards a mapped pond before land-use allocation.",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_audit_rules.py::test_small_water_body_stays_on_map"
+ },
+ {
+  "id": "rules-2",
+  "file": "plan2cad/site/api.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "The rule-check cache reuses results when only room data change.",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_audit_rules.py::test_cache_uses_the_whole_plan[/api/rules]"
+ },
+ {
+  "id": "rules-3",
+  "file": "plan2cad/site/api.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "The approval cache omits room data from plan identity.",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_audit_rules.py::test_cache_uses_the_whole_plan[/api/approval]"
+ },
+ {
+  "id": "rules-4",
+  "file": "plan2cad/site/plot.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "The lower band won even when another band provided more area.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_audit_best_band_uses_the_full_budget"
+ },
+ {
+  "id": "rules-5",
+  "file": "plan2cad/site/plot.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "A short frontage passed after a 5 mm allowance.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_audit_frontage_is_not_rounded_up"
+ },
+ {
+  "id": "rules-6",
+  "file": "plan2cad/site/plot.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "Coordinate noise added a parking space at exactly 100 m².",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_audit_transformed_parking_threshold"
+ },
+ {
+  "id": "rules-7",
+  "file": "plan2cad/site/rules.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "An unresolved R3 condition hid a definite failure of the road test.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_audit_r3_does_not_override_narrow_road"
+ },
+ {
+  "id": "rules-8",
+  "file": "plan2cad/site/rules.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "limit",
+  "what": "Invalid or unlisted voltages received a clearance or raised TypeError.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_audit_no_invented_line_clearance"
+ },
+ {
+  "id": "rules-9",
+  "file": "plan2cad/site/plot.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "crash",
+  "what": "A tiny floor height overflowed the storey calculation.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_audit_extreme_floor"
+ },
+ {
+  "id": "rules-10",
+  "file": "plan2cad/site/plot.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "The model omitted small partial slabs from the area statement.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_audit_no_missing_top_slab"
+ },
+ {
+  "id": "rules-11",
+  "file": "plan2cad/site/plot.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "A through plot with a road at the back lost a side to a fictitious rear margin.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_audit_road_on_every_side_has_no_back"
+ },
+ {
+  "id": "rules-12",
+  "file": "plan2cad/site/comply.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "A daylight deficit smaller than 0.005 m² passed.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_check_small_light_deficit"
+ },
+ {
+  "id": "rules-13",
+  "file": "plan2cad/site/comply.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "A window into a lift was accepted as facing open air.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_check_lift_is_not_sky"
+ },
+ {
+  "id": "rules-14",
+  "file": "plan2cad/site/comply.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "A front door below 900 mm passed.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_check_entry_below_minimum"
+ },
+ {
+  "id": "rules-15",
+  "file": "plan2cad/site/comply.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "Stair tolerances passed undersized flights and treads and excessive rises.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_check_stair_limits"
+ },
+ {
+  "id": "rules-16",
+  "file": "plan2cad/site/comply.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "A rigid transformation made an exact WC minimum fail.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_check_wc_after_turns"
+ },
+ {
+  "id": "rules-17",
+  "file": "plan2cad/site/comply.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "crash",
+  "what": "Invalid check settings slipped through or produced raw exceptions.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_check_invalid_wish"
+ },
+ {
+  "id": "rules-18",
+  "file": "plan2cad/site/comply.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "Empty and zero-area room plans were treated as checkable.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_check_empty_plan"
+ },
+ {
+  "id": "rules-19",
+  "file": "plan2cad/site/comply.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "crash",
+  "what": "A stair with no flights reached the minimum-width calculation.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_check_empty_flight"
+ },
+ {
+  "id": "rules-20",
+  "file": "plan2cad/site/comply.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "Site check passed after silently discarding a detached room.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_check_site_does_not_ignore_detached_room"
+ },
+ {
+  "id": "rules-21",
+  "file": "plan2cad/site/comply.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "A negative plot width silently mirrored the plot.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_check_negative_width_does_not_mirror_site"
+ },
+ {
+  "id": "rules-22",
+  "file": "plan2cad/site/comply.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "The kitchen width advice accepted a 10 mm deficit.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_check_dimension_advice"
+ },
+ {
+  "id": "rules-23",
+  "file": "plan2cad/site/looks.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "A finding offered window edits for every room with the same name.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_check_named_rooms_get_separate_edits"
+ },
+ {
+  "id": "rules-24",
+  "file": "plan2cad/site/looks.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "crash",
+  "what": "Matching unnamed shafts indexed an empty word list.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_check_empty_shaft_names"
+ },
+ {
+  "id": "rules-25",
+  "file": "plan2cad/site/permit.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "An excess of up to 0.001 FSI passed. The same tolerance suppressed the paid-area notice.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_approval_fsi_excess"
+ },
+ {
+  "id": "rules-26",
+  "file": "plan2cad/site/permit.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "Approval gave a 5 mm concession on setbacks.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_approval_short_margin"
+ },
+ {
+  "id": "rules-27",
+  "file": "plan2cad/site/permit.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "Only the bottom footprint was checked for site containment.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_approval_upper_floor_beyond_site"
+ },
+ {
+  "id": "rules-28",
+  "file": "plan2cad/site/permit.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "Sections and elevations ignored the specified normal window height.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_approval_window_in_elevation"
+ },
+ {
+  "id": "rules-29",
+  "file": "plan2cad/site/permit.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "Door and window tags rounded to 50 mm increments.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_approval_opening_schedule_width"
+ },
+ {
+  "id": "rules-30",
+  "file": "plan2cad/site/permit.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "crash",
+  "what": "Unsupported settings failed inside stacking or parking code.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_approval_invalid_choices"
+ },
+ {
+  "id": "rules-31",
+  "file": "plan2cad/site/permit.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "Invalid road side silently changed to side 1. Empty plots crashed before validation.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_approval_invalid_choices"
+ },
+ {
+  "id": "rules-32",
+  "file": "plan2cad/site/permit.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "Typed sites skipped orientation of the selected road.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_approval_typed_plot_rotated"
+ },
+ {
+  "id": "rules-33",
+  "file": "plan2cad/site/permit.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "Dropping an empty plan changed the order of storeys.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_approval_missing_plan_keeps_floor_order"
+ },
+ {
+  "id": "rules-34",
+  "file": "plan2cad/site/permit.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "House parking check ignored spaces drawn below the house.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_approval_stilt_parking_in_check"
+ },
+ {
+  "id": "rules-35",
+  "file": "plan2cad/site/parking.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "A ramp could intersect a fixed core and the subsequent calculation could remove it.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_bay_ramp_cannot_displace_a_core"
+ },
+ {
+  "id": "rules-36",
+  "file": "plan2cad/site/parking.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "Survey rounding changed the ramp band.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_bay_ramp_boundary_rotations"
+ },
+ {
+  "id": "rules-37",
+  "file": "plan2cad/site/parking.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "limit",
+  "what": "Invalid column spacing silently disabled columns, overlapped them or crashed.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_bay_bad_column_grid"
+ },
+ {
+  "id": "rules-38",
+  "file": "plan2cad/site/parking.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "A crossing core vanished from the obstacle list.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_bay_broken_obstacle"
+ },
+ {
+  "id": "rules-39",
+  "file": "plan2cad/site/parking.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "A small parking shortfall was rounded down a level.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_bay_partial_parking_level_counts"
+ },
+ {
+  "id": "rules-40",
+  "file": "plan2cad/site/parking.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "misleading text",
+  "what": "The note claimed an exhaustive direction search.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_bay_directions_are_sampled"
+ },
+ {
+  "id": "rules-41",
+  "file": "plan2cad/site/landuse.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "Rounding a survey point to decimetres moved it out of its plot.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_survey_narrow_plot_round_trip"
+ },
+ {
+  "id": "rules-42",
+  "file": "plan2cad/site/landuse.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "Malformed or incomplete coordinates silently fell back to an ID match.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_survey_bad_coordinates_are_not_silently_ignored"
+ },
+ {
+  "id": "rules-43",
+  "file": "plan2cad/site/landuse.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "A decimal comma before three digits moved a use to a different parcel.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_survey_ambiguous_decimal_comma"
+ },
+ {
+  "id": "rules-44",
+  "file": "plan2cad/site/landuse.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "limit",
+  "what": "The Excel reader lacked an archive budget.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_survey_excel_limit"
+ },
+ {
+  "id": "rules-45",
+  "file": "plan2cad/site/landuse.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "crash",
+  "what": "An unlisted land use reached the drawing palette.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_survey_invalid_size_and_use"
+ },
+ {
+  "id": "rules-46",
+  "file": "plan2cad/site/landuse.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "Overlapping parcel uses counted the same area twice.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_survey_overlapping_uses"
+ },
+ {
+  "id": "rules-47",
+  "file": "plan2cad/site/rules.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "Direct FSI lookup accepted invalid input or failed with TypeError.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_direct_fsi_invalid_inputs"
+ },
+ {
+  "id": "rules-48",
+  "file": "plan2cad/site/rules.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "crash",
+  "what": "Parking accepted negative areas or failed in division or rounding.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_direct_parking_invalid_quantities"
+ },
+ {
+  "id": "rules-49",
+  "file": "plan2cad/site/permit.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "misleading text",
+  "what": "Approval discarded the incomplete stair warning.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_direct_no_automatic_approval_for_incomplete_stair"
+ },
+ {
+  "id": "rules-50",
+  "file": "plan2cad/site/permit.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "A typed location could occupy the common plot without a failed check.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_direct_common_plot_placement_must_be_checked"
+ },
+ {
+  "id": "rules-51",
+  "file": "plan2cad/site/permit.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "Parking passed with an area deficit up to 0.05 m².",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_direct_real_parking_area_deficit"
+ },
+ {
+  "id": "rules-52",
+  "file": "plan2cad/site/comply.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "Giving only one plot dimension silently skipped the site calculation.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_direct_missing_typed_dimension"
+ },
+ {
+  "id": "rules-53",
+  "file": "plan2cad/site/plot.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "wrong result",
+  "what": "Inscribed buffer chords and subsequent smoothing let building land enter a concave corner setback.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_direct_transformed_ground_keeps_road_distances"
+ },
+ {
+  "id": "rules-54",
+  "file": "plan2cad/site/plot.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "misleading text",
+  "what": "The comparison column gave the side setback for both back and side.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_report_different_rear_and_side"
+ },
+ {
+  "id": "rules-55",
+  "file": "plan2cad/site/plot.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "misleading text",
+  "what": "A single street margin described two different street setbacks.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_report_multiple_street_margins"
+ },
+ {
+  "id": "rules-56",
+  "file": "plan2cad/site/comply.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "misleading text",
+  "what": "The site sheet omitted required scooter numbers.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_report_scooters_on_site_sheet"
+ },
+ {
+  "id": "rules-57",
+  "file": "plan2cad/site/plot.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "misleading text",
+  "what": "A finite custom limit was described as unlimited paid hotel FSI.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_report_custom_fsi_is_finite"
+ },
+ {
+  "id": "rules-58",
+  "file": "plan2cad/site/plot.py",
+  "found_by": "rules audit, January 2027",
+  "severity": "misleading text",
+  "what": "Area alone was presented as a proven parking layout.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_rules.py::test_report_assumptions_for_parking"
+ },
+ {
+  "id": "safety-1",
+  "file": "plan2cad/server.py",
+  "found_by": "safety audit, January 2027",
+  "severity": "limit",
+  "what": "Apply the local browser policy before dispatch.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_safety.py::test_request_policy"
+ },
+ {
+  "id": "safety-2",
+  "file": "plan2cad/server.py",
+  "found_by": "safety audit, January 2027",
+  "severity": "limit",
+  "what": "Bound the full request as well as individual files.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_safety.py::test_counted_bodies"
+ },
+ {
+  "id": "safety-3",
+  "file": "plan2cad/server.py",
+  "found_by": "safety audit, January 2027",
+  "severity": "limit",
+  "what": "Reject malformed drawing numbers consistently.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_safety.py::test_bad_drawing_numbers"
+ },
+ {
+  "id": "safety-4",
+  "file": "plan2cad/safe.py",
+  "found_by": "safety audit, January 2027",
+  "severity": "limit",
+  "what": "Apply workbook package and cell limits before reading rows.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_safety.py::test_workbook_limits"
+ },
+ {
+  "id": "safety-5",
+  "file": "plan2cad/safe.py",
+  "found_by": "safety audit, January 2027",
+  "severity": "limit",
+  "what": "Keep workbook XML free of document types.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_safety.py::test_plain_xml_only"
+ },
+ {
+  "id": "safety-6",
+  "file": "plan2cad/site/api.py",
+  "found_by": "safety audit, January 2027",
+  "severity": "limit",
+  "what": "Keep answers tied to the complete source drawing.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_safety.py::test_distinct_plans_with_same_outline"
+ },
+ {
+  "id": "safety-7",
+  "file": "plan2cad/compare_api.py",
+  "found_by": "safety audit, January 2027",
+  "severity": "limit",
+  "what": "Include all comparison reader arguments in cache identity.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_safety.py::test_comparison_retains_file_names"
+ },
+ {
+  "id": "safety-8",
+  "file": "plan2cad/cost/api.py",
+  "found_by": "safety audit, January 2027",
+  "severity": "limit",
+  "what": "Keep local paths out of office-rate errors.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_safety.py::test_office_rates_cleanup"
+ },
+ {
+  "id": "safety-9",
+  "file": "plan2cad/cost/api.py",
+  "found_by": "safety audit, January 2027",
+  "severity": "limit",
+  "what": "Clean up interrupted office-rate saves.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_safety.py::test_office_rates_cleanup"
+ },
+ {
+  "id": "safety-10",
+  "file": "plan2cad/roads/api.py",
+  "found_by": "safety audit, January 2027",
+  "severity": "limit",
+  "what": "Move preview rendering off the event loop and close the decoder on failure.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_safety.py::test_video_preview_runs_off_event_loop"
+ },
+ {
+  "id": "safety-11",
+  "file": "plan2cad/roads/api.py",
+  "found_by": "safety audit, January 2027",
+  "severity": "limit",
+  "what": "Apply the free-space reserve during video streaming.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_safety.py::test_video_cleanup"
+ },
+ {
+  "id": "safety-12",
+  "file": "plan2cad/licence.py",
+  "found_by": "safety audit, January 2027",
+  "severity": "limit",
+  "what": "Bound reads of the local licence record.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_safety.py::test_damaged_local_record"
+ },
+ {
+  "id": "say-rm",
+  "file": "plan2cad/edit/say.py",
+  "found_by": "own check on real plans",
+  "severity": "wrong result",
+  "what": "Renaming DRESSING RM wrote the rest of the command as the name when another room is called ROOM",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_say.py::test_rm_in_a_name_is_part_of_the_name"
+ },
+ {
+  "id": "rules-59",
+  "file": "plan2cad/site/comply.py",
+  "found_by": "own check on real plans",
+  "severity": "wrong result",
+  "what": "A window to something that was not read passed without a word. It is now a point to check (41 of 1,360 points on 67 real plans)",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_audit_rules.py::test_a_window_to_something_unread_is_neither_passed_nor_failed"
+ },
+ {
+  "id": "marks-10",
+  "file": "plan2cad/marks/find.py",
+  "found_by": "own check on real plans",
+  "severity": "wrong result",
+  "what": "Two arrows whose tips touch, and an arrow cut by a printed line, were read as one shape or as loose lines",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_two_arrows_whose_tips_come_close_are_two"
+ },
+ {
+  "id": "marks-11",
+  "file": "plan2cad/marks/mean.py",
+  "found_by": "own check on real plans",
+  "severity": "wrong result",
+  "what": "A note such as 150 down at a door made the door 150 wide",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_a_size_and_a_way_move_a_door"
  }
 ]

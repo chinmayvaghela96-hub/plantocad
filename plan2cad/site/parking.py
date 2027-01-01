@@ -360,7 +360,8 @@ class _Frame:
             wide = k.hi - k.lo
             if len(lanes) > 1 and wide < self.wish.lane - SLACK:
                 continue  # the gate serves all lanes, so two cars must pass in it
-            reach = _box(k.way, k.lo + SLACK, k.hi - SLACK, -1e5, 1e5).intersection(self.free)
+            ends = (self.x0, self.x1) if k.way == "h" else (self.y0, self.y1)
+            reach = _box(k.way, k.lo + SLACK, k.hi - SLACK, *ends).intersection(self.free)
             here = [p for p in shapely.get_parts(reach) if p.intersection(drive[n]).area > 0.01]
             for piece in here:
                 if self._touch(piece).length < wide - 0.05:
@@ -498,7 +499,7 @@ class Ramp:
 
 def ramps(outline: Polygon, solids: list, wish: Wish) -> list[Ramp]:
     """Places for a straight ramp along a wall, those from the road side first."""
-    wide = NARROW if outline.area <= 750 else 6.0
+    wide = NARROW if round(outline.area, 7) <= 750 else 6.0
     long = wish.rise * SLOPE
     sides = land.sides(outline)
     # Columns can still move, stairs and lifts not.
@@ -517,7 +518,7 @@ def ramps(outline: Polygon, solids: list, wish: Wish) -> list[Ramp]:
             ramp, foot, whole = (Polygon([p + inward * lo, q + inward * lo, q + inward * hi,
                                           p + inward * hi])
                                  for lo, hi in ((0, long), (long, long + FLAT), (0, long + FLAT)))
-            if room.covers(whole) and whole.intersection(stand).area < 0.01:
+            if room.covers(whole) and whole.intersection(stand).area < 1e-8:
                 mid = p + d * wide / 2
                 out.append(Ramp(ramp, foot, wide, LineString([mid, mid + inward * long]), i + 1,
                                 i in picked))
@@ -568,11 +569,12 @@ def share(found: Found, wish: Wish, door: Point) -> dict:
         return round(r.shape().distance(door), 1)
 
     short = {"loading": 0, "pairs": 0, "bikes": 0}
-    loading = math.ceil(wish.built / 1000 - 1e-9) if wish.use == "shops" and \
+    loading = math.ceil(wish.built / 1000) if wish.use == "shops" and \
         wish.level == GROUND else 0
-    for _ in range(loading):
+    for n in range(loading):
         if not _spend(found.rows, "loading", LOADING[0], LOADING[1], lambda r: -near(r)):
-            short["loading"] += 1
+            short["loading"] = loading - n
+            break
     pairs = 0
     while found.rows and pairs < math.ceil((found.cars + 2 * pairs) / 25 - 1e-9):
         if not _spend(found.rows, "pair", PAIR, wish.long, near) and sum(
@@ -653,7 +655,10 @@ def spaces(found: Found) -> list[Space]:
 
 def typed_columns(outline: Polygon, wish: Wish) -> list[Polygon]:
     """A grid of columns over the outline, from edge to edge."""
-    if wish.every <= 0:
+    if any(not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0
+           for v in (wish.every, wish.column)) or (wish.every and not 0 < wish.column < wish.every):
+        raise DrawingError("Give a positive column size and a larger spacing, or zero spacing.")
+    if wish.every == 0:
         return []
     x0, y0, x1, y1 = outline.bounds
     half, room = wish.column / 2, outline.buffer(0.01)
@@ -662,8 +667,10 @@ def typed_columns(outline: Polygon, wish: Wish) -> list[Polygon]:
         n = max(1, round((b - a - 2 * half) / wish.every))
         return np.linspace(a + half, b - half, n + 1)
 
-    out = [box(x - half, y - half, x + half, y + half) for x in places(x0, x1)
-           for y in places(y0, y1)]
+    if (x1 - x0) * (y1 - y0) / wish.every / wish.every > 60_000:
+        raise DrawingError("The column grid is too large. Check the spacing and drawing units.")
+    xs, ys = places(x0, x1), places(y0, y1)
+    out = [box(x - half, y - half, x + half, y + half) for x in xs for y in ys]
     return [c for c in out if room.covers(c)]
 
 
@@ -738,11 +745,21 @@ def _standing(outline: Polygon, inside: list) -> list[Polygon]:
 
 
 def solve(outline: Polygon, solids: list, wish: Wish) -> dict:
+    if not isinstance(outline, Polygon) or outline.is_empty or not outline.is_valid:
+        raise DrawingError("Give one closed parking level without crossing edges.")
+    sizes = (wish.wide, wish.long, wish.lane, wish.rise)
+    if any(not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0
+           for v in (*sizes, wish.built, wish.plot)) or min(sizes) <= 0 or not isinstance(
+            wish.bikes, int) or wish.bikes < 0:
+        raise DrawingError("Check the parking sizes, areas and number of two-wheelers.")
     sides = land.sides(outline)
-    wish = replace(wish, roads=tuple(i for i in wish.roads if i <= len(sides)) or (1,))
+    if not wish.roads or any(not isinstance(i, int) or not 1 <= i <= len(sides)
+                             for i in wish.roads) or len(set(wish.roads)) != len(wish.roads):
+        raise DrawingError("Choose each entrance side once using its number on this level.")
     if outline.area > 60_000:
         raise DrawingError("This level is larger than 6 hectares. Check the unit of the drawing.")
-    solids = [s for s in solids if s.area > 0]
+    if any(not s.is_valid or s.is_empty or s.area <= 0 for s in solids):
+        raise DrawingError("Give closed columns and cores of positive area without crossing edges.")
     side = shapely.line_merge(shapely.union_all([LineString(sides[i - 1]) for i in wish.roads]))
     door = max((s for s in solids if not s.buffer(-0.9).is_empty), key=lambda s: s.area,
                default=None)  # stairs and lifts, not a wall
@@ -835,8 +852,8 @@ def draw(outline: Polygon, solids: list, wish: Wish, notes: list[str] | None = N
     _tables(out, r)
     out.notes += [*(notes or []), f"Sizes: {rules.GUJARAT}, section 21.2 and table 6.45. The "
                   "authority decides.",
-                  "The software compared lanes in every direction of the outline and kept the "
-                  "layout with the most cars. All lanes are for both ways.",
+                  "The search tries up to two main wall directions and their perpendiculars. "
+                  "Ask a traffic engineer to verify turning space and access.",
                   "Check the clear height of 2.6 m under beams and pipes, and the fire exits."]
     _model(out, r)
     return out
@@ -957,11 +974,11 @@ def _judge(out: Drawing, r: dict) -> None:
     out.check(True, f"{cars} car space{'' if cars == 1 else 's'} and {_count(made, 'bike')} "
               "two-wheelers fit. Every one has a lane to the "
               f"{'gate' if r['ramp'] is None else 'ramp'}", "section 21.2")
-    need = rules.parking(rules.PLACES["auda"], wish.use, wish.plot or r["outline"].area,
+    need = rules.parking(rules.PLACES["auda"], wish.use, wish.plot or round(r["outline"].area, 7),
                          wish.built, 0) if wish.built and wish.use in (
         rules.FLATS, rules.SHOPS) else None
     if need:
-        levels = math.ceil(need["area"] / r["area"] - 1e-6)
+        levels = max(1, math.ceil((need["area"] - 1e-8) / r["area"]))
         out.check(levels <= 1 or None, f"The rules ask for {need['area']:.0f} sq m of parking, "
                   f"{100 * need['visitors']:.0f}% for visitors included. This level gives "
                   f"{r['area']:.0f} sq m" + ("" if levels <= 1 else
@@ -991,7 +1008,7 @@ def _judge(out: Drawing, r: dict) -> None:
         out.check(None, "No pair of wide spaces for disabled people fits", "section 21.2")
     if wish.use == "shops" and wish.built and wish.level != GROUND:
         out.check(None, f"Loading spaces of 5 x 10 m are needed at the ground: "
-                  f"{math.ceil(wish.built / 1000 - 1e-9)}", "one for every 1,000 sq m of floor")
+                  f"{math.ceil(wish.built / 1000)}", "one for every 1,000 sq m of floor")
     elif wish.use == "shops" and wish.built:
         want = r["loading"] + r["short"]["loading"]
         out.check(not r["short"]["loading"], f"{r['loading']} of {want} loading spaces of 5 x 10 "
@@ -999,7 +1016,7 @@ def _judge(out: Drawing, r: dict) -> None:
     if r["short"]["bikes"]:
         out.check(False, f"{r['short']['bikes']} two-wheelers of the {wish.bikes} do not fit")
     if wish.level != GROUND:
-        size = r["outline"].area
+        size = round(r["outline"].area, 7)
         broad = "3 m" if size <= 750 else "6 m, or two of 3.25 m"
         out.check(True if r["ramp"] else None, f"Ramp: {broad} wide, "
                   f"{wish.rise * SLOPE:.1f} m long for {wish.rise:g} m, with {FLAT} m level at "
@@ -1028,7 +1045,8 @@ def _dead_end(found: Found) -> float:
     across = {w: [k for k in found.lanes if k.way != w] for w in "hv"}
     worst = 0.0
     for k in found.lanes:
-        at = [(o.lo + o.hi) / 2 for o in across[k.way] if o.a <= k.hi and o.b >= k.lo]
+        at = [(o.lo + o.hi) / 2 for o in across[k.way]
+              if o.a <= k.hi and o.b >= k.lo and k.a <= (o.lo + o.hi) / 2 <= k.b]
         if at:
             worst = max(worst, min(at) - k.a, k.b - max(at))
         else:
@@ -1046,7 +1064,7 @@ def _tables(out: Drawing, r: dict) -> None:
         rows.append(["Loading, 5 x 10 m", r["loading"]])
     out.table("What fits", None, rows)
     outline = r["outline"].area
-    taken = sum(s.area for s in r["solids"])
+    taken = shapely.union_all(r["solids"]).intersection(r["outline"]).area
     rows = [["Level", round(outline, 2)], ["Columns and cores", round(taken, 2)],
             ["Lanes", round(r["drive"].area, 2)],
             ["Parking area", round(r["area"], 2)],

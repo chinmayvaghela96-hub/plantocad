@@ -20,7 +20,7 @@ from .model import DrawingError
 from .noise import road as noise
 from .roads import accidents, corner, signals, swept
 from .site import complete, demand, land, lists, rooms
-from .site.api import _File, _kept, _pick, answer, once
+from .site.api import _File, _kept, _pick, _read, answer, once
 from .site.drawing import Drawing
 from .sun import solar
 from .urban import needs, people
@@ -506,7 +506,7 @@ def daylight_tool(
         return one("Room", box(0, 0, width, depth), holes, [])
 
     def on_plan() -> Drawing:
-        plan = once(file, rooms.read, page)
+        source, plan = _read(file, rooms.read, page)
         lit = [r for r in plan.rooms if any(o.kind == "window" for o in r.openings)]
         if not lit:
             raise DrawingError("No room with a window was found in this plan.")
@@ -524,7 +524,7 @@ def daylight_tool(
         wish = (tall, wide, sill, head, chajja, plane, target, lux, glass)
         if not kind:
             at = min(sheet, len(lit)) - 1
-            out = _kept(("light", hash(plan.filled.wkb), at, wish), lambda: draw(at))
+            out = _kept(("light", source, at, wish), lambda: draw(at))
             return replace(out, more=out.more | {"sheets": names, "sheet": at + 1})
         made, left = [], []
         for i in range(min(len(lit), 40)):

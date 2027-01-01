@@ -29,7 +29,9 @@ _SIZE = re.compile(rf"\s*({_N}\s*(?:mm|cm|mtr|mt|m|ft|feet|inch|in|['\"])*\"?)\s
 _FEET = re.compile(r"(\d+)\s*(?:ft|feet|foot|')\.?\s*-?\s*(\d+(?:\.\d+)?)(?:\s+(\d/\d+))?\s*"
                    r"(?:inch(?:es)?|ins?\b|\")", re.I)
 _DELETE = re.compile(r"\b(deleted?|del|removed?|omit(?:ted)?|cancel(?:led|ed)?|demolish(?:ed)?|"
-                     r"dismantled?|erased?|take out|"
+                     r"dismantled?|erased?|eliminated?|scrap(?:ped)?|get rid of|not wanted|"
+                     r"(?:take|knock|pull)(?: it| this| the \w+)? (?:out|off|away|down)|"
+                     r"no (?:more )?(?:door|window|wall)|"
                      r"not? (?:required|req\w*|needed|need)|no need)\b", re.I)
 # "do not delete the door", "door not to be removed": what stays is no order to change it.
 _KEEP = re.compile(
@@ -319,6 +321,14 @@ class _Look:
                 return self.say([f"make the wall {size} thick"], [e.id], fix)
             if _THICK.search(t) is None and not alone and _MORE.search(t):
                 return Fix("stuck", why="Which room should grow?", at=fix.at)
+            if size and re.search(r"\bwall\b", t) and not way and self._thin(size):
+                # Who wants a wall moved says so, or which way.
+                got = self.say([f"make the wall {size} thick"], [e.id], fix)
+                if got.state == "ready":
+                    got.sure = min(got.sure, 0.7)
+                    got.why = got.why or "Is this how thick the wall should be?"
+                    return got
+                fix = Fix(at=fix.at)
             if alone or size and re.search(r"\bwall\b", t) and not _WAY.search(t):
                 thick = self.say([f"make the wall {size} thick"], [e.id], Fix(at=fix.at))
                 thick = [thick] if self._thin(size) else []
@@ -338,12 +348,19 @@ class _Look:
         if re.search(rf"\b{other}\b", t):
             return self.say([f"change the {kind} to a {other} of {size}" if size else "",
                              f"change the {kind} to a {other}"], [e.id], fix)
-        if _MOVE.search(t) and size:
+        # "150 down" on a door: no door is made 150 wide downwards.
+        bare = not _MOVE.search(t) and _WAY.search(t) and not re.search(
+            r"\b(wid\w*|make|change|from)\b", t)
+        if (_MOVE.search(t) or bare) and size:
             if not way:
                 return self.one_of(fix, "Which way?", [
                     self.say([f"move the {kind} {size} {w}"], [e.id], Fix(at=fix.at))
                     for w in self._ways(e, along=True)])
-            return self.say([f"move the {kind} {size} {way}"], [e.id], fix)
+            got = self.say([f"move the {kind} {size} {way}"], [e.id], fix)
+            if bare:
+                got.sure = min(got.sure, 0.7)
+                got.why = got.why or f"Is moving the {kind} meant?"
+            return got
         if re.search(r"\b(deep\w*|shallow\w*|long\w*)\b", t):
             return Fix("stuck", why=f"A {kind} has no depth here. Which room is meant?", at=fix.at)
         if size and (_MORE.search(t) or _LESS.search(t)) and not re.search(r"\bto\b", t):
@@ -620,12 +637,22 @@ def _mean(group: dict, text: str, look: _Look) -> Fix:
     if re.fullmatch(r"\d\W*", text):
         fix.state, fix.why = "stuck", "A single digit says too little. Correct how it was read."
         return fix
+    over = None
+    if out_ is not None and out_["kind"] == "strike" and text and words and out_.get("ends"):
+        over = _points(out_, text, words, look)
+        if over:  # the line only runs over the printed words on its way
+            out_, pointer = None, over
     if out_ is not None:
         box = _of(out_["box"])
         printed = [i for i in look.words_in(box if out_["kind"] != "strike" else box.buffer(
             0.5 * look.reach)) if i.layer in (TEXT, DIMS) or i.kind == "text"]
         printed = [i for i in printed if 2.6 * look.long[i.id][0] > math.sqrt(box.area)
                    or out_["kind"] == "strike"]
+        rival = None
+        if out_["kind"] == "strike" and printed and out_.get("ends"):
+            fits = sorted(((_struck(out_, i, text, look), i.id, i) for i in printed))
+            printed = [i for fit, _, i in fits if fit < 1.5]  # not a word that it only passes
+            rival = printed[1] if len(printed) > 1 and fits[1][0] < fits[0][0] + 0.35 else None
         got = look.crossed(box) if out_["kind"] != "strike" else Fix(at=fix.at)
         small = printed and (out_["kind"] == "strike" or got.state in ("note", "stuck") or
                              Point(look.m.to_plan(printed[0].text_center())).distance(
@@ -641,6 +668,14 @@ def _mean(group: dict, text: str, look: _Look) -> Fix:
         if small:
             instead = "" if remark or _DELETE.search(text) else text
             new = look.rewrite(printed[0], instead, box.centroid.coords[0])
+            if rival is not None and not _told(text):
+                return look.one_of(fix, "Which words are struck out?", [
+                    new, look.rewrite(rival, instead, box.centroid.coords[0])])
+            if out_["kind"] == "strike" and text and new.state == "ready" and (
+                    _told(text) or _long(out_) > 1.6 * look.long[printed[0].id][0]):
+                new.sure = min(new.sure, 0.6)
+                new.why = f"The line runs over the words {' '.join(printed[0].text.split())}. " \
+                          "Are they meant, or what the line points at?"
             if got.state == "ready" and not instead:
                 return look.one_of(fix, "What should go?", [got, new])
             if not text and new.state == "ready" and marking.is_room(printed[0].text):
@@ -674,6 +709,11 @@ def _mean(group: dict, text: str, look: _Look) -> Fix:
             arrow = _way_word(np.subtract(tip, tail))
         doubt = False
         fix.at = [float(v) for v in near]
+        name = _TO.match(text)[1].strip(" .,:;") if text else ""
+        if name and not _told(text) and len(name.split()) < 4 and (
+                marking.is_room(name) or kind_of(name) != "room"):
+            if (room := look.room(near)) is not None:
+                return look.rename(room, name, fix)
         if not text:
             if ring_ is not None:
                 fix.why = "Something is circled, but nothing is written with it."
@@ -745,6 +785,26 @@ def _mean(group: dict, text: str, look: _Look) -> Fix:
             if beside:
                 return look.one_of(fix, "What should go?", [
                     look.delete(e, look._on(e, near)) for e in things])
+        way = _WAY.search(t)
+        if things and way and ring_ is None and _size_words(text) and not _MORE.search(t):
+            # Of the things near the tip those that can move the way that is written.
+            way = {"top": "up", "bottom": "down"}.get(way[1], way[1])
+            can = [e for e in things if way in look._ways(e, along=e.kind != "wall")]
+            if not can:
+                can = [e for _, e in look.at_tip(tail, tip, 2.0)
+                       if way in look._ways(e, along=e.kind != "wall")
+                       and (not wanted or e.kind == wanted[0])][:1]
+                doubt = bool(can)
+            things = can or things
+        if things and not wanted and ring_ is None and re.search(
+                r"\b(wid\w*|make|change)\b", t) and _size_words(text) and not _MOVE.search(
+                    t) and not _THICK.search(t) and all(e.kind == "wall" for e in things):
+            # A wall has no width: the door or the window beside the tip.
+            beside = [e for _, e in look.at_tip(tail, tip, 2.0) if e.kind != "wall"][:1]
+            doubt, things = bool(beside), beside or things
+        if not things and _DELETE.search(t) and not printed:
+            fix.state, fix.why = "stuck", "Nothing was found where this points. What should go?"
+            return fix
         room = look.room(near)
         if printed and ring_ is not None and (not things or len(things) > 2):
             return look.rewrite(printed[0], text, near) if not _DELETE.search(text) else \
@@ -756,8 +816,11 @@ def _mean(group: dict, text: str, look: _Look) -> Fix:
                 look.about(e, text, near, arrow) for e in things])
             if doubt and got.state == "ready":
                 got.sure = min(got.sure, 0.6)
-                got.why = got.why or f"The arrow ends at a wall, and the {things[0].kind} is " \
-                                     "beside it. Is this one meant, or a new one?"
+                got.why = got.why or (
+                    f"What lies nearest to the arrow cannot move {way}, so the next "
+                    f"{things[0].kind} was taken. Is it the right one?" if way else
+                    f"The arrow ends at a wall, and the {things[0].kind} is beside it. Is this "
+                    "one meant, or a new one?")
             walls = [e for _, e in look.at_tip(tail, tip) if e.kind == "wall"] \
                 if ring_ is None and got.state == "stuck" and _size_words(text) else []
             if walls and wanted and wanted[0] == things[0].kind and not _MOVE.search(t):
@@ -805,6 +868,44 @@ def _mean(group: dict, text: str, look: _Look) -> Fix:
         if got.state in ("ready", "ask"):
             return got
     return look.say([text], [], fix)
+
+
+def _told(text: str) -> bool:
+    """Whether the words say what to do with a thing, and are not new words for the plan."""
+    return bool(_DELETE.search(text) or _MOVE.search(text) or _THICK.search(text)
+                or _size_words(text) and re.search(
+                    r"\b(wid\w*|make|change|deep\w*|door|window|wall|add|provide|new|left|right|"
+                    r"up|down)\b", text, re.I))
+
+
+def _struck(mark: dict, item: Item, text: str, look: _Look) -> float:
+    """How badly a line fits as the one that strikes out these printed words, 0 the best."""
+    a, b = np.array(mark["ends"], float)
+    long, high = look.long[item.id]
+    d = (b - a) / max(_long(mark), 1e-9)
+    off = np.array(look.m.to_plan(item.text_center())) - (a + b) / 2
+    out = 0.5 * abs(off @ np.array([-d[1], d[0]])) / max(high, 1e-6)
+    out += abs(off @ d) / max(long, 1e-6) + 0.7 * abs(math.log(max(_long(mark), 1e-6) / long))
+    # A room gets another name, a size another size.
+    same = marking.is_room(text) == marking.is_room(item.text) if text else True
+    return float(out) + (0.0 if same else 0.5)
+
+
+def _long(mark: dict) -> float:
+    return math.dist(*mark["ends"]) if mark.get("ends") else 0.0
+
+
+def _points(mark: dict, text: str, words: Polygon, look: _Look) -> dict | None:
+    """A line over printed words that goes well beyond them and comes from a note that says what to
+    do: it points at something. Its tail is the end at the note."""
+    a, b = sorted(mark["ends"], key=lambda p: words.distance(Point(p)))
+    line = LineString([a, b])
+    printed = [i for i, p in look.words if line.distance(p) < 0.5 * look.reach]
+    if not _told(text) or not printed or words.distance(Point(a)) > 2 * look.reach:
+        return None
+    if _long(mark) < 1.6 * max(look.long[i.id][0] for i in printed):
+        return None
+    return mark | {"kind": "line", "ends": [a, b]}
 
 
 def _pushed(look: _Look, tail, tip, fix: Fix) -> Fix:

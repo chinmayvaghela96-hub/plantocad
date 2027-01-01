@@ -14,8 +14,10 @@ from dataclasses import dataclass, field
 from statistics import median
 from xml.sax.saxutils import escape, quoteattr
 
+import ezdxf.transform
 import numpy as np
 import shapely
+from ezdxf.entities import LWPolyline
 from shapely.geometry import LineString, MultiLineString, MultiPolygon, Point, Polygon
 from shapely.geometry.base import BaseGeometry
 from shapely.strtree import STRtree
@@ -109,12 +111,15 @@ class _Linework:
     closed: dict[str, list[list[Segment]]] = field(default_factory=dict)  # closed outlines
     segment_count: int = 0
 
-    def add(self, layer: str, segments: list[Segment]) -> None:
-        self.segment_count += len(segments)
+    def count(self, number: int) -> None:
+        self.segment_count += number
         if self.segment_count > _MAX_SEGMENTS:
             raise CadConversionError(
                 "This drawing is too large to convert. Save just the floor plan as its own DXF."
             )
+
+    def add(self, layer: str, segments: list[Segment]) -> None:
+        self.count(len(segments))
         self.by_layer.setdefault(layer, []).extend(segments)
         if len(segments) >= 4 and segments[0][0] == segments[-1][1]:
             self.closed.setdefault(layer, []).append(segments)
@@ -143,6 +148,19 @@ def _chain(points: Iterable) -> list[Segment]:
     return [(a, b) for a, b in zip(pts, pts[1:]) if a != b]
 
 
+def _arc_vertices(entity):
+    start = entity.dxf.get("start_angle", 0) if entity.dxftype() == "ARC" else 0
+    span = entity.dxf.end_angle - start if entity.dxftype() == "ARC" else 360
+    if not span:
+        return []
+    sweep = span % 360 or 360
+    steps = max(2, math.ceil(sweep / _ARC_STEP_DEGREES))
+    angles = [start + sweep * i / steps for i in range(steps + 1)]
+    if sweep == 360:
+        angles[-1] = start  # close exactly, even when sin(360 degrees) is not zero
+    return entity.vertices(angles)
+
+
 def _entity_segments(entity) -> list[Segment]:
     kind = entity.dxftype()
     if kind == "LINE":
@@ -150,11 +168,7 @@ def _entity_segments(entity) -> list[Segment]:
     if kind in ("ARC", "CIRCLE"):
         # Step by angle, not by chord error, so that the two faces of a curved wall get
         # matching parallel chords. vertices() also resolves mirrored blocks.
-        start = entity.dxf.start_angle if kind == "ARC" else 0.0
-        sweep = (entity.dxf.end_angle - start) % 360 if kind == "ARC" else 360.0
-        steps = max(2, math.ceil((sweep or 360.0) / _ARC_STEP_DEGREES))
-        angles = [start + (sweep or 360.0) * i / steps for i in range(steps + 1)]
-        return _chain(entity.vertices(angles))
+        return _chain(_arc_vertices(entity))
     if kind in ("LWPOLYLINE", "POLYLINE", "MLINE"):
         return [s for part in entity.virtual_entities() for s in _entity_segments(part)]
     if kind in ("SPLINE", "ELLIPSE"):
@@ -166,13 +180,45 @@ def _entity_segments(entity) -> list[Segment]:
     return []
 
 
+def _block_parts(insert, outer):
+    """Keep the whole matrix for nested inserts. A shear cannot be stored in an INSERT."""
+    block = insert.block()
+    if outer is None and (block is None or not any(e.dxftype() == "INSERT" for e in block)):
+        return insert.virtual_entities(), None
+    matrix = insert.matrix44()
+    return block or (), matrix if outer is None else matrix @ outer
+
+
+def _transformed(entity, matrix):
+    kind = entity.dxftype()
+    if kind in ("LWPOLYLINE", "POLYLINE") and entity.has_arc:
+        for part in entity.virtual_entities():
+            yield from _transformed(part, matrix)
+    elif kind in ("ARC", "CIRCLE", "ELLIPSE") and not matrix.is_cartesian:
+        # Under shear the transformed axes need not be perpendicular. Sample before mapping.
+        if kind == "ELLIPSE":
+            curve = entity.construction_tool()
+            samples = curve.vertices(curve.params(49))
+        else:
+            samples = _arc_vertices(entity)
+        points = [(v.x, v.y) for v in matrix.transform_vertices(samples)]
+        if len(points) > 1:
+            poly = LWPolyline.new(dxfattribs=entity.graphic_properties())
+            poly.closed = points[0] == points[-1]
+            poly.set_points(points[:-1] if poly.closed else points)
+            yield poly
+    else:
+        _, copies = ezdxf.transform.copies([entity], matrix)
+        yield from copies
+
+
 def _read_linework(doc) -> _Linework:
     hidden = {
         layer.dxf.name.lower() for layer in doc.layers if layer.is_off() or layer.is_frozen()
     }
     work = _Linework()
 
-    def collect(entities: Iterable, parent_layer: str | None, depth: int) -> Iterator:
+    def collect(entities: Iterable, parent_layer: str | None, depth: int, matrix=None) -> Iterator:
         for entity in entities:
             layer = entity.dxf.get("layer", "0")
             if layer == "0" and parent_layer:
@@ -180,19 +226,25 @@ def _read_linework(doc) -> _Linework:
             if layer.lower() in hidden or entity.dxf.get("invisible", 0):
                 continue
             if entity.dxftype() == "INSERT":
-                if depth < _MAX_BLOCK_DEPTH:
-                    yield from expand(entity, layer, depth)
+                if depth >= _MAX_BLOCK_DEPTH:
+                    raise CadConversionError("Flatten deeply nested blocks before converting.")
+                yield from expand(entity, layer, depth, matrix)
                 continue
-            segments = _entity_segments(entity)
+            segments = (_entity_segments(entity) if matrix is None else
+                        [s for e in _transformed(entity, matrix) for s in _entity_segments(e)])
             if segments:
                 yield layer, segments
 
-    def expand(insert, layer: str, depth: int) -> Iterator:
+    def expand(insert, layer: str, depth: int, matrix) -> Iterator:
         kind = _block_kind(insert.dxf.name, layer)
         for single in insert.multi_insert() if insert.mcount > 1 else [insert]:
-            children = collect(single.virtual_entities(), layer, depth + 1)
+            parts, transform = _block_parts(single, matrix)
+            children = collect(parts, layer, depth + 1, transform)
             if kind:
-                segments = [s for _, part in children for s in part]
+                segments = []
+                for _, part in children:
+                    work.count(len(part))
+                    segments.extend(part)
                 if segments:
                     work.symbols.append((kind, segments))
             else:
@@ -1150,8 +1202,10 @@ def _write_dae(solids: list[_Solid], materials: dict | None = None) -> str:
 
 def _opening_solids(opening: Opening, number: int, height: float) -> list[_Solid]:
     name = f"{opening.kind.title()} {number}"
-    head = DOOR_HEIGHT if opening.kind == "door" else WINDOW_HEAD
+    head = min(height, DOOR_HEIGHT if opening.kind == "door" else WINDOW_HEAD)
     sill = 0.0 if opening.kind == "door" else WINDOW_SILL
+    if head <= sill:
+        raise CadConversionError("Enter a wall height above the assumed window sill.")
     solids = []
     if height - head > 0.01:
         solids.append(_Solid(f"{name} lintel", "wall", opening.footprint, head, height))
@@ -1159,7 +1213,12 @@ def _opening_solids(opening: Opening, number: int, height: float) -> list[_Solid
         solids.append(_Solid(f"{name} sill", "wall", opening.footprint, 0.0, sill))
 
     # Panel: a thin strip along the middle of the opening.
-    a, b, c, d = list(opening.footprint.exterior.coords)[:4]
+    frame = opening.footprint
+    if len(frame.exterior.coords) != 5:
+        frame = frame.minimum_rotated_rectangle
+    a, b, c, d = list(frame.exterior.coords)[:4]
+    if abs(math.dist(a, b) - opening.width) > abs(math.dist(b, c) - opening.width):
+        a, b, c, d = b, c, d, a
     thickness = math.dist(b, c)
     share = min(0.5, (0.04 if opening.kind == "door" else 0.02) / thickness / 2)
 
@@ -1291,6 +1350,8 @@ def layout_dxf(
     guessed = False
     if unit == "auto":
         unit, guessed = _detect_unit(int(doc.header.get("$INSUNITS", 0) or 0), raw_walls)
+    if unit not in UNIT_TO_METRES:
+        raise CadConversionError("Choose mm, cm, m, in or ft as the drawing unit.")
     factor = UNIT_TO_METRES[unit]
 
     # Move the plan to the origin first: survey coordinates are far enough away to
@@ -1429,6 +1490,8 @@ def layout_dxf(
 
 def solids_of(plan: Layout, wall_height_m: float) -> tuple[list[_Solid], list[str], dict]:
     """Floor slab, walls, doors and windows of one storey standing on 0; warnings; counts."""
+    if not isinstance(wall_height_m, (int, float)) or not 0 < wall_height_m < math.inf:
+        raise CadConversionError("Enter a positive, finite wall height in metres.")
     solid, filled, openings, warnings = plan.solid, plan.filled, plan.openings, list(plan.warnings)
     if openings:
         cutouts = shapely.union_all([o.footprint for o in openings])
@@ -1449,6 +1512,8 @@ def solids_of(plan: Layout, wall_height_m: float) -> tuple[list[_Solid], list[st
         for i, part in enumerate(wall_parts, 1)
     ]
     counts = {"door": 0, "window": 0, "wall": len(wall_parts)}
+    if any(wall_height_m < (DOOR_HEIGHT if o.kind == "door" else WINDOW_HEAD) for o in openings):
+        warnings.append("An assumed opening height was reduced to fit the wall. Check the heights.")
     for opening in openings:
         counts[opening.kind] += 1
         solids += _opening_solids(opening, counts[opening.kind], wall_height_m)

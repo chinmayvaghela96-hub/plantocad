@@ -7,6 +7,7 @@ import tempfile
 import threading
 import uuid
 from collections import OrderedDict
+from contextlib import closing
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -374,6 +375,8 @@ def progress(name: str) -> dict:
 # --------------------------------------------------------------------------- #
 
 MOST = 12 * 1024 ** 3
+RESERVE = 500 * 1024 ** 2  # keep this much free on the video drive
+_UPLOADING = threading.Lock()
 _FILMS: dict[str, dict] = {}
 
 
@@ -392,18 +395,34 @@ def _forget(name: str) -> None:
             film["folder"].cleanup()
 
 
+def _preview(file: Path) -> tuple[dict, bytes]:
+    with closing(count.Film(file)) as film:
+        info = {"wide": film.wide, "high": film.high, "seconds": film.seconds}
+        return info, count.shown(film.first, [], [], [0, 0], 0)
+
+
 @router.post("/video")
 async def take_video(request: Request) -> dict:
     """The bytes of the file, as they come: a video can be larger than the memory."""
+    if not _UPLOADING.acquire(blocking=False):
+        raise HTTPException(409, "Wait for the other video to finish uploading.")
+    try:
+        return await _upload(request)
+    except OSError as exc:
+        raise HTTPException(507, "Check the free space and try the video again.") from exc
+    finally:
+        _UPLOADING.release()
+
+
+async def _upload(request: Request) -> dict:
     size = int(request.headers.get("content-length") or 0)
     if size > MOST:
         raise HTTPException(413, "This video is larger than 12 GB. Film in Full HD, not in 4K.")
-    for name in list(_FILMS):
-        _forget(name)
     folder = tempfile.TemporaryDirectory(prefix="plan2cad-video-", ignore_cleanup_errors=True)
     file = Path(folder.name) / "film.mp4"  # the reader looks at the content, not at the name
     try:
-        if size > shutil.disk_usage(folder.name).free - 500 * 1024 ** 2:
+        available = shutil.disk_usage(folder.name).free - RESERVE
+        if size > available:
             raise HTTPException(507, "There is not enough free space on this computer for a copy "
                                      "of the video. Free some space and try again.")
         got = 0
@@ -412,8 +431,12 @@ async def take_video(request: Request) -> dict:
                 got += len(part)
                 if got > MOST:
                     raise HTTPException(413, "This video is larger than 12 GB.")
+                if got > available:
+                    raise HTTPException(507, "Free some space and try the video again.")
                 await run_in_threadpool(out.write, part)
-        film = await run_in_threadpool(count.Film, file)
+        info, picture = await run_in_threadpool(_preview, file)
+        for name in list(_FILMS):
+            _forget(name)
     except DrawingError as exc:
         folder.cleanup()
         raise HTTPException(422, str(exc)) from exc
@@ -422,9 +445,8 @@ async def take_video(request: Request) -> dict:
         raise
     name = uuid.uuid4().hex
     _FILMS[name] = {"folder": folder, "file": file, "stop": False, "busy": False, "found": None,
-                    "high": film.high, "picture": count.shown(film.first, [], [], [0, 0], 0)}
-    film.close()
-    return {"video": name, "wide": film.wide, "high": film.high, "seconds": film.seconds}
+                    "high": info["high"], "picture": picture}
+    return {"video": name, **info}
 
 
 Part = Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]
@@ -462,15 +484,14 @@ def count_video(name: str, body: Watch) -> dict:
     gates = [count.Gate(n.a, n.b, n.into) for n in lines]
 
     def run(tell) -> dict:
-        seen = count.Film(film["file"])
-        walkers = people.Walkers() if body.people else None
         try:
-            got = count.watch(
-                seen, gates, lambda part, now: (tell(part), film.update(now=now)),
-                lambda picture: film.update(picture=picture), lambda: film["stop"], walkers,
-                body.view)
+            with closing(count.Film(film["file"])) as seen:
+                walkers = people.Walkers() if body.people else None
+                got = count.watch(
+                    seen, gates, lambda part, now: (tell(part), film.update(now=now)),
+                    lambda picture: film.update(picture=picture), lambda: film["stop"], walkers,
+                    body.view)
         finally:
-            seen.close()
             film["busy"] = False
             if film["stop"]:
                 film["folder"].cleanup()

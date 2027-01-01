@@ -27,6 +27,7 @@ from fastapi import APIRouter, Form, HTTPException, Request
 
 PUBLIC = ""  # written by: python installer/licence.py start
 TRIAL = 30  # days
+MAX_RECORD = 32 * 1024  # 2,000 form characters plus JSON escaping and dates
 MARK = "P2C"
 PLACE = r"Software\plan2cad"  # in the registry of this user
 SIGNED = 64  # bytes of signature at the end
@@ -114,9 +115,11 @@ def _remember(text: str) -> None:
 
 def _load() -> dict:
     try:
-        data = json.loads(_file().read_text("utf-8"))
+        with _file().open("rb") as file:
+            raw = file.read(MAX_RECORD + 1)
+        data = json.loads(raw.decode("utf-8")) if len(raw) <= MAX_RECORD else {}
         held = {k: v for k, v in data.items() if isinstance(v, str)}
-    except (OSError, ValueError, AttributeError):
+    except (OSError, ValueError, AttributeError, RecursionError):
         held = {}
     for name, day, better in zip(("first", "seen"), _remembered().split(), (min, max)):
         try:

@@ -61,11 +61,18 @@ class Issue:
     at: Polygon | None = None
     room: str = ""
     done: str = ""  # how it was put right
+    index: int = -1  # room names need not be unique
 
 
 # --------------------------------------------------------------------------- #
 # What lies behind a wall
 # --------------------------------------------------------------------------- #
+
+
+# A size read from a print is rarely nearer than this: at 1:200 one hundredth of a point, which is
+# how finely most files are written, is 0.7 mm. A door drawn 900 wide must not fail as 899.6.
+READ = 0.002  # m
+READ_AREA = 0.003  # sq m, the same over the height of a window
 
 
 class Behind:
@@ -77,9 +84,9 @@ class Behind:
         whole = shapely.union_all([p.buffer(0.02) for p in parts])
         self.body = shapely.union_all([Polygon(p.exterior) for p in shapely.get_parts(whole)])
         self.open = shapely.union_all([r.shape for r in plan.rooms if r.kind == "outside" or (
-            r.kind == "shaft" and _wide(r.shape) >= 0.9)] or [Polygon()])
+            r.kind == "shaft" and not _lift(r) and _wide(r.shape) >= 0.9)] or [Polygon()])
         self.inside = shapely.union_all([r.shape for r in plan.rooms if r.kind not in (
-            "outside", "shaft")])
+            "outside", "shaft") or _lift(r)])
         for g in (self.body, self.open, self.inside, plan.filled):
             shapely.prepare(g)
 
@@ -109,9 +116,13 @@ class Behind:
         return str(names[np.argmax(count)])
 
 
+def _lift(room: Room) -> bool:
+    return room.kind == "shaft" and "lift" in room.name.lower()
+
+
 def _wide(shape: Polygon) -> float:
     """The widest square-on passage: for a rectangle its shorter side."""
-    return 2 * shapely.maximum_inscribed_circle(shape, tolerance=0.004).length
+    return 2 * shapely.maximum_inscribed_circle(shape, tolerance=0.001).length
 
 
 def _glass(o: Opening, wish: Wish) -> float:
@@ -140,7 +151,8 @@ def _needs(plan: Plan, room: Room) -> tuple[float, float, str] | None:
 
 
 def _enough(shape: Polygon, need) -> bool:
-    return need is None or (shape.area >= need[0] - 0.005 and _wide(shape) >= need[1] - 0.012)
+    return need is None or (shape.area >= need[0] - READ_AREA
+                            and _wide(shape) >= need[1] - 2 * READ)
 
 
 def stair_rule(wish: Wish) -> tuple[float, float, float]:
@@ -177,8 +189,27 @@ def entrance(plan: Plan) -> tuple[Room, Opening] | None:
 # --------------------------------------------------------------------------- #
 
 
+def _validate(wish: Wish) -> None:
+    if wish.place not in rules.PLACES or wish.use not in rules.PLACES[wish.place].uses \
+            or wish.face not in FACES:
+        raise DrawingError("Choose a listed place, building use and road direction.")
+    if type(wish.floors) is not int or not 1 <= wish.floors <= 60:
+        raise DrawingError("Give a whole number of floors from 1 to 60.")
+    if any(not isinstance(v, (int, float)) or not math.isfinite(v) or v <= 0
+           for v in (wish.tall, wish.glass, wish.road)):
+        raise DrawingError("Give positive numbers for the floor and window heights and road width.")
+    if wish.lot is None and any(not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0
+                                for v in (wish.wide, wish.deep)):
+        raise DrawingError("Give positive plot dimensions or leave both blank.")
+
+
 def check(plan: Plan, wish: Wish) -> tuple[list[Issue], int, list[list]]:
     """What breaks a rule, how many rules were kept, and a row for every room."""
+    _validate(wish)
+    if not plan.rooms or any(not r.shape.is_valid or r.shape.area <= 0 for r in plan.rooms):
+        raise DrawingError("Give a plan with closed rooms of positive area.")
+    if any(not s.flights or any(not f.lines for f in s.flights) for s in plan.stairs):
+        raise DrawingError("Show the risers of each stair flight.")
     out, kept, rows = [], 0, []
     behind = Behind(plan)
     homes = wish.use != rules.SHOPS
@@ -197,45 +228,63 @@ def check(plan: Plan, wish: Wish) -> tuple[list[Issue], int, list[list]]:
     least = 2.9 if local else 2.75
     test(wish.tall >= least - 1e-9, "height", f"Floors are {wish.tall:.2f} m high, {least:g} m is "
          "the least", "CGDCR 13.1.7" if local else "NBC 2016 Part 3, 12.2", True)
-    for room in plan.rooms:
+    for index, room in enumerate(plan.rooms):
         area, wide = room.shape.area, _wide(room.shape)
-        sky = [(n, a, b, o) for n in range(len(room.sides)) for a, b, o in room.cuts(n)
-               if behind.at(room, n, a, b) != "r"]
-        glass = _light_of(room, wish, [q[3] for q in sky], local)
+        cuts = [(behind.at(room, n, a, b), o) for n in range(len(room.sides))
+                for a, b, o in room.cuts(n)]
+        sky = [o for what, o in cuts if what == "s"]
+        # What lies behind these was not read: a duct without a name, or a wall drawn as a block.
+        maybe = [*sky, *(o for what, o in cuts if what == "?")]
+        glass = _light_of(room, wish, sky, local)
         need = _needs(plan, room) if homes and wish.advice else None
         wanted = 0.0
-        name = {"room": room.name, "at": room.shape}
-        if need:
+        name = {"room": room.name, "at": room.shape, "index": index}
+        if homes and local and room.kind == "toilet" and area < 0.9 - READ_AREA:
+            test(False, "size", f"{room.name} is {area:.2f} sq m, 0.9 sq m is the least",
+                 "CGDCR 13.9.1", True, **name)
+        elif need:
             test(_enough(room.shape, need), "size", f"{room.name} is {area:.2f} sq m and "
                  f"{wide:.2f} m wide. {need[0]:g} sq m and {need[1]:g} m are advised", need[2],
                  False, **name)
         elif homes and local and room.kind == "toilet":
-            test(area >= 0.9, "size", f"{room.name} is {area:.2f} sq m, 0.9 sq m is the least",
-                 "CGDCR 13.9.1", True, **name)
+            kept += 1
         known = not room.name.startswith("Room")
+        unread = (f"{room.name}: what lies behind its window or door could not be read. Check that "
+                  "it opens to the open air")
         if not known and area < 9:
             pass  # a small room without a name may be a store or a shaft
         elif room.kind in LIVED or room.kind == "kitchen":
             wanted = area / 7 if local else area / 10
-            test(sky, "window", f"{room.name} has no window or door to the open air", light, known,
-                 **name)
-            if sky:
-                test(glass >= wanted - 0.005, "light", f"{room.name} has {glass:.2f} sq m of doors "
-                     f"and windows, {wanted:.2f} is the least", light + (
+            could = _light_of(room, wish, maybe, local)
+            short = bool(maybe) and glass < wanted - READ_AREA
+            if maybe and not sky or short and could >= wanted - READ_AREA:
+                out.append(Issue("open", unread, light, False, **name))
+            else:
+                test(sky, "window", f"{room.name} has no window or door to the open air", light,
+                     known, **name)
+            if short and could < wanted - READ_AREA:
+                test(False, "light", f"{room.name} has {'at most ' if could > glass else ''}"
+                     f"{could:.2f} sq m of doors and windows, {wanted:.2f} is the least", light + (
                          ": one seventh of the floor" if local else ": one tenth of the floor"),
                      known, **name)
+            elif sky and not short:
+                kept += 1
         elif room.kind == "toilet":
             wanted = 0.25 if local else 0.3
-            got = sum(_glass(o, wish) for *_, o in sky if o.kind == "window")
+            got, could = (sum(_glass(o, wish) for o in q if o.kind == "window")
+                          for q in (sky, maybe))
             glass = got
-            test(got >= wanted, "vent", f"{room.name} has " + (
-                f"{got:.2f} sq m of window, {wanted:g} is the least" if got else
-                "no ventilator to the open air"), vent, True, **name)
+            if got < wanted - READ_AREA <= could:
+                out.append(Issue("open", unread, vent, False, **name))
+            else:
+                test(got >= wanted - READ_AREA, "vent", f"{room.name} has " + (
+                    f"{could:.2f} sq m of window, {wanted:g} is the least" if could else
+                    "no ventilator to the open air"), vent, True, **name)
         elif room.kind == "stair" and homes:
             wanted = 1.2
-            glass = sum(_glass(o, wish) for *_, o in sky if o.kind == "window")
-            test(glass >= 1.195, "stairlight", f"The stair has {glass:.2f} sq m of window, 1.2 is "
-                 "the least at every landing", "CGDCR 13.4.5", wish.use == rules.HOUSE and local,
+            glass = sum(_glass(o, wish) for o in sky if o.kind == "window")
+            test(glass >= wanted - READ_AREA, "stairlight", f"The stair has {glass:.3f} sq m, 1.2 "
+                 "is the least at every landing", "CGDCR 13.4.5", wish.use == rules.HOUSE and local,
                  **name)
         rows.append([room.name, round(area, 2), round(wide, 2), round(glass, 2) or "",
                      round(wanted, 2) or ""])
@@ -244,12 +293,12 @@ def check(plan: Plan, wish: Wish) -> tuple[list[Issue], int, list[list]]:
         wide, low, _ = details._measure(stair)
         rise = wish.tall / stair.risers
         wrong = []
-        if wide < least - 0.004:
-            wrong.append(f"{wide:.2f} m wide, {least:g} m is the least")
-        if low and low < tread - 0.004:
+        if wide < least - READ:
+            wrong.append(f"{wide:.3f} m wide, {least:g} m is the least")
+        if low and low < tread - READ:
             wrong.append(f"treads of {low * 1000:.0f} mm, {tread * 1000:.0f} is the least")
-        if rise > riser + 5e-4 and rise <= fittings.RISER[1]:
-            wrong.append(f"risers of {rise * 1000:.0f} mm, {riser * 1000:.0f} is the most")
+        if rise > riser + 1e-9 and rise <= fittings.RISER[1]:
+            wrong.append(f"risers of {rise * 1000:.1f} mm, {riser * 1000:.0f} is the most")
         name = "The stair" if len(plan.stairs) == 1 else f"Stair {n + 1}"
         test(not wrong, f"stair{n}", f"{name}: {'; '.join(wrong)}", "CGDCR table 13.2" if local
              else "CGDCR table 13.2, as advice", local, at=stair.area.envelope,
@@ -261,8 +310,9 @@ def check(plan: Plan, wish: Wish) -> tuple[list[Issue], int, list[list]]:
     front = entrance(plan)
     if front and wish.use != rules.HOUSE and local:
         room, door = front
-        test(door.width >= 0.895, "entry", f"The front door is {door.width:.2f} m wide, 0.90 m is "
-             "the least", "CGDCR 13.1.6", True, room=room.name, at=door.shape.buffer(0.3))
+        test(door.width >= 0.9 - READ, "entry", f"The front door is {door.width:.3f} m wide, "
+             "0.90 m is the least", "CGDCR 13.1.6", True, room=room.name, at=door.shape.buffer(0.3),
+             index=next(n for n, r in enumerate(plan.rooms) if r is room))
     if homes and any(not r.name.startswith("Room") for r in plan.rooms):
         test(any(r.kind == "toilet" for r in plan.rooms), "wc", "No toilet was found",
              "CGDCR 13.9.1: every home needs one of 0.9 sq m", False)
@@ -333,7 +383,7 @@ def _more_light(plan: Plan, room: Room, missing: float, wish: Wish) -> tuple[str
     old = [(b - a, n, a, b, o) for n in range(len(room.sides))
            for a, b, o in room.cuts(n, "window") if behind.at(room, n, a, b) == "s"]
     for _, n, a, b, o in sorted(old, key=lambda w: -w[0]):
-        if missing <= 0.004:
+        if missing <= 1e-9:
             break
         run = next((r for r in _runs(room, n, behind, o) if r[0] < (a + b) / 2 < r[1]), None)
         if not run:
@@ -350,7 +400,7 @@ def _more_light(plan: Plan, room: Room, missing: float, wish: Wish) -> tuple[str
         missing -= _glass(new, wish) - before
         said.append(f"window made {want:.2f} m wide, it was {o.width:.2f}")
         marks.append(new.shape)
-    while missing > 0.004:
+    while missing > 1e-9:
         spots = [(r[1] - r[0], n, *r) for n in range(len(room.sides))
                  for r in _runs(room, n, behind) if r[1] - r[0] >= 0.65]
         if not spots:
@@ -571,7 +621,6 @@ def mend(plan: Plan, wish: Wish) -> tuple[Plan, Wish, list[Issue], list[tuple[st
     """The corrected plan, the issues with what was done to each, and where it changed."""
     issues, _, _ = check(plan, wish)
     new, wish = copy.deepcopy(plan), replace(wish)
-    names = [r.name for r in plan.rooms]
     marks: list[tuple[str, Polygon]] = []
 
     def done(issue, text, shape=None):
@@ -588,13 +637,13 @@ def mend(plan: Plan, wish: Wish) -> tuple[Plan, Wish, list[Issue], list[tuple[st
             done(i, f"floor height raised to {low:.2f} m")
             wish.tall = low
         elif i.key == "size":
-            room = new.rooms[names.index(i.room)]
-            need = _needs(new, room) if wish.advice else (0.9, 0.0, "")
+            room = new.rooms[i.index]
+            need = _needs(new, room) if wish.advice and not i.law else (0.9, 0.0, "")
             grown = _grow(new, room, lambda s, need=need: _enough(s, need), fine)
             if grown:
                 before = room.shape
                 new = grown[1]
-                after = new.rooms[names.index(i.room)].shape
+                after = new.rooms[i.index].shape
                 moves = " and ".join(f"{by:.2f} m" for _, by in grown[2])
                 done(i, f"wall moved by {moves}. Now {after.area:.2f} sq m and "
                      f"{_wide(after):.2f} m wide", after.difference(before.buffer(0.005)))
@@ -634,8 +683,8 @@ def mend(plan: Plan, wish: Wish) -> tuple[Plan, Wish, list[Issue], list[tuple[st
         for i in again:
             if i.key not in ("window", "light", "vent", "stairlight"):
                 continue
-            room = new.rooms[names.index(i.room)]
-            first = next((k for k in issues if k.room == i.room and k.key == i.key), None)
+            room = new.rooms[i.index]
+            first = next((k for k in issues if k.index == i.index and k.key == i.key), None)
             if first is None:
                 issues.append(first := i)
             if i.key == "vent":
@@ -645,21 +694,21 @@ def mend(plan: Plan, wish: Wish) -> tuple[Plan, Wish, list[Issue], list[tuple[st
                 else:
                     first.done = "exhaust fan"
                 continue
+            behind = Behind(new)
+            sky = [o for n in range(len(room.sides)) for a, b, o in room.cuts(n)
+                   if behind.at(room, n, a, b) == "s"]
             if i.key == "stairlight":
-                missing = 1.2 - sum(_glass(o, wish) for o in room.openings if o.kind == "window")
+                missing = 1.2 - sum(_glass(o, wish) for o in sky if o.kind == "window")
             else:
                 share = 7 if rules.PLACES[wish.place].kind == "gujarat" else 10
-                behind = Behind(new)
-                sky = [o for n in range(len(room.sides)) for a, b, o in room.cuts(n)
-                       if behind.at(room, n, a, b) != "r"]
                 missing = max(room.shape.area / share - _light_of(room, wish, sky, share == 7),
                               0.9 * wish.glass if i.key == "window" else 0)
             got = _more_light(new, room, missing, wish)
             if got:
                 done(first, *got)
-    left = {(i.key, i.room) for i in check(new, wish)[0]}
+    left = {(i.key, i.index, i.law) for i in check(new, wish)[0]}
     for i in issues:  # nothing counts as done until the new plan passes the same check
-        if (i.key, i.room) in left and i.done and i.done != "exhaust fan":
+        if (i.key, i.index, i.law) in left and i.done and i.done != "exhaust fan":
             i.done, i.text = "", f"{i.text}. Better now ({i.done}), but not enough"
     return new, wish, issues, marks
 
@@ -669,17 +718,24 @@ def mend(plan: Plan, wish: Wish) -> tuple[Plan, Wish, list[Issue], list[tuple[st
 # --------------------------------------------------------------------------- #
 
 
-def stand(plan: Plan, wish: Wish, turning=True) -> dict:
+def stand(plan: Plan, wish: Wish, turning=True, *, reduce_floors=True) -> dict:
     """Where the building stands on its plot, and how many floors it may have."""
+    _validate(wish)
     ground = plan.filled if not plan.rooms else shapely.union_all(
         [plan.filled, *(r.shape for r in plan.rooms)])
-    foot = max(shapely.get_parts(ground.buffer(0.02).buffer(-0.02)), key=lambda g: g.area)
+    if ground.is_empty:
+        raise DrawingError("Give a floor plan with a closed outline.")
+    closed = ground.buffer(0.02, join_style="mitre").buffer(-0.02, join_style="mitre")
+    foot = max(shapely.get_parts(closed), key=lambda g: g.area)
     foot = Polygon(foot.exterior)
+    detached = any(not foot.covers(r.shape.representative_point()) for r in plan.rooms)
     foot = affinity.rotate(foot, FACES[wish.face], origin=(0, 0))
     x0, y0, x1, y1 = foot.bounds
     foot = affinity.translate(foot, -x0, -y0)
     wide, deep = x1 - x0, y1 - y0
-    lot = wish.lot or land.typed(wish.wide, wish.deep)
+    lot = wish.lot if wish.lot is not None else land.typed(wish.wide, wish.deep)
+    if lot.is_empty or not lot.is_valid or lot.area <= 0:
+        raise DrawingError("Give a closed plot of positive area without crossing sides.")
     front = min(range(len(land.sides(lot))), key=lambda i: land.facing(land.sides(lot)[i])[1])
     place = rules.PLACES[wish.place]
     base = plots.solve(lot, plots.Wish(wish.place, wish.zone, wish.use, wish.road,
@@ -687,32 +743,44 @@ def stand(plan: Plan, wish: Wish, turning=True) -> dict:
                                        floor=wish.tall))
     out, floors, best = [], wish.floors, None
     base_wish = base["wish"]
+    area, plate = base["area"], round(foot.area, 7)
+    cover = base["cover"]
+    covered = not cover or plate <= cover[0] * area + 1e-7
+    first = plots.PLINTH + base["pick"].counted_stilt + wish.floors * wish.tall
     while floors:
-        high = replace(wish, floors=floors).height
-        need, _ = rules.common_plot(place, lot.area, high)
-        c = plots._choice(lot, base["sides"], base["roles"], base_wish, place, high, need)
+        high = plots.PLINTH + base["pick"].counted_stilt + floors * wish.tall
+        need, clause = rules.common_plot(place, area, high, wish.use)
+        c = plots._choice(lot, base["sides"], base["roles"], base_wish, place, high, need, plate)
         c.floors = floors
         room = _spot(foot, c.ground)
-        built = floors * foot.area
-        ok = room is not None, built <= base["allowed"] * lot.area + 0.05, \
-            high <= base["limit"] + 1e-6
+        built = floors * plate
+        ok = (room is not None, built <= base["allowed"] * area + 1e-7,
+              high <= base["limit"] + 1e-7, covered, not need or c.common is not None)
+        if best is None:
+            first_room, first_choice = room, c
+            if need and c.common is None:
+                out.append(Issue("common", f"No common plot of {need:g} sq m was found",
+                                 clause, True))
         if best is None or all(ok):
             best = c, room, built, high, ok, floors
-        if all(ok):
+        if all(ok) or not reduce_floors or not covered:
             break
         floors -= 1
-    first = replace(wish).height
     c, at, built, high, ok, floors = best
-    full = wish.floors * foot.area
-    if full > base["allowed"] * lot.area + 0.05:
+    full = wish.floors * plate
+    if not covered:
+        out.append(Issue("cover", f"Ground cover is {plate:.2f} sq m. At most "
+                         f"{cover[0] * area:.2f} sq m is allowed", cover[1], True))
+    if full > base["allowed"] * area + 1e-7:
         out.append(Issue("fsi", f"FSI {full / lot.area:.2f} with {wish.floors} floors, "
                          f"{base['allowed']:g} is the most", place.code + ", " +
                          base["fsi_clause"], True))
-    if first > base["limit"] + 1e-6:
+    if first > base["limit"] + 1e-7:
         out.append(Issue("high", f"{first:.2f} m high, {base['limit']:g} m is the most on this "
                          "road", base["limit_clause"], True))
-    if at is None:
-        gx0, gy0, gx1, gy1 = c.ground.bounds if not c.ground.is_empty else (0, 0, 0, 0)
+    if first_room is None:
+        free = first_choice.ground
+        gx0, gy0, gx1, gy1 = free.bounds if not free.is_empty else (0, 0, 0, 0)
         short = []
         if wide > gx1 - gx0 + 1e-6:
             short.append(f"{wide - (gx1 - gx0):.2f} m too wide")
@@ -720,17 +788,20 @@ def stand(plan: Plan, wish: Wish, turning=True) -> dict:
             short.append(f"{deep - (gy1 - gy0):.2f} m too deep")
         text = "The building does not fit between the margins: it is " + (
             " and ".join(short) or "in the way of the common plot")
-        for face in ("bottom", "right", "left", "top") if turning else ():
-            if stand(plan, replace(wish, face=face), False)["ok"]:
+        for face in ("bottom", "right", "left", "top") if turning and at is None else ():
+            if stand(plan, replace(wish, face=face), False, reduce_floors=False)["ok"]:
                 text += f". It fits if the {face} side of the plan looks at the road"
                 break
-        out.append(Issue("margin", text, c.margin.clause, True))
+        out.append(Issue("margin", text, first_choice.margin.clause, True))
     if floors < wish.floors and all(ok):
         for i in out:
             i.done = f"{floors} floor{'s' if floors > 1 else ''} instead of {wish.floors}"
+    if detached:
+        out.append(Issue("parts", "Only the largest connected part was checked",
+                         "Give separate buildings their own plans", True))
     return {"issues": out, "lot": lot, "base": base, "choice": c, "foot": foot, "at": at,
             "built": built, "high": high, "floors": floors if all(ok) else wish.floors,
-            "ok": all(ok), "size": (wide, deep)}
+            "ok": all(ok) and not detached, "size": (wide, deep)}
 
 
 def _spot(foot: Polygon, ground) -> tuple[float, float] | None:
@@ -756,6 +827,8 @@ def _spot(foot: Polygon, ground) -> tuple[float, float] | None:
 
 
 def make(plan: Plan, wish: Wish) -> list[Drawing]:
+    if bool(wish.wide) != bool(wish.deep):
+        raise DrawingError("Give both plot dimensions or leave both blank.")
     if not plan.rooms:
         raise DrawingError("No closed rooms were found on this plan, so there is nothing to check. "
                            "Open it in Paper or PDF to CAD and look at the walls first.")
@@ -806,9 +879,8 @@ def make(plan: Plan, wish: Wish) -> list[Drawing]:
     if not wrong.checks:
         wrong.check(True, f"Nothing. All {kept} checks passed")
     after = check(new, wish2)[2]
-    was = {r[0]: r for r in rows}
     good.table("Rooms", ["Room", "Area, sq m", "It was", "Width, m", "Openings, sq m", "Needed"],
-               [[r[0], r[1], was[r[0]][1], r[2], r[3], r[4]] for r in after])
+               [[r[0], r[1], old[1], r[2], r[3], r[4]] for old, r in zip(rows, after)])
     place = rules.PLACES[wish.place]
     common = [*plan.notes, f"Rules: {place.code}. Newer changes are not in it. The authority "
               "decides.", f"Taken as usual: windows {wish.glass:g} m high, small ventilators 0.6 m,"
@@ -911,14 +983,18 @@ def _site(site: dict, wish: Wish) -> Drawing:
     if site["at"]:
         d.check(True, "The building fits between the margins", c.margin.clause)
     area = lot.area
-    if site["built"] <= base["allowed"] * area + 0.05:
+    if site["built"] <= base["allowed"] * area + 1e-7:
         d.check(True, f"FSI {site['built'] / area:.2f}, {base['allowed']:g} is allowed. Stairs and "
                 "lifts were counted too", base["fsi_clause"])
     use = rules.use_check(base["place"], wish.use, wish.road, wish.zone)
     if use:
         d.check(*use)
-    park = rules.parking(base["place"], wish.use, area, site["built"], foot.area)
-    if park:
+    park = rules.parking(base["place"], wish.use, base["area"], site["built"], round(foot.area, 7))
+    if park and park.get("scooters"):
+        cars, bikes = park["cars"], park["scooters"]
+        d.check(None, f"Parking for {cars} car{'' if cars == 1 else 's'} and {bikes} "
+                f"scooter{'' if bikes == 1 else 's'} before the city factor", park["clause"])
+    elif park:
         d.check(None, f"Parking for {park['cars']} car{'' if park['cars'] == 1 else 's'} is needed"
                 if "cars" in park and park["cars"] else "No car parking is needed" if "cars" in park
                 else f"Parking of {park['area']:.0f} sq m is needed", park["clause"])

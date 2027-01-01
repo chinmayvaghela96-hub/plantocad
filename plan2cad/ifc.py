@@ -19,6 +19,7 @@ from shapely.geometry import Polygon, box
 
 from . import cad_export as cad
 from . import safe
+from .model import DrawingError
 
 _CODE = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$"
 _SPACE = uuid.UUID("7b8e4c3a-5d0f-4c56-9a43-1f2d9c0be3a1")
@@ -61,6 +62,8 @@ def _text(s: str) -> str:
 
 
 def _num(v: float) -> str:
+    if not math.isfinite(v):
+        raise DrawingError("Check the model for missing or invalid measurements before IFC export.")
     text = f"{float(v):.6f}".rstrip("0")
     return "0." if text in ("-0.", "0.") else text
 
@@ -73,6 +76,7 @@ class _File:
     def __init__(self, title: str) -> None:
         self.rows: list[str] = []
         self.title = title
+        self.ids: set[str] = set()
         self.known: dict[str, str] = {}
         person = self.add("IFCPERSON($,$,'',$,$,$,$,$)")
         maker = self.add("IFCORGANIZATION($,'plan2cad',$,$,$)")
@@ -106,8 +110,18 @@ class _File:
             self.known[row] = self.add(row)
         return self.known[row]
 
+    def guid(self, kind: str, *of) -> str:
+        # Two storeys or parts may have the same display name.
+        key = _guid(self.title, kind, *of)
+        n = 1
+        while key in self.ids:
+            n += 1
+            key = _guid(self.title, kind, *of, n)
+        self.ids.add(key)
+        return key
+
     def root(self, kind: str, of: tuple, name: str, rest: str) -> str:
-        return self.add(f"{kind}('{_guid(self.title, kind, *of)}',{self.owner},{_text(name)},$,"
+        return self.add(f"{kind}('{self.guid(kind, *of)}',{self.owner},{_text(name)},$,"
                         f"{rest})")
 
     # -- places and shapes -- #
@@ -664,7 +678,7 @@ def _by_kind(f: _File, parts: list, tint: str) -> list[tuple[str, list[str]]]:
 def _room(f: _File, s: Storey, n: int, name: str, shape: Polygon, place: str) -> str:
     at = f.place(place)
     item = f.prism(shape, 0, s.tall)
-    room = f.add(f"IFCSPACE('{_guid(f.title, 'IFCSPACE', s.name, n)}',{f.owner},'{n}',$,$,{at},"
+    room = f.add(f"IFCSPACE('{f.guid('IFCSPACE', s.name, n)}',{f.owner},'{n}',$,$,{at},"
                  f"{f.shape([item], 'SweptSolid')},{_text(name)},.ELEMENT.,.INTERNAL.,$)")
     f.values(room, "Pset_SpaceCommon", NetPlannedArea=shape.area)
     return room

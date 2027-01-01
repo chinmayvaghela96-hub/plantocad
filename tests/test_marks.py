@@ -151,6 +151,38 @@ def test_a_word_that_ran_together_is_no_line():
     assert [s.kind for s in said] == ["line"] * 4 + ["other"]
 
 
+def _arrow(m, tail, tip, gap=None):
+    d = np.subtract(tip, tail) / math.dist(tail, tip)
+    cv2.line(m, tail, tip, 1, 5)
+    for turn in (150, 210):
+        c, t = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+        barb = np.add(tip, 26 * np.array([c * d[0] - t * d[1], t * d[0] + c * d[1]]))
+        cv2.line(m, tip, tuple(np.round(barb).astype(int).tolist()), 1, 5)
+    if gap:  # a printed line ran through the shaft
+        at = np.add(tail, np.subtract(tip, tail) * gap)
+        cv2.circle(m, tuple(np.round(at).astype(int).tolist()), 7, 0, -1)
+
+
+@pytest.mark.parametrize("other", [((560, 260), (316, 168)), ((330, 420), (306, 170))])
+@pytest.mark.parametrize("gap", [None, 0.5])
+def test_two_arrows_whose_tips_come_close_are_two(other, gap):
+    def both(m):
+        _arrow(m, (40, 40), (300, 150), gap)
+        _arrow(m, *other, gap)
+
+    word = find.words.Word("move", 1.0, (900, 900), 100, 40)
+    got = [s for s in find._apart([_drawn(600, both)], [word]) if s.size > 60]
+    assert [s.kind for s in got] == ["arrow", "arrow"]
+    for tail, tip in (((40, 40), (300, 150)), other):
+        assert any(math.dist(s.ends[0], tail) < 12 and math.dist(s.ends[1], tip) < 12 for s in got)
+
+
+def test_one_arrow_with_a_gap_stays_one():
+    word = find.words.Word("move", 1.0, (900, 900), 100, 40)
+    one = _drawn(600, lambda m: _arrow(m, (40, 40), (420, 200), 0.5))
+    assert len(find._apart([one], [word])) == 1
+
+
 def test_the_other_strokes():
     def kind(*lines):
         m = np.zeros((280, 280), np.uint8)
@@ -300,6 +332,54 @@ def test_what_the_words_name_counts(world):
     assert new.state != "ready" or new.sure <= 0.6 and "usual width" in new.why
     bare = meant(world, tip, "remove", **arrow)
     assert bare.state == "ask" or bare.ops == [{"op": "delete", "id": door.id}]
+
+
+@pytest.mark.parametrize("words", ["take out", "not needed", "no door", "scrap this", "eliminate",
+                                   "take it out", "not wanted"])
+def test_other_words_for_remove(world, words):
+    door = between(world, "door", "KITCHEN")
+    got = meant(world, middle(door), words, "loop")
+    assert got.ops == [{"op": "delete", "id": door.id}]
+
+
+def test_a_size_and_a_way_move_a_door(world):
+    """No door is made 150 wide to the right."""
+    door = between(world, "door", "KITCHEN")
+    way = "right" if abs(door.way[0]) > 0.9 else "up"
+    got = meant(world, middle(door), f"150 {way}", "loop")
+    assert got.ops[0]["op"] == "slide" and got.sure < mean.SURE and "meant" in got.why
+
+
+def test_of_two_walls_the_one_that_can_move_that_way(world):
+    """In a corner the hand is near two walls. Only one of them can go up."""
+    walls = world["m"].of("wall")
+    flat_ = next(e for e in walls if abs(e.way[0]) > 0.9 and e.long > 2)
+    side = min((e for e in walls if abs(e.way[1]) > 0.9 and e.long > 1),
+               key=lambda e: e.shape.distance(flat_.shape))
+    at = np.array(side.shape.intersection(flat_.shape.buffer(0.3)).centroid.coords[0])
+    got = meant(world, at, "move wall 100 up", "arrow", [(at + [0.9, 0.9]).tolist(), at.tolist()])
+    made = got.ops or [o for c in got.choices for o in c["ops"]]
+    assert made and all(o["op"] == "move" and abs(world["m"].elements[o["id"]].way[0]) > 0.9
+                        for o in made)
+
+
+def test_a_line_that_only_runs_over_a_name_does_not_strike_it_out(world):
+    label = next(i for i in world["items"].values() if i.kind == "text" and "KITCHEN" in i.text)
+    look = mean._Look(world["m"], world["rooms"], world["items"], False, 0.3)
+    at, long = np.array(world["m"].to_plan(label.text_center())), look.long[label.id][0]
+    a, b = at - [2.5 * long, 0], at + [1.5 * long, 0]
+    part = {"kind": "strike", "sure": 1.0, "ends": [a.tolist(), b.tolist()],
+            "box": [[a[0], a[1] - .1], [b[0], b[1] - .1], [b[0], b[1] + .1], [a[0], a[1] + .1]]}
+    box = [[a[0] - 1, a[1] - .1], [a[0], a[1] - .1], [a[0], a[1] + .1], [a[0] - 1, a[1] + .1]]
+
+    def read(text, part):
+        return mean.mean_of({"parts": [part], "text": text, "read": 1.0, "box": box}, look)
+
+    over = read("omit", part)
+    assert over.state != "ready" or over.ops[0]["op"] != "erase"
+    half = [(at - [long / 2, 0]).tolist(), (at + [long / 2, 0]).tolist()]
+    name = read("Store", part | {"ends": half})
+    assert name.ops[0]["op"] == "write" and name.ops[0]["item"] == label.id
 
 
 def test_a_written_way_says_that_the_wall_moves(world):

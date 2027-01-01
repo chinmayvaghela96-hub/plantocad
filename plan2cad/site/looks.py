@@ -417,28 +417,28 @@ def by_rules(s: Sheet, asked: Rules) -> None:
     if not issues:
         return
     better, _, mended, _ = comply.mend(s.plan, wish) if asked.fixes else (s.plan, 0, [], 0)
-    done = {(i.key, i.room): i.done for i in mended if i.done}
-    new = _new_openings(s.plan, better) if s.model is not None else {}
+    done = {(i.key, i.index): i.done for i in mended if i.done}
+    new = _new_openings(s.plan, better, by_index=True) if s.model is not None else {}
     for i in issues:
-        fix = done.get((i.key, i.room), "")
+        fix = done.get((i.key, i.index), "")
         s.findings.append(Finding(
             "rule", True if i.law and s.found["scale"]["proven"] else None, i.text,
             f"{i.why} ({book})", i.at, fix=fix[:1].upper() + fix[1:],
-            ops=[op for old, o in new.get(i.room, ()) for op in _opening_ops(s, old, o)]
+            ops=[op for old, o in new.get(i.index, ()) for op in _opening_ops(s, old, o)]
             if i.key in ("window", "light", "vent", "stairlight", "entry") else []))
 
 
-def _new_openings(was: rooms.Plan, now: rooms.Plan) -> dict[str, list[tuple]]:
+def _new_openings(was: rooms.Plan, now: rooms.Plan, *, by_index=False) -> dict:
     """{room: (opening before or None, opening now)} where no wall of the room has moved."""
     out = defaultdict(list)
-    for a, b in zip(was.rooms, now.rooms):
+    for i, (a, b) in enumerate(zip(was.rooms, now.rooms)):
         if not a.shape.equals_exact(b.shape, 1e-6):
             continue
         for o in b.openings:
             if any(o.kind == p.kind and o.shape.equals_exact(p.shape, 1e-6) for p in a.openings):
                 continue
             old = [p for p in a.openings if p.kind == o.kind and p.shape.intersects(o.shape)]
-            out[a.name].append((old[0] if old else None, o))
+            out[i if by_index else a.name].append((old[0] if old else None, o))
     return out
 
 
@@ -493,14 +493,15 @@ def over_each_other(sheets: list[Sheet]) -> None:
                 f"{say(far * 1000, s)} between them", t.area.envelope.buffer(0.1),
                 fix="Put both stairs in one place"))
         for r in s.plan.rooms:
-            if r.kind != "shaft":
+            if r.kind != "shaft" or not r.name.strip():
                 continue
             here = shapely.affinity.translate(r.shape, x, y)
             same = [b for b in below.plan.rooms if b.kind == "shaft"
-                    and b.name.split()[0] == r.name.split()[0]]
+                    and b.name.split()[:1] == r.name.split()[:1]]
             if not same:
                 continue
-            best = max(same, key=lambda b: b.shape.intersection(here).area)
+            best = max(same, key=lambda b: (b.shape.intersection(here).area,
+                                            -b.shape.centroid.distance(here.centroid)))
             off = math.dist(best.shape.centroid.coords[0], here.centroid.coords[0])
             alike = 0.85 < best.shape.area / here.area < 1.18
             if off < 0.05:
@@ -510,5 +511,5 @@ def over_each_other(sheets: list[Sheet]) -> None:
                     "floor", True, f"{r.name} is {say(off * 1000, s)} beside the one of the "
                     f"{below.name.lower()}", "A shaft must run straight up", r.shape,
                     fix="Put the shaft in one place on every floor"))
-        if good:
+        if good and good == len(s.plan.stairs) + sum(r.kind == "shaft" for r in s.plan.rooms):
             s.passed.append(f"Stairs and shafts stand over the {below.name.lower()}")

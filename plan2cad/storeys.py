@@ -25,7 +25,8 @@ _AREA = re.compile(r"\W*\b[\d,.]+\s*(?:s\.?\s?ft|sft|sq\.?\s?\w+|m2|m\u00b2)\b.*
 _STOREY = re.compile(
     rf"\b(?:(?:lower |upper )?ground|(?:(?:{'|'.join(_TENS)})[ -])?(?:{'|'.join(_WORDS[1:])})|"
     r"\d{1,2}\s*(?:st|nd|rd|th)|loft|attic|"
-    r"basement|stilt|mezzanine|penthouse|cellar)(?:\s+parking)?\s+(?:floor|level|storey|story)\b",
+    r"basement|stilt|mezzanine|penthouse|cellar)(?:\s+(?:basement|cellar))?"
+    r"(?:\s+parking)?\s+(?:floor|level|storey|story)\b",
     re.I)
 _PART = re.compile(
     r"\b(?:block|wing|tower|type|unit|part|phase|east|west side|north|south)\b", re.I)
@@ -78,6 +79,9 @@ def level_of(text: str) -> float | None:
     number = re.search(r"\b(\d{1,2})\s*(?:st|nd|rd|th)\b|\b(?:floor|level|lvl|storey|story)"
                        r"\s*[-:#]?\s*0*(\d{1,2})\b", text)
     if re.search(r"\b(?:basement|cellar)\b", text):
+        for n, word in enumerate(_WORDS[1:], 1):
+            if re.search(rf"\b{word}\s+(?:basement|cellar)\b", text):
+                return -float(n)
         deep = number or re.search(r"\b(?:basement|cellar)\s*[-:#]?\s*0*(\d)\b", text)
         return -float(next(g for g in deep.groups() if g)) if deep else -1.0
     if re.search(r"\bstilt\b", text):

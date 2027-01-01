@@ -151,3 +151,10 @@ def test_a_door_moves_along_the_wall_and_the_wall_stays():
 def test_a_window_becomes_a_door():
     got = one("kitchen window on the bottom wall becomes a door")
     assert (got["do"], got["into"], got["where"]["side"]) == ("kind", "door", "bottom")
+
+
+def test_rm_in_a_name_is_part_of_the_name():
+    """With a room that is only called ROOM on the same plan, "Room to gym" became the name."""
+    for rooms in (["DRESSING RM", "ROOM"], ["ROOM", "STORE RM.", "DRESSING RM"]):
+        assert parse("rename DRESSING RM to Gym", rooms, False) == [
+            {"do": "rename", "room": "DRESSING RM", "name": "Gym"}]

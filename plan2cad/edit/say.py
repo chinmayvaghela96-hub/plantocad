@@ -261,7 +261,7 @@ class Names:
         self.calls: dict[str, set[int]] = {}
         self.kinds: dict[str, list[int]] = {}
         for n, name in enumerate(self.rooms):
-            plain = _words(name)
+            plain = re.sub(r"\brm\b", "room", _words(name))  # as in the sentence
             kind = kind_of(name)
             self.kinds.setdefault(kind, []).append(n)
             number = (re.search(r"\d+$", plain) or [""])[0]

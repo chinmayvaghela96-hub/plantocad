@@ -30,7 +30,11 @@ JUNK = 3e-3
 SEEN = 0.004  # a sign that is nowhere as likely as this is not there
 
 VERBS = """delete remove omit cancel demolish move shift slide change make convert add provide give
-    increase reduce decrease extend relocate flip reverse close open swap raise lower""".split()
+    increase reduce decrease extend relocate flip reverse close open swap raise lower push pull
+    slide rename call erase eliminate dismantle scrap drop take put fix replace widen""".split()
+# Said as one, so that the second word helps to read the first.
+ORDERS = ("take out", "not needed", "not required", "not wanted", "no need", "no door",
+          "no window", "no wall", "change to", "call it", "knock down", "move to")
 THINGS = "door window wall opening room partition".split()
 WAYS = "left right up down".split()
 HOW = "wide thick wider narrower deeper deep high longer smaller bigger larger thk".split()
@@ -118,7 +122,8 @@ class _Book:
 
     def __init__(self, names: tuple[str, ...] = ()):
         words: dict[str, tuple[str, float]] = {}
-        for kind, some in (("verb", VERBS), ("thing", THINGS), ("way", WAYS), ("how", HOW),
+        for kind, some in (("verb", [*VERBS, *ORDERS]), ("thing", THINGS), ("way", WAYS),
+                           ("how", HOW),
                            ("small", SMALL), ("room", ROOMS), ("other", OTHER),
                            ("unit", ("mm", "cm", "m", "ft", "feet", "inch"))):
             for w in some:

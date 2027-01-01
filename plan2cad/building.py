@@ -35,7 +35,10 @@ class _Floor:
             plan, origin, _ = layout(items, mm_per_unit, box)
         except DrawingError as exc:
             raise DrawingError(f"{name}: {exc}") from exc
-        self.solids, self.warnings, self.counts = cad.solids_of(plan, height)
+        try:
+            self.solids, self.warnings, self.counts = cad.solids_of(plan, height)
+        except cad.CadConversionError as exc:
+            raise DrawingError(f"{name}: {exc}") from exc
         self.walls = plan.filled
         self.drawn = plan.drawn if plan.drawn is not None else plan.filled  # stacked by these
         self.strips = [r.footprint for r in plan.runs]
@@ -402,6 +405,11 @@ def build(floors: list[dict], wall_height_m: float | None = 3.0, rail_height_m: 
     """
     if not floors:
         raise DrawingError("Add at least one floor first.")
+    if any(type(f.get("times", 1)) is not int or f.get("times", 1) < 1 for f in floors):
+        raise DrawingError("Enter a positive whole number of repeats for each floor.")
+    if wall_height_m is not None and (
+            not isinstance(wall_height_m, (int, float)) or not 0 < wall_height_m < math.inf):
+        raise DrawingError("Enter a positive, finite wall height in metres.")
     if sum(f.get("times", 1) for f in floors) > MOST_FLOORS:
         raise DrawingError(f"A building can have up to {MOST_FLOORS} floors here.")
 
@@ -445,6 +453,15 @@ def build(floors: list[dict], wall_height_m: float | None = 3.0, rail_height_m: 
                                   for p in floor.found.places]})
     levels = [(made[n], name) for n, name in storeys.stacked(
         [{"name": f.name, "times": f.times} for f in made])]
+    # View and COLLADA group parts by name. Keep each storey independently selectable.
+    used = {"Roof"} if len(levels) > 1 else set()
+    for i, (floor, name) in enumerate(levels):
+        label, number = name, 1
+        while label in used:
+            number += 1
+            label = f"{name} ({number})"
+        levels[i] = floor, label
+        used.add(label)
     for n, floor in enumerate(made):  # the first storey made from it, in the order of the groups
         report[n]["level"] = min((i for i, (f, _) in enumerate(levels) if f is floor), default=0)
     solids: list = []

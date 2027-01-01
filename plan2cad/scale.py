@@ -8,7 +8,7 @@ reported instead of being averaged in.
 import math
 import re
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 import shapely
@@ -17,12 +17,12 @@ from shapely.strtree import STRtree
 from .cad_export import _WALL_NAME
 from .model import DIMS, Item, Pt
 
-_FEET = r"(?P<ft>\d+(?:\.\d+)?)\s*(?:'|’|′|ft\b|feet\b)"
-_INCH = r"(?P<in>\d+(?:\.\d+)?)?(?:[\s-]*(?P<num>\d+)\s*/\s*(?P<den>\d+))?\s*(?:\"|”|″|''|in\b)?"
-_FEET_INCHES = re.compile(rf"^{_FEET}[\s–-]*{_INCH}$", re.I)
-_INCHES = re.compile(
-    r"^(?P<in>\d+(?:\.\d+)?)(?:[\s-]+(?P<num>\d+)/(?P<den>\d+))?\s*(?:\"|”|″|'')$"
-)
+_FEET = r"(?P<ft>\d+(?:[.,]\d+)?)\s*(?:'|’|′|ft\b|feet\b)"
+_INCH = r"(?:(?P<in>\d+(?:\.\d+)?)(?!\d))?(?:[\s-]*(?P<num>\d+)\s*/\s*(?P<den>\d+))?"
+_MARK = r"""(?:"|”|″|''|in\b)"""
+_FEET_INCHES = re.compile(rf"^{_FEET}[\s–-]*{_INCH}\s*{_MARK}?$", re.I)
+_INCHES = re.compile(rf"^(?=\d){_INCH}\s*{_MARK}$", re.I)
+_IMPERIAL_UNIT = re.compile(r"""['’′"”″]|(?:ft|feet|in)\b""", re.I)
 _METRIC = re.compile(r"^(?P<value>\d+(?:[.,]\d+)?)\s*(?P<unit>mm|cm|m|mtr?s?\.?)?$", re.I)
 _SUFFIX = re.compile(r"\s*(clr|clear|typ|min|max)\b\.?$", re.I)
 _BOTH = re.compile(r"^([^\[\]()]+?)\s*[\[(]([^\[\]()]+)[\])]\s*(?:[a-z][a-z\s./]{0,24})?$", re.I)
@@ -32,7 +32,9 @@ _HALVES = re.compile(f"[{''.join(_PARTS)}]")
 _BY = re.compile(r"\s*[x×*]\s*", re.I)
 _NOTE_RATIO = re.compile(r"(?<![\d.])1\s*:\s*(\d{1,5})(?!\d)")
 _NOTE_IMPERIAL = re.compile(
-    r"(\d+(?:\.\d+)?|\d+\s*/\s*\d+)\s*(?:\"|”|″|'')\s*=\s*(\d+)\s*(?:'|’|′)"
+    rf"(?<![\d.,])((?:\d+[\s-]+)?\d+\s*/\s*\d+|\d+(?:[.,]\d+)?)\s*{_MARK}\s*=\s*"
+    rf"({_FEET}(?:[\s–-]*+(?=\d){_INCH}\s*{_MARK})?)",
+    re.I,
 )
 FLOOR_TITLE = re.compile(
     r"\b(?:floor|level|storey|house|unit|stilt|basement|typical|flat|apartment|lvl)\b"
@@ -60,26 +62,24 @@ def parse_length(text: str, bare: float | None = None) -> float | None:
 
     ``bare`` is the size in mm of a number written without a unit, once that is known.
     """
+    if len(text) > 256:  # bound numeric conversions and matching on damaged labels
+        return None
     if both := both_ways(text):  # 5.05 [16'-7"]: metres and feet must say the same
         one, two = (parse_length(part) for part in both.groups())
-        if not one or not two or ("'" in both[1]) == ("'" in both[2]) and '"' not in text or (
-                abs(one - two) > max(16, 0.012 * one)):
+        first, second = (bool(_IMPERIAL_UNIT.search(part)) for part in both.groups())
+        if not one or not two or first == second or abs(one - two) > max(16, 0.012 * one):
             return None
-        return one if "'" in both[2] or '"' in both[2] else two
-    text = plain_fractions(text.strip().replace("\u00a0", " "))
+        return one if second else two
+    text = plain_fractions(text.replace("\u00a0", " ").replace(",", ".")).strip()
     text = _SUFFIX.sub("", text)
-    match = _FEET_INCHES.match(text)
+    match = _FEET_INCHES.match(text) or _INCHES.match(text)
     if match:
         inches = float(match["in"] or 0)
         if match["num"]:
             if int(match["den"]) == 0:
                 return None
             inches += int(match["num"]) / int(match["den"])
-        return (float(match["ft"]) * 12 + inches) * 25.4 or None
-    match = _INCHES.match(text)
-    if match:
-        extra = int(match["num"]) / int(match["den"]) if match["num"] and match["den"] != "0" else 0
-        return (float(match["in"]) + extra) * 25.4 or None
+        return (float(match.groupdict().get("ft", 0)) * 12 + inches) * 25.4 or None
     match = _METRIC.match(text)
     if match:
         raw, unit = match["value"].replace(",", "."), (match["unit"] or "").lower()
@@ -115,13 +115,11 @@ def _notes(items: list[Item]) -> Counter:
         for match in _NOTE_RATIO.finditer(item.text):
             if int(match[1]) in _COMMON_RATIOS:
                 found[float(match[1]) * MM_PER_POINT] += 1
-        for match in _NOTE_IMPERIAL.finditer(item.text):
-            paper = match[1]
-            if "/" in paper:
-                top, bottom = paper.split("/")
-                paper = float(top) / float(bottom) if float(bottom) else 0
-            if float(paper):
-                found[int(match[2]) * 12 / float(paper) * MM_PER_POINT] += 1
+        for match in _NOTE_IMPERIAL.finditer(plain_fractions(item.text)):
+            paper = parse_length(match[1] + '"')
+            real = parse_length(match[2])
+            if paper and real and math.isfinite(ratio := real / paper):
+                found[ratio * MM_PER_POINT] += 1
     return found
 
 
@@ -256,6 +254,7 @@ class Match:
     lengths: list[tuple[float, float, float, list[int]]]  # (length, start, end, line ids)
     d: Pt
     offset: float
+    rows: list[float] = field(default_factory=list)  # one offset per candidate span
 
 
 def _distinct(values: list[float], gap: float, most: int = 6) -> list[float]:
@@ -324,6 +323,7 @@ def _match(text: Item, value: float, lines: _Lines) -> Match | None:
     reach = 0.75 * text.w + 2 * height
     along &= (low < reach) & (high > -reach)
     lengths = []
+    rows = []
     best_row = 0.0
     for row in np.unique(np.round(offset[along] / (0.05 * height))) * (0.05 * height):
         on_row = along & (np.abs(offset - row) < 0.06 * height)
@@ -358,10 +358,11 @@ def _match(text: Item, value: float, lines: _Lines) -> Match | None:
                 # Text sits near the middle, but drafters do nudge it.
                 if abs(s + e) / 2 <= 0.1 * length + height:
                     lengths.append((length, s, e, ids))
+                    rows.append(level)
                     best_row = level
     if not lengths:
         return None
-    return Match(text, value, lengths, d, best_row)
+    return Match(text, value, lengths, d, best_row, rows)
 
 
 def lines_of(items: list[Item]) -> "_Lines":
@@ -376,10 +377,10 @@ def stretches(text: Item, value: float, lines: "_Lines") -> list[dict]:
     if m is None:
         return []
     c, n = text.text_center(), (-m.d[1], m.d[0])
-    base = c[0] + m.offset * n[0], c[1] + m.offset * n[1]
     return [{"size": size, "off": abs(a + b) / 2 / text.h, "line": [
-        (base[0] + t * m.d[0], base[1] + t * m.d[1]) for t in (a, b)]}
-        for size, a, b, _ in m.lengths]
+        (c[0] + t * m.d[0] + offset * n[0], c[1] + t * m.d[1] + offset * n[1])
+        for t in (a, b)]}
+        for (size, a, b, _), offset in zip(m.lengths, m.rows)]
 
 
 def _has_unit(text: str) -> bool:
@@ -387,7 +388,7 @@ def _has_unit(text: str) -> bool:
 
 
 def imperial(matches: list[Match]) -> bool:
-    feet = sum(bool(re.search(r"['’′\"”″]", m.text.text)) for m in matches)
+    feet = sum(bool(_IMPERIAL_UNIT.search(m.text.text)) for m in matches)
     return feet > len(matches) / 2
 
 
@@ -662,9 +663,9 @@ def find_scale(
             "mm_per_unit": declared, "source": "file", "agree": proven[1] if proven else 0,
             "of": len(matches), "proven": True, "note": "",
         }
-    noted = scale_note(items, page)
+    noted = None if cad else scale_note(items, page)
     if proven:
-        value = snap_to_standard(proven[0])
+        value = proven[0] if cad else snap_to_standard(proven[0])
         note = ""
         if noted and abs(noted / value - 1) > 0.01:
             note = "The scale note on the sheet does not match the written sizes. " \
@@ -675,7 +676,7 @@ def find_scale(
         }
     rooms = from_rooms(items)
     if rooms:
-        value = snap_to_standard(rooms[0])
+        value = rooms[0] if cad else snap_to_standard(rooms[0])
         ratios = [r * MM_PER_POINT for r in _COMMON_RATIOS]
         close = min([*ratios, *([noted] if noted else [])], key=lambda r: abs(value / r - 1))
         if not cad and abs(value / close - 1) <= 0.004:
@@ -760,10 +761,12 @@ def check_dimensions(matches: list[Match], mm_per_unit: float) -> tuple[list[dic
         if ok:
             used.update(ids)
         c, n = match.text.text_center(), (-match.d[1], match.d[0])
+        offset = (match.rows[match.lengths.index((length, start, end, ids))]
+                  if match.rows else match.offset)
         ends = [
             (
-                c[0] + t * match.d[0] + match.offset * n[0],
-                c[1] + t * match.d[1] + match.offset * n[1],
+                c[0] + t * match.d[0] + offset * n[0],
+                c[1] + t * match.d[1] + offset * n[1],
             )
             for t in (start, end)
         ]

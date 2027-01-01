@@ -1,16 +1,22 @@
-"""Web server. Files are converted in memory and never stored."""
+"""Local web server. Large uploads may use temporary files."""
 
 import hashlib
 import json
 import math
+import re
 import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse, Response
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.exception_handlers import http_exception_handler
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.datastructures import Headers
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.formparsers import MultiPartException
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from . import boq, building, convert, dwg, kind, licence, studies, working
 from .compare_api import router as comparing
@@ -22,12 +28,16 @@ from .edit.marked import router as marking_up
 from .edit.options import router as laying
 from .model import LAYERS, DrawingError, Items, item_from_dict
 from .project.api import router as projects
-from .roads.api import router as roads
+from .roads import api as road_api
 from .roads.marking_api import router as lane_marking
 from .site.api import router as land_tools
 from .update_api import router as updating
 
 MAX_BYTES = 50 * 1024 * 1024
+# A set of floors, a plot and a template go up together. Parts above 1 MB wait on the disk.
+MAX_FORM = 6 * MAX_BYTES + 1024 * 1024
+_HOST = re.compile(r"(localhost|127\.0\.0\.1|\[::1\])(?::([0-9]{1,5}))?")
+_LARGE = "The request is too large. Choose smaller files or send fewer together."
 PARTS = ("dims", "tags", "rooms", "schedule")
 Units = Literal["mm", "ft"]
 Paper = Literal["A3", "A2", "A1"]
@@ -43,7 +53,85 @@ async def _start(_: FastAPI):
     yield
 
 
+def _local(scope: Scope, headers: Headers) -> bool:
+    hosts = headers.getlist("host")
+    if len(hosts) != 1:
+        return False
+    host = hosts[0].lower()
+    match = _HOST.fullmatch(host)
+    if not match:
+        # Only the in-process Starlette transport uses this peer name.
+        return host == "testserver" and (scope.get("client") or ("",))[0] == "testclient"
+    return not match[2] or 0 < int(match[2]) <= 65535
+
+
+def _same_origin(scope: Scope, headers: Headers) -> bool:
+    origins = headers.getlist("origin")
+    if origins and origins != [f"{scope['scheme']}://{headers['host'].lower()}"]:
+        return False
+    if scope["method"] in ("GET", "HEAD") and not scope["path"].startswith("/api/"):
+        return True
+    # Native clients may send neither header. Browsers report cross-site form posts
+    # even when the page has no permission to read the response.
+    # "none": the user typed the address, which no page can imitate.
+    sites = headers.getlist("sec-fetch-site")
+    reads = scope["method"] in ("GET", "HEAD")
+    return (not sites or sites == ["same-origin"] or reads and sites == ["none"]) and (
+        reads or headers.get("sec-fetch-mode") != "no-cors")
+
+
+class _LocalRequests:
+    """Check the request before parsing forms, including bodies with no declared size."""
+
+    def __init__(self, app: ASGIApp):
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        headers = Headers(scope=scope)
+        if not _local(scope, headers):
+            return await JSONResponse({"detail": "Open the local server."}, 400)(
+                scope, receive, send)
+        if not _same_origin(scope, headers):
+            return await JSONResponse({"detail": "Use the local plan2cad page."}, 403)(
+                scope, receive, send)
+
+        video = scope["method"] == "POST" and scope["path"] == "/api/roads/video"
+        multipart = headers.get("content-type", "").lower().startswith("multipart/form-data")
+        limit = road_api.MOST if video else MAX_FORM if multipart else MAX_BYTES
+        lengths = headers.getlist("content-length")
+        if lengths:
+            if len(lengths) != 1 or not re.fullmatch("[0-9]{1,20}", lengths[0]):
+                return await JSONResponse({"detail": "Send a valid file size."}, 400)(
+                    scope, receive, send)
+            if int(lengths[0]) > limit:
+                return await JSONResponse({"detail": _LARGE}, 413)(scope, receive, send)
+
+        async def counted() -> Message:
+            nonlocal limit
+            message = await receive()
+            limit -= len(message.get("body", b""))
+            if limit < 0:
+                if multipart and not video:
+                    # Starlette closes partially spooled files on this exception.
+                    scope.setdefault("state", {})["too_large"] = True
+                    raise MultiPartException(_LARGE)
+                raise HTTPException(413, _LARGE)
+            return message
+
+        await self.app(scope, counted, send)
+
+
 app = FastAPI(title="plan2cad", lifespan=_start, dependencies=[Depends(licence.guard)])
+app.add_middleware(_LocalRequests)
+
+
+@app.exception_handler(400)
+async def _bad_request(request: Request, exc: StarletteHTTPException) -> Response:
+    if getattr(request.state, "too_large", False):
+        return JSONResponse({"detail": _LARGE}, 413)
+    return await http_exception_handler(request, exc)
 
 
 def _bytes(file: UploadFile) -> bytes:
@@ -62,7 +150,7 @@ def _drawing(drawing: UploadFile):
             items = Items(items)
             items.key = hashlib.sha256(content).hexdigest()
         return items, *rest
-    except ValueError as exc:
+    except (ValueError, RecursionError, OverflowError) as exc:
         raise HTTPException(422, "The drawing data is not valid.") from exc
 
 
@@ -85,8 +173,10 @@ def _parsed(data: dict):
 def _numbers(values, count: int) -> list[float] | None:
     if values is None:
         return None
+    if not isinstance(values, (list, tuple)) or len(values) != count:
+        raise ValueError("bad shape")
     numbers = [float(v) for v in values]
-    if len(numbers) != count or not all(map(math.isfinite, numbers)):
+    if not all(map(math.isfinite, numbers)):
         raise ValueError("bad numbers")
     return numbers
 
@@ -178,7 +268,7 @@ def whole_building(
             items, scale, box, _ = _parsed(floor)
             found.append({"name": name, "items": items, "mm_per_unit": scale, "box": box,
                           "times": times, "shift": shift})
-    except (ValueError, TypeError, AttributeError) as exc:
+    except (ValueError, TypeError, AttributeError, RecursionError, OverflowError) as exc:
         raise HTTPException(422, "The drawing data is not valid.") from exc
     try:
         return building.build(found, None if find_height else wall_height_m, rail_height_m,
@@ -304,7 +394,7 @@ app.include_router(editing)
 app.include_router(answering)
 app.include_router(marking_up)
 app.include_router(laying)
-app.include_router(roads)
+app.include_router(road_api.router)
 app.include_router(comparing)
 app.include_router(projects)
 app.include_router(cost.router)

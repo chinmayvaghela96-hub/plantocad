@@ -166,7 +166,7 @@ def _usual_levels(b: Building, openings) -> list[tuple[float, str]]:
     if b.plinth:
         marks.append((-b.plinth * 1000, "GROUND"))
     if openings:
-        heads = [o[3] for o in openings]
+        heads = [min(o[3], b.wall) for o in openings]
         head = max(set(heads), key=heads.count)
         marks.append((head * 1000, "LINTEL"))
         sills = [o[2] for o in openings if o[2]]
@@ -520,6 +520,8 @@ def _around(plan: list[float], items: list[Item], reach: float, near: float):
 def make(items: list[Item], mm_per_unit: float, plan_box=None, *, units="mm", paper="A3",
          wall_height_m=3.0, plinth_m=0.45, project="", by="", date="") -> dict:
     """All sheets, and what the CAD file needs besides."""
+    if not isinstance(wall_height_m, (int, float)) or not 0 < wall_height_m < math.inf:
+        raise DrawingError("Enter a positive, finite wall height in metres.")
     if not 0 <= plinth_m <= 3:
         raise DrawingError("The plinth height must be between 0 and 3 m.")
     plan, origin, _ = convert.layout(items, mm_per_unit, plan_box)
@@ -601,9 +603,9 @@ def make(items: list[Item], mm_per_unit: float, plan_box=None, *, units="mm", pa
         _cut_mark(marks_only, a, b, look, name, h)
     view.strokes += marks_only.strokes
     table_w = 88 if marks["schedule"] else 0
-    note = ("Widths are taken from the plan. Heights marked in the schedule, floor, slab and "
-            "plinth levels are standard values: confirm before building. Structure and "
-            "foundations by the engineer.")
+    note = ("Widths come from the plan. Confirm the chosen wall and plinth heights and the "
+            "assumed slab and opening sizes before building. Ask a structural engineer to "
+            "check the structure and foundations.")
     info = {"project": project or "-", "by": by or "-", "date": date or "-"}
     sheets = []
     m, bottom = MARGIN + 4, MARGIN + STRIP + 4

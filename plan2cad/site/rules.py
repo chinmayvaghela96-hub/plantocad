@@ -15,6 +15,8 @@ Delhi: MPD-2047 plotted housing.
 import math
 from dataclasses import dataclass, field
 
+from ..model import DrawingError
+
 GUJARAT = "CGDCR 2017, as amended to November 2026"
 HOUSE, FLATS, SHOPS = "house", "flats", "shops"
 FACTORY, PARK, HOTEL, OFFICE = "factory", "park", "hotel", "office"  # Gujarat only
@@ -104,6 +106,8 @@ def _band(value: float, steps, *, below: bool = False):
 def fsi(place: Place, zone: str, road: float, area: float,
         use: str = "") -> tuple[float, float, str]:
     """FSI that comes with the plot, the most that can be bought, and the clause."""
+    if any(not isinstance(v, (int, float)) or not 0 < v < INF for v in (road, area)):
+        raise DrawingError("Give a positive road width and plot area.")
     if place.kind == "delhi":
         far = _band(area, ((100, 3.5), (250, 3.0), (750, 2.25), (INF, 2.0)))
         return far, far, "table 7.2"
@@ -116,7 +120,10 @@ def fsi(place: Place, zone: str, road: float, area: float,
         return 1.0, 1.6, "order of 20 September 2025"
     if use == FACTORY:
         return *place.works, "industrial zone, tables 6.6 to 6.18"
-    base, most = place.fsi.get(zone) or next(iter(place.fsi.values()))
+    if not place.fsi or zone and zone not in place.fsi:
+        raise DrawingError("Choose a listed zone for this place.")
+    zone = zone or next(iter(place.fsi))
+    base, most = place.fsi[zone]
     if use in (HOTEL, OFFICE):
         base = min(0.6, base)
         return base, FREE if use == HOTEL else base + 0.7, "hotel and office rules 2024, 6.2"
@@ -221,7 +228,7 @@ def _spaces(use: str, area: float, built: float, flat: float) -> dict:
     """Cars and scooters of Maharashtra, before the factor of the city in table 8-C."""
     carpet, clause = 0.75 * built, "table 8-B"
     if use == SHOPS:
-        n = math.ceil(carpet / 100 - 1e-6)
+        n = math.ceil(carpet / 100)
         return {"cars": 2 * n, "scooters": 6 * n, "clause": clause, "how": "shops: 2 cars and 6 "
                 "scooters for each 100 sq m of carpet, taken as 75% of the built area"}
     if use == HOUSE:
@@ -229,7 +236,8 @@ def _spaces(use: str, area: float, built: float, flat: float) -> dict:
             return {"cars": 0, "scooters": 0, "clause": clause, "how": "none for a single house "
                     "on up to 300 sq m"}
         return {"cars": 2 if carpet >= 150 else 1, "scooters": 1, "clause": clause, "how": ""}
-    homes = max(1, int(carpet / flat))
+    count = carpet / flat
+    homes = max(1, int(count + 2 * math.ulp(count)))  # multiply and divide can each round down
     cars = 2 if flat >= 150 else 1 if flat >= 80 else 0.5 if flat > 30 else 0
     more = [math.ceil(homes * n * 1.05 - 1e-6) for n in (cars, 1)]
     return {"cars": more[0], "scooters": more[1], "clause": clause, "how": f"{homes} flats of "
@@ -239,12 +247,16 @@ def _spaces(use: str, area: float, built: float, flat: float) -> dict:
 def parking(place: Place, use: str, area: float, built: float, footprint: float,
             flat: float = 60.0) -> dict | None:
     """Parking area in square metres, or cars for a house and in Maharashtra."""
+    if any(not isinstance(v, (int, float)) or not 0 <= v < INF for v in (area, built, footprint)) \
+            or place.kind == "maharashtra" and use == FLATS and (
+                not isinstance(flat, (int, float)) or not 0 < flat < INF):
+        raise DrawingError("Check the plot, building and parking areas and the size of a flat.")
     if place.kind == "maharashtra":
         return _spaces(use, area, built, flat)
     if place.kind != "gujarat":
         return None
     if use == HOUSE:
-        cars = 0 if footprint <= 100 else 1 + max(0, int((footprint - 300 + 99.999) // 100))
+        cars = 0 if footprint <= 100 else 1 + max(0, math.ceil((footprint - 300) / 100))
         return {"cars": cars, "clause": "table 6.45"}
     if use in (FACTORY, PARK):
         return {"area": built * 0.1, "share": 0.1, "visitors": 0, "clause": "table 6.45"}
@@ -293,6 +305,8 @@ def use_check(place: Place, use: str, road: float,
     if use == FLATS:
         # R3 of Vadodara counts as R2 in table 6.2.
         if zone == "R3" and zone in place.fsi and place.name != PLACES["vuda"].name:
+            if road < 9:
+                return False, "Flats need a road of at least 9 m even in a transit zone", clause
             return None, "In zone R3 flats are allowed only up to 200 m from the road in a " \
                 "transit zone", "table 6.2"
         if old:
@@ -389,18 +403,21 @@ VOLTS = ((11, 2.5), (22, 3.0), (33, 7.5), (66, 9.0), (110, 11.0), (132, 13.5), (
 
 
 def line_distance(kilovolts: float) -> float:
-    return _band(kilovolts - 0.5, VOLTS)
+    if not isinstance(kilovolts, (int, float)) or not 0 < kilovolts <= VOLTS[-1][0]:
+        raise DrawingError("Give a positive voltage up to 1200 kV or verify clearance separately.")
+    return _band(kilovolts, VOLTS)
 
 
 def stairs(place: Place, use: str, height: float) -> str | None:
     if place.kind == "maharashtra":
         if use == HOUSE and height <= 10:
             return "0.75 m wide at least"
+        high = height + (0 if use == HOUSE else STILT)
         if use == SHOPS:
             wide = 1.5
         else:
-            wide = 1.0 if height <= 15 else 1.2 if height + STILT <= 24 else 1.5
-        two = " Two stairs, one of them a fire escape" if height + STILT > 24 else ""
+            wide = 1.0 if height <= 15 else 1.2 if high <= 24 else 1.5
+        two = " Two stairs, one of them a fire escape" if high > 24 else ""
         return f"{wide:g} m wide at least.{two}"
     if use in (FACTORY, PARK):
         return "1.5 m wide, tread 300, riser up to 160 mm"

@@ -12,6 +12,7 @@ import tempfile
 from pathlib import Path
 
 from ezdxf import colors
+from ezdxf.filemanagement import dxf_stream_info
 
 from .dxf_reader import opened
 from .model import DrawingError
@@ -86,7 +87,10 @@ def _objects(content: bytes):
 
     Reading a big road drawing in full takes half a minute. Counting needs four of its tags.
     """
-    lines = content.decode("utf-8", "surrogateescape").split("\n")
+    encoding = "utf-8"
+    if not content.isascii() and b"$ACADVER" in content:
+        encoding = dxf_stream_info(io.StringIO(content.decode("latin-1"))).encoding
+    lines = content.decode(encoding, "surrogateescape").split("\n")
     codes, values = lines[::2], lines[1::2]
     section = kind = layer = ""
     paper = fresh = False
@@ -153,10 +157,13 @@ def _plain_colors(content: bytes) -> bytes:
             if tag == "62" and not done:
                 spot = len(out) + 1
             elif tag == "62":  # the exact colour stood before it and counts
+                if value.strip().startswith("-"):
+                    out[spot] = "-" + out[spot].lstrip("-")
                 continue
             else:
                 n, done = plain_color(tuple(colors.int2rgb(int(value) & 0xffffff))), True
                 if spot is None:
+                    spot = len(out) + 1
                     code, value = code.replace("420", " 62"), f"{n}{end}"
                 else:  # a layer that is switched off has a number below zero
                     out[spot] = f"{'-' * out[spot].strip().startswith('-')}{n}{end}"

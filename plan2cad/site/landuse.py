@@ -5,9 +5,11 @@ has mapped stays white. It gets a number, so that it can be looked up on the gro
 the list and read back.
 """
 
+import csv
 import io
 import math
 import re
+import zipfile
 from collections import defaultdict
 from dataclasses import dataclass, field, replace
 
@@ -195,8 +197,8 @@ def around_place(place: around.Place, wish: Wish) -> Ground:
         take(shape, use, name if use not in ("residential", "commercial") else "")
     made += [Piece(rest, "")]
     pieces = _blocks(made, frame.difference(ways).difference(water), wish.each)
-    pieces += [Piece(p, "water") for p in _solid(water, 20)]
-    pieces += [Piece(p, "transport", "Roads and railway") for p in _solid(ways, 1)]
+    pieces += [Piece(p, "water") for p in _solid(water)]
+    pieces += [Piece(p, "transport", "Roads and railway") for p in _solid(ways)]
     return Ground(pieces, frame, [_with(h, k) for h, k in zip(houses, kinds, strict=True)], place,
                   [MAPS])
 
@@ -259,9 +261,8 @@ def plots(content: bytes, name: str, page: int = 1) -> Ground:
     ways = near.difference(whole)
     if land.roads is not None:  # drawn over the plots
         ways = ways.union(land.roads)
-        for p in pieces:
-            p.shape = max(_solid(p.shape.difference(land.roads)), default=p.shape,
-                          key=lambda g: g.area)
+        pieces = [replace(p, shape=g) for p in pieces
+                  for g in _solid(p.shape.difference(land.roads))]
     pieces += [Piece(g, "transport", "Roads", given=True) for g in _solid(ways.buffer(-0.5).buffer(
         0.5, join_style="mitre"), 20)]
     x0, y0, x1, y1 = near.bounds
@@ -279,15 +280,37 @@ _HEAD = {"no": r"^(no\b|number|plot|piece|survey|f\.?\s*p|s\.?\s*no|parcel)", "u
 
 def listed(content: bytes, name: str) -> list[dict]:
     """Rows with a number and a use, from CSV or from any sheet of an Excel file."""
+    if len(content) > 10_000_000:
+        raise DrawingError("Split the survey into files of at most 10 MB.")
     if name.rpartition(".")[2].lower() in ("xlsx", "xlsm"):
         try:
+            # Same archive budget as lists.sheets. Sparse sheets can expand further.
+            with zipfile.ZipFile(io.BytesIO(content)) as archive:
+                if len(archive.infolist()) > 300 or sum(
+                        i.file_size for i in archive.infolist()) > 60_000_000:
+                    raise DrawingError("This Excel file is too large.")
             book = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
-            sheets = [[["" if v is None else str(v).strip() for v in r]
-                       for r in s.iter_rows(values_only=True)] for s in book.worksheets]
+            sheets, cells = [], 0
+            try:
+                for sheet in book.worksheets:
+                    rows = []
+                    for row in sheet.iter_rows(values_only=True):
+                        cells += max(1, len(row))
+                        if cells > 1_000_000:
+                            raise DrawingError("Split the survey into smaller Excel files.")
+                        rows.append(["" if v is None else str(v).strip() for v in row])
+                    sheets.append(rows)
+            finally:
+                book.close()
+        except DrawingError:
+            raise
         except Exception as exc:
             raise DrawingError("This Excel file could not be opened.") from exc
     else:
-        sheets = [survey.rows(content, name)]
+        try:
+            sheets = [survey.rows(content, name)]
+        except csv.Error as exc:
+            raise DrawingError("Check the column lengths and separators in the survey.") from exc
     out = []
     for rows in sheets:
         where, first = {}, 0
@@ -312,20 +335,49 @@ def listed(content: bytes, name: str) -> list[dict]:
     return out
 
 
+def _number(text: str) -> str:
+    return re.sub(r"\d", lambda m: str(int(m[0])), text)
+
+
+def _coordinate(text: str) -> float | None:
+    if re.fullmatch(r"[+-]?\d+,\d+", text) and len(text.split(",")[1]) != 3:
+        text = text.replace(",", ".")
+    return survey._value(text)
+
+
 def fill(ground: Ground, rows: list[dict], paint=()) -> dict:
     """Writes the uses of the list, then the corrections by hand, into the pieces."""
-    by_no = {p.no: p for p in ground.pieces if p.no}
+    by_no = {}
+    for p in ground.pieces:
+        if p.no:
+            no = _number(p.no)
+            by_no[no] = None if no in by_no else p
     tree = shapely.STRtree([p.shape for p in ground.pieces])
     known = {u[0].lower(): key for key, u in USES.items() if key}
     got = {"rows": len(rows), "used": 0, "unread": [], "lost": []}
 
     def there(x, y) -> Piece | None:
         hit = tree.query(Point(x, y), predicate="within")
-        return ground.pieces[int(hit[0])] if len(hit) else None
+        return ground.pieces[int(hit[0])] if len(hit) == 1 else None
 
     for r in rows:
-        x, y = survey._value(r.get("x", "")), survey._value(r.get("y", ""))
-        piece = there(x, y) if x is not None and y is not None else by_no.get(r["no"])
+        east, north = r.get("x", "").strip(), r.get("y", "").strip()
+        piece = by_no.get(_number(r["no"]))
+        if east or north:
+            x, y = _coordinate(east), _coordinate(north)
+            if x is None or y is None:
+                piece = None
+            else:
+                # A single comma before three digits can mean thousands or decimals.
+                xs = {x, float(east.replace(",", "."))} if re.fullmatch(
+                    r"[+-]?\d+,\d{3}", east) else {x}
+                ys = {y, float(north.replace(",", "."))} if re.fullmatch(
+                    r"[+-]?\d+,\d{3}", north) else {y}
+                hits = {id(p): p for a in xs for b in ys if (p := there(a, b)) is not None}
+                if len(hits) == 1:
+                    piece = next(iter(hits.values()))
+                elif id(piece) not in hits:
+                    piece = None
         text = r["use"].strip().lower()
         if text in ("", USES[""][0].lower()):
             continue
@@ -352,7 +404,7 @@ def fill(ground: Ground, rows: list[dict], paint=()) -> dict:
 
 def number(pieces: list[Piece]) -> None:
     """From the top left, row by row, for the pieces that have no number of their own."""
-    taken = {p.no for p in pieces}
+    taken = {_number(p.no) for p in pieces}
     bare = [p for p in pieces if not p.no and p.name not in ("Roads and railway", "Roads")
             and p.use != "water"]
     bare.sort(key=lambda p: (-round(p.at.y / 60), p.at.x))
@@ -373,6 +425,15 @@ def _tone(color: str, by: float) -> str:
 
 
 def draw(ground: Ground, wish: Wish, rows: list[dict] | None = None) -> Drawing:
+    if not ground.pieces or any(p.shape.is_empty or not p.shape.is_valid or p.shape.area <= 0
+                                for p in ground.pieces):
+        raise DrawingError("Give a land-use map with closed pieces of positive area.")
+    if wish.size not in uses.SIZES or any(p.use not in USES for p in ground.pieces):
+        raise DrawingError("Choose a listed town size and land use.")
+    if not ground.place:
+        shapes = [p.shape for p in ground.pieces]
+        if math.fsum(p.area for p in shapes) > shapely.union_all(shapes).area + 1e-7:
+            raise DrawingError("Separate overlapping plots before adding up land uses.")
     ground = replace(ground, pieces=[replace(p) for p in ground.pieces])  # the map is kept
     pieces = ground.pieces
     number(pieces)
@@ -448,7 +509,7 @@ def _judge(d: Drawing, ground: Ground, wish: Wish, got: dict) -> None:
     if got["unread"]:
         d.check(False, f"These words were not understood: {', '.join(got['unread'][:5])}")
     if got["lost"]:
-        d.check(False, f"These numbers are not on the map: {', '.join(got['lost'][:8])}")
+        d.check(False, f"Check coordinates or numbers not on the map: {', '.join(got['lost'][:8])}")
     land = sum(area[u] for u in uses.DEVELOPED)
     n = list(uses.SIZES).index(wish.size)
     if known >= 70 and land > 0:
@@ -487,10 +548,11 @@ def _tables(d: Drawing, ground: Ground, wish: Wish) -> None:
         d.table("Developed land, compared", ["Use", "Here, %", f"{uses.SIZES[wish.size]}, %"],
                 rows)
     d.table("List for the survey", ["No.", "Use", "Sq m", "Name", "East", "North"], [
-        [int(p.no) if p.no.isdigit() else p.no, USES[p.use][0], round(p.shape.area), p.name,
-         round(p.at.x, 1), round(p.at.y, 1)]
+        [int(p.no) if re.fullmatch(r"[1-9][0-9]{0,14}", p.no) else p.no,
+         USES[p.use][0], round(p.shape.area), p.name,
+          p.at.x, p.at.y]
         for p in sorted((p for p in ground.pieces if p.no), key=lambda p: [
-            int(t) if t.isdigit() else 0 for t in re.split(r"(\d+)", p.no)])])
+            int(t) if t.isdecimal() and len(t) < 16 else 0 for t in re.split(r"(\d+)", p.no)])])
 
 
 def _model(d: Drawing, ground: Ground) -> None:

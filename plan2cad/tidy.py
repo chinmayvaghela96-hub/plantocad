@@ -17,7 +17,7 @@ _WHOLE = re.compile(r"(\d+\s*['’′][\s–-]*)?\d*$")
 def _join_fractions(items: list[Item]) -> set[int]:
     """AutoCAD stacks the 1 and the 2 of a half above each other as separate texts."""
     texts = [i for i in items if i.kind == "text" and i.h > 0]
-    small = [i for i in texts if i.text.isdigit() and len(i.text) <= 2 or i.text in "\"”″"]
+    small = [i for i in texts if i.text.isdecimal() and len(i.text) <= 2 or i.text in "\"”″"]
     if not small:
         return set()
     tree = STRtree([Point(i.pts[0]) for i in small])
@@ -220,17 +220,19 @@ def _join_dashes(items: list[Item], new) -> set[int]:
                 far = 1.3 * max(math.dist(path[k], path[k + 1]) for k in range(len(path) - 1))
                 rest = [(i, p) for i, p in bits.get((first.pen, first.src), ()) if all(
                     abs(math.dist(fit[0], q) - fit[1]) <= 0.12 for q in p)]
+                tails = set()
                 for end in (-1, 0):
                     near = [(math.dist(path[end], q), i.id, p if n == 0 else p[::-1])
                             for i, p in rest for n, q in enumerate(p)]
                     if near and 0.3 <= min(near)[0] <= far:
                         _, number, p = min(near)
                         path = [*path, *p] if end else [*p[::-1], *path]
-                        gone.add(number)
+                        tails.add(number)
                 if len(chain) == 3 and len(path) < 10 and not (
                         fit[1] <= 60 and 40 <= abs(arc_angles(fit[0], path)[2]) <= 200):
                     continue
                 a0, a1, _ = arc_angles(fit[0], path)
+                gone.update(tails)
                 new(first, kind="arc", c=fit[0], r=fit[1], a0=a0, a1=a1, dashed=True)
             gone |= {pool[m].id for m, _ in chain}
     return gone
