@@ -583,8 +583,15 @@ def draw(found: Found, shell: Shell, b: Build, plan=None, walls: str = "", roof:
             continue
         ang = math.radians(h.bearing + b.north)
         out = np.array([math.sin(ang), math.cos(ang)])
-        spot = np.array(h.at) + out * (0.35 + size)
-        d.text(spot, f"{heat / h.count:.0f} W" if warm else f"{h.area / h.count:.1f} sq m",
+        words = f"{heat / h.count:.0f} W" if warm else f"{h.area / h.count:.1f} sq m"
+        along = np.array([out[1], -out[0]]) * h.wide / 2
+        for deep in (0.0, 0.12):  # the opening itself
+            d.line([np.array(h.at) + out * deep - along, np.array(h.at) + out * deep + along],
+                   "OPENINGS", INK, 0.35)
+        # Beside a wall a word needs the room of half its length, above it that of half its height.
+        room = size * (0.5 + 0.28 * len(words) * abs(out[0]))
+        spot = np.array(h.at) + out * (0.4 + room)
+        d.text(spot, words,
                "HEAT", 1.8, color=_tone(heat / h.area) if warm else INK)
     _north(d, x1 + 0.55 * pad, y1 + 0.35 * pad, 0.4 * pad, b.north)
     _judge(d, found, shell)

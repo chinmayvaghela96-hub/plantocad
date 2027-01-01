@@ -198,6 +198,24 @@ def test_daylight_page():
     assert "sill" in bad("daylight", sill=2.5)
 
 
+def test_energy_page():
+    block = good("energy")
+    assert 5 < block["facts"]["energy.retv"] < 40
+    less = good("energy", wall="aac200", shgc=0.4)["facts"]["energy.retv"]
+    assert less < block["facts"]["energy.retv"]
+    assert good("energy", floors=5)["facts"]["energy.retv"] == block["facts"]["energy.retv"]
+    flat = good("energy", "flat.pdf", north=30)
+    assert flat["facts"]["energy.retv"] > 0 and len(flat["checks"]) >= 5
+    again = good("energy", "flat.pdf", north=30, wall="own", u_wall=5)
+    assert again["facts"]["energy.retv"] > flat["facts"]["energy.retv"]
+    hills = good("energy", place="cold", lat=31)
+    assert "energy.wall_u" in hills["facts"] and "energy.retv" not in hills["facts"]
+    assert "lists" in bad("energy", place="Atlantis")
+    assert "sill" in bad("energy", sill=2.3)
+    lists = client.get("/api/energy/choices").json()
+    assert ["Ahmedabad", "Ahmedabad"] in lists["place"] and len(lists["wall"]) > 5
+
+
 def test_accidents_page():
     roads = {"plan": ("roads.dxf", (EXAMPLES / "accident-roads.dxf").read_bytes())}
     text = (EXAMPLES / "accidents.csv").read_bytes()

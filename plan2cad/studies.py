@@ -15,6 +15,7 @@ import shapely
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from shapely.geometry import LineString, Polygon, box
 
+from .energy import envelope
 from .light import air, day
 from .model import DrawingError
 from .noise import road as noise
@@ -538,6 +539,65 @@ def daylight_tool(
         return replace(made[0], pages=made[1:])
 
     return answer(on_plan if file else typed, kind, title, date)
+
+
+# -- heat through walls and windows -- #
+
+@router.get("/energy/choices")
+def energy_choices() -> dict:
+    return {"place": [*([t, t] for t in sorted(envelope.TOWNS)),
+                      *([k, "Elsewhere: " + v[0].lower()] for k, v in envelope.CLIMATES.items())],
+            "wall": [*([k, v[0]] for k, v in envelope.WALLS.items()), ["own", "Type the U value"]],
+            "roof": [*([k, v[0]] for k, v in envelope.ROOFS.items()), ["own", "Type the U value"]]}
+
+
+@router.post("/energy")
+@router.post("/energy/export")
+def energy_tool(
+    file: UploadFile | None = File(None), page: int = Form(0, ge=0, le=2000),
+    place: str = Form("Ahmedabad"), lat: float = Form(23, ge=0, le=40),
+    wall: str = Form("brick230"), u_wall: float = Form(2, ge=0.05, le=10),
+    roof: str = Form("lime"), u_roof: float = Form(1.2, ge=0.05, le=10),
+    shgc: float = Form(0.8, ge=0.01, le=1), u_glass: float = Form(5.8, ge=0.2, le=10),
+    light: float = Form(85, ge=1, le=100), u_door: float = Form(2.4, ge=0.05, le=10),
+    north: float = Form(0, ge=-360, le=360), floors: int = Form(1, ge=1, le=100),
+    tall: float = Form(3, ge=2, le=8), sill: float = Form(0.9, ge=0, le=5),
+    head: float = Form(2.1, ge=0.3, le=8), chajja: float = Form(0.6, ge=0, le=5),
+    opens: str = Form("sliding2"), doors: str = Form("auto"),
+    width: float = Form(15, ge=2, le=500), depth: float = Form(10, ge=2, le=500),
+    front: float = Form(20, ge=0, le=95), right: float = Form(10, ge=0, le=95),
+    back: float = Form(20, ge=0, le=95), left: float = Form(10, ge=0, le=95),
+    kind: str = Form(""), title: str = _WORDS["title"], date: str = _WORDS["date"],
+):
+    if place not in envelope.TOWNS and place not in envelope.CLIMATES \
+            or wall not in (*envelope.WALLS, "own") or roof not in (*envelope.ROOFS, "own"):
+        raise HTTPException(422, "Choose from the lists.")
+    climate, far = envelope.TOWNS.get(place, (place, lat >= 23.5))
+
+    def make() -> Drawing:
+        cold = climate == envelope.COLD
+        wish = envelope.Wish(
+            climate, far, u_wall if wall == "own" else envelope.u_value(envelope.WALLS[wall][1]),
+            u_roof if roof == "own" else envelope.u_value(envelope.ROOFS[roof][1], True, cold),
+            u_door, envelope.Glass(shgc, u_glass, light / 100))
+        set_ = envelope.Build(north, floors, tall, 0.15, sill, head, chajja, opens, doors)
+        plan, notes = None, []
+        if file:
+            source, plan = _read(file, rooms.read, page)
+            # North is typed for the drawing as it was opened; the plan was turned upright.
+            turned = north + math.degrees(math.atan2(plan.turn[1], plan.turn[0]))
+            set_ = replace(set_, north=(turned + 180) % 360 - 180)
+            shell = _kept(("energy", source, repr(set_)), lambda: envelope.of_plan(plan, set_))
+            notes = plan.notes[:3]
+        else:
+            shell = envelope.of_block(width, depth, (front / 100, right / 100, back / 100,
+                                                     left / 100), set_)
+        found = envelope.solve(shell.walls, shell.holes, wish, shell.carpet)
+        names = [known[k][0] if k != "own" else "" for known, k in (
+            (envelope.WALLS, wall), (envelope.ROOFS, roof))]
+        return envelope.draw(found, shell, set_, plan, *names, notes)
+
+    return answer(make, kind, title, date)
 
 
 # -- accidents -- #

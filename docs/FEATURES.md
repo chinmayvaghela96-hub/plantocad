@@ -4,9 +4,9 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 
 | Status | Features |
 | --- | --- |
-| Missing | 23 |
+| Missing | 22 |
 | Partial | 16 |
-| Works, with limits | 27 |
+| Works, with limits | 28 |
 | Works, tested | 1 |
 | Waits for somebody outside | 0 |
 
@@ -68,7 +68,7 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 | 35 | Wind and airflow | Partial | Partial | Claude | 5 |  | Wind rose. Missing: flow between buildings. A screening tool, no certified CFD. |
 | 36 | Urban heat island | Missing | Missing | Claude | 4 | 18 | Nothing. |
 | 37 | Noise mapping | Works, with limits | Missing | Astra | 2 | 62 | Line source, doubling of traffic and screens against closed forms Limits: German RLS-90 emission: no horns, two-wheelers or autos of their own. Buildings as upright rectangles, flat ground. No Indian field data yet, so use a measured level. For review by: Acoustical engineer. |
-| 38 | Building energy | Missing | Missing | Claude | 3 | 33 | Nothing. |
+| 38 | Building energy | Works, with limits | Missing | Claude | 3 | 33 | Both worked examples of the code itself: RETV 9.46, U value 1.73, openable windows 22.45% and 16.1%, each shading factor; runs on 67 real plans and names every window it could not place Limits: Envelope only: no hourly cooling load and no electricity bill. The edition of 2024 was not available. Side fins and neighbours are not read from a plan, heights are typed. Homes only, no offices. For review by: Energy auditor (BEE) or architect. |
 | 39 | Embodied carbon | Missing | Missing | Claude | 2 | 44 | Nothing. |
 | 40 | Flood risk | Missing | Missing | Astra | 3 | 41 | Contours and falls exist. Missing: flow paths, depth. Official flood lines need the authority. |
 | 41 | Stormwater | Works, with limits | Partial | Astra | 2 |  | Rational method and storage by hand, Manning against closed forms, water balance Limits: Runoff shares and soil are typed assumptions. No rain table of Indian stations is built in. No backwater from the outfall. For review by: Drainage engineer. |

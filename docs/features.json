@@ -813,20 +813,28 @@
   "group": "Environment and sustainability",
   "name": "Building energy",
   "before": "missing",
-  "status": "missing",
+  "status": "limited",
   "owner": "claude",
   "stage": 3,
   "scale": "building",
   "needs": [
    33
   ],
-  "today": "Nothing",
+  "today": "Heat through walls and windows (RETV), roof, openable windows and light of the glass by Eco-Niwas Samhita 2018, from a floor plan or a typed block, for 68 towns and five climates; which one change helps most; points of ENS 2021",
   "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "code": [
+   "plan2cad/energy/envelope.py",
+   "plan2cad/energy/tables.py",
+   "plan2cad/studies.py",
+   "plan2cad/static/tools.js"
+  ],
+  "tests": [
+   "tests/test_energy.py",
+   "tests/test_studies.py"
+  ],
+  "proof": "Both worked examples of the code itself: RETV 9.46, U value 1.73, openable windows 22.45% and 16.1%, each shading factor; runs on 67 real plans and names every window it could not place",
+  "limits": "Envelope only: no hourly cooling load and no electricity bill. The edition of 2024 was not available. Side fins and neighbours are not read from a plan, heights are typed. Homes only, no offices.",
+  "review": "Energy auditor (BEE) or architect"
  },
  {
   "n": 39,

@@ -20,6 +20,17 @@ The drawing work of an architect's or road designer's office, from first sketch 
   sections, setting out table, earthwork and a 3D model.
 * **Street design** (`/street`): footpaths, cycle tracks, trees and lanes for a given width.
 * **Compare drawings** (`/compare`): every change between two versions, in clouds and as a list.
+* **Studies**, each one page with a drawing, checks, tables and a file to take away:
+  * City: people (`/people`), the schools, beds and water they need (`/needs`), town planning scheme
+    (`/scheme`), map files (`/gis`), noise of a road (`/noise`), accidents (`/accidents`).
+  * Traffic: signal timings and green waves (`/signals`), swept paths (`/swept`), shared parking
+    (`/spaces`), storm water (`/storm`).
+  * Building: water and tanks (`/water`), heat through walls and windows by Eco-Niwas Samhita 2018
+    (`/energy`), solar panels (`/solar`), days and money (`/schedule`), is the set complete (`/complete`).
+  * Rooms: daylight (`/daylight`), wind (`/air`), vastu (`/vastu`).
+
+What is finished, what is partial and what is missing stands in `docs/FEATURES.md`, every fault that was
+found in `docs/ISSUES.md`.
 
 No AI service or API key is used. Uploaded files are not stored.
 
@@ -492,7 +503,10 @@ Results were judged by scale, by comparison with the source file and by eye, not
 
 * Thanks for data and models: [Swiss Dwellings](https://zenodo.org/records/7788422) v3.0.0 (Archilyse, CC BY
   4.0) for the layout tests, D-FINE (Apache-2.0) for people in films, UVH-26 for vehicles, Songdo Vision (CC BY 4.0)
-  for vehicles seen from a drone.
+  for vehicles seen from a drone. Maps: OpenStreetMap contributors (ODbL) and Natural Earth. Ground cover: ESA
+  WorldCover (CC BY 4.0). Sun and air: NASA POWER. IFC samples for tests: buildingSMART (CC BY 4.0). Fonts: SIL
+  Open Font License.
+* Heat through walls and windows is the outside of homes only. It is no cooling load and no bill.
 
 * Walls thicker than 40 cm, and rooms open to each other, are often left without a room area.
 * Old, angled or curved buildings come out in part. Faint pencil sheets lose walls.
