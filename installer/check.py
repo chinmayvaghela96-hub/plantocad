@@ -178,11 +178,11 @@ def video():
 
 
 def main():
-    pages = ("", "plan", "roads", "compare", "plot", "parking", "landuse", "layout", "survey",
-             "street", "highway", "scheme", "details", "audit", "update", "approval", "rules",
-             "site", "marking", "water", "gis", "people", "swept", "storm", "daylight", "noise",
-             "vastu", "solar", "schedule", "needs", "spaces", "air", "complete", "accidents",
-             "signals", "streets", "energy")
+    pages = ("", "plan", "roads", "compare", "plot", "parking", "landuse", "walk", "layout",
+             "survey", "street", "highway", "scheme", "details", "audit", "update", "approval",
+             "rules", "site", "marking", "water", "gis", "people", "swept", "storm", "daylight",
+             "noise", "vastu", "solar", "schedule", "needs", "spaces", "air", "complete",
+             "accidents", "signals", "streets", "energy")
     for _ in range(60):  # it may just be starting
         try:
             call("/", limit=2)
@@ -239,6 +239,9 @@ def main():
     step("parking", lambda: tool("/api/parking", [], ("pdf", "dxf", "xlsx"), every=8.2))
     step("land use", lambda: tool("/api/landuse", [], ("pdf", "dxf", "xlsx"), lat=23.0262,
                                   lon=72.5535))
+    step("walking and public transport", lambda: tool(
+        "/api/walk", [], ("pdf", "dxf", "xlsx"), lat=23.0262, lon=72.5535,
+        services="Bus, 101, 6, 320 m"))
     step("layout", lambda: tool("/api/layout", [], ("pdf", "dxf", "xlsx")))
     step("survey", lambda: tool("/api/survey", [(file, "survey.csv")], ("pdf", "dxf")))
     step("scheme", lambda: tool("/api/scheme", [(file, "village.dxf"), ("owners", "owners.csv")],

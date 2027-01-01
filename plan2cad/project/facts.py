@@ -80,6 +80,14 @@ FACTS = [
     Fact("signal.wave", "Green wave in every period, at least", "s"),
     Fact("streets.long", "Streets to build", "m", scale="city"),
     Fact("streets.cost", "Cost of the streets without tax", "₹", scale="city"),
+    Fact("walk.bus", "Walk to the nearest bus stop", "m", scale="near"),
+    Fact("walk.station", "Walk to the nearest station", "m", scale="near"),
+    Fact("walk.school", "Walk to the nearest school", "m", scale="near"),
+    Fact("walk.health", "Walk to the nearest hospital or clinic", "m", scale="near"),
+    Fact("walk.market", "Walk to the nearest market or grocery", "m", scale="near"),
+    Fact("walk.park", "Walk to the nearest park", "m", scale="near"),
+    Fact("transit.index", "Public transport, index of London's method", digits=2, scale="near"),
+    Fact("transit.level", "Level of public transport, 0 to 6b", kind="text", scale="near"),
     Fact("schedule.days", "Days to build, by the calendar", "days", low=1, high=100_000),
 ]
 

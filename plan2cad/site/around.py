@@ -77,6 +77,7 @@ class Way:
     name: str = ""
     size: float = 0.0  # width of a road, kilovolts of a power line
     known: bool = False
+    walk: bool = True  # open to people on foot
 
 
 @dataclass
@@ -402,7 +403,10 @@ def _sort(place: Place, tags: dict, shape) -> None:
         size = wide if known else lanes * 3.3 if 1 <= lanes <= 12 else WIDTHS[kind]
         if tags.get("oneway") == "yes" and not known and not lanes:
             size *= 0.6
-        place.roads.append(Way(line, kind, name, size, known))
+        foot, rule = tags.get("foot", ""), tags.get("access", "")
+        walk = foot not in ("no", "private") and (
+            rule not in ("no", "private") or foot in ("yes", "designated", "permissive"))
+        place.roads.append(Way(line, kind, name, size, known, walk))
     elif tags.get("railway") in ("rail", "subway", "light_rail", "narrow_gauge", "monorail") \
             and tags.get("tunnel") != "yes":
         place.lines.append(Way(line, "rail", name))

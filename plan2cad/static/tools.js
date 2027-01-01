@@ -136,6 +136,20 @@ const TOOLS = {
       { id: "each", label: "Pieces", value: "false", options: [["false", "One for each use in a block"], ["true", "Every building on its own"]], wide: true, more: true, when: noFile },
     ],
   },
+  walk: {
+    name: "Walking and buses", heading: "What can people reach on foot?",
+    lead: "The real walk along the streets to schools, shops, parks and stops, and how good the public transport is.",
+    place: { lat: 23.0262, lon: 72.5535, name: "Panjrapole, Ahmedabad" },
+    path: ["Search the place", "Click the map where the plot is", "Type the buses, if you know them"],
+    doing: "Reading the map and walking every street. This can take up to half a minute.", set: "The plot", check: "What is near", kinds: ["pdf", "dwg", "dxf", "xlsx"], groups: { PLACES: "Places", ROUTES: "Shortest ways", "ROAD NAMES": "Street names", BUILDINGS: "Buildings" },
+    tip: "Click the map to move the plot.",
+    fields: [
+      { id: "lat", hidden: true }, { id: "lon", hidden: true }, { id: "x", hidden: true, value: 0 }, { id: "y", hidden: true, value: 0 },
+      { id: "services", label: "Buses and trains in the busiest hour, one a line", type: "area", wide: true, slow: true, value: "", hint: "Bus, 101, 6\nMetro, Blue line, 8, 700 m" },
+      { id: "width", label: "Width at the road, m", value: 20, min: 3, max: 400 }, { id: "depth", label: "Depth, m", value: 25, min: 3, max: 400 },
+      { id: "speed", label: "Metres walked in a minute", value: 80, min: 20, max: 120, wide: true, more: true },
+    ],
+  },
   gis: {
     name: "Map files", heading: "Open a map file, or put a drawing on the map",
     lead: "Open a Shapefile, GeoJSON or GeoPackage, or a CAD drawing. You see it, set its place on the earth, and save it for CAD or GIS.",

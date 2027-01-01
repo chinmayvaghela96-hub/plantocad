@@ -28,6 +28,8 @@ The drawing work of an architect's or road designer's office, from first sketch 
     says what it costs before it is made. Foundations, frame, steel and pipes are not in it yet.
   * Money: what the streets of a plan cost, with layers by the Indian road codes, quantities and
     official rates (`/streets`).
+  * Walking and buses (`/walk`): the real way along the streets to schools, shops, parks and stops, what
+    lies within 300, 500 and 800 m on foot, and the level of public transport (London's method).
   * Traffic: signal timings and green waves (`/signals`), swept paths (`/swept`), shared parking
     (`/spaces`), storm water (`/storm`).
   * Building: water and tanks (`/water`), heat through walls and windows by Eco-Niwas Samhita 2018

@@ -39,6 +39,7 @@ from . import (
     survey,
     uses,
     vastu,
+    walk,
     water,
 )
 from .curves import KINDS as ROADS
@@ -536,6 +537,26 @@ def site_tool(
     wish = analysis.Wish(x, y, width, depth, turn, floors)
     return answer(lambda: _pick(_kept(("site", lat, lon, tuple(place.late), repr(wish)),
                                       lambda: analysis.make(place, wish)), sheet, kind),
+                  kind, title, date)
+
+
+@router.post("/walk")
+@router.post("/walk/export")
+def walk_tool(
+    lat: float = Form(..., ge=-90, le=90), lon: float = Form(..., ge=-180, le=180),
+    x: float = Form(0, ge=-600, le=600), y: float = Form(0, ge=-600, le=600),
+    width: float = Form(20, ge=3, le=400), depth: float = Form(25, ge=3, le=400),
+    speed: float = Form(walk.SPEED, ge=20, le=120), services: str = Form("", max_length=4000),
+    sheet: int = Form(1, ge=1, le=2), kind: str = Form(""), title: str = Form("", max_length=80),
+    date: str = Form("", max_length=20),
+):
+    try:  # outside the lock: the free servers can take a while
+        place = around.fetch(lat, lon)
+        wish = walk.Wish(x, y, width, depth, None, speed, walk.services(services))
+    except DrawingError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return answer(lambda: _pick(_kept(("walk", lat, lon, repr(wish)),
+                                      lambda: walk.make(place, wish)), sheet, kind),
                   kind, title, date)
 
 

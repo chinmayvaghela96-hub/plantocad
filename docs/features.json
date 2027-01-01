@@ -328,40 +328,48 @@
   "group": "Urban design and town planning",
   "name": "Walkability",
   "before": "partial",
-  "status": "partial",
+  "status": "limited",
   "owner": "claude",
   "stage": 3,
   "scale": "near",
   "needs": [
    62
   ],
-  "today": "Distances to the nearest places. Missing: along the streets, score, barriers",
+  "today": "Real walks along the streets and paths of the free map to 12 kinds of places, streets coloured at 300, 500 and 800 m, big roads to cross, detours and what causes them, share of the buildings in reach",
   "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "code": [
+   "plan2cad/site/walk.py"
+  ],
+  "tests": [
+   "tests/test_walk.py"
+  ],
+  "proof": "Hand-worked streets; every walk on the built-in map equal to a second program; 35 routes in Surat, Vadodara and Pune against a public walking router: median difference 0.3%, 27 of 35 within 3%. The larger ones go along highways, which that router never uses",
+  "limits": "Footpath width, lighting and safety are not on the map. Small shops and schools are often missing there. Needs internet for a new place",
+  "review": "Transport planner"
  },
  {
   "n": 17,
   "group": "Urban design and town planning",
   "name": "Public transport access",
   "before": "partial",
-  "status": "partial",
+  "status": "limited",
   "owner": "claude",
   "stage": 3,
   "scale": "near",
   "needs": [
    62
   ],
-  "today": "Nearest bus stop. Missing: frequency, reach, level",
+  "today": "Walk to stops and stations, and the access index and level of each place by the published London method from the services that are typed",
   "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "code": [
+   "plan2cad/site/walk.py"
+  ],
+  "tests": [
+   "tests/test_walk.py"
+  ],
+  "proof": "Index by hand for several mixes, all edges of the levels",
+  "limits": "How often buses come must be typed. The levels were made for London. No reach by bus yet",
+  "review": "Transport planner"
  },
  {
   "n": 18,

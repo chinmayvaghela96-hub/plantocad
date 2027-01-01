@@ -287,10 +287,10 @@ def test_a_long_chain_of_walls_is_quick():
     m = make([((k, 0), (k + 1, 0), 0.2) for k in range(50)]
              + [((k * 0.5, 50), (k * 0.5, 53), 0.1) for k in range(1950)])
     rooms = []
-    start = time.perf_counter()
+    start = time.process_time()  # the work itself: other programs may be busy
     got = change.apply(m, [{"op": "move", "id": "W1", "by": 1}], rooms)
     assert len([i for i in got.changed if i.startswith("W")]) == 50
-    assert time.perf_counter() - start < 5
+    assert time.process_time() - start < 5
 
 
 def test_all_pieces_of_a_split_room_are_found():

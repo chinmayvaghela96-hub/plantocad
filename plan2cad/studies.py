@@ -40,12 +40,6 @@ def _flat(*made: Drawing) -> list[Drawing]:
     return [d for m in made for d in (m, *m.pages)]
 
 
-def _sheets(key: tuple, make, sheet: int, kind: str, facts: dict | None = None) -> Drawing:
-    made = _kept(key, make)
-    out = _pick(made, sheet, kind)
-    return replace(out, more=out.more | {"facts": facts}) if facts and not kind else out
-
-
 # -- people -- #
 
 @router.post("/people")
