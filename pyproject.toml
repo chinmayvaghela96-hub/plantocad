@@ -40,6 +40,7 @@ packages = ["plan2cad", "plan2cad.cost", "plan2cad.edit", "plan2cad.energy", "pl
 [tool.setuptools.package-data]
 plan2cad = ["static/*", "static/*/*"]
 "plan2cad.cost" = ["*.json"]
+"plan2cad.energy" = ["*.json"]
 "plan2cad.paper" = ["*.onnx"]
 "plan2cad.marks" = ["*.onnx"]
 "plan2cad.roads" = ["*.json", "*.onnx"]

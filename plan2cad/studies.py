@@ -17,7 +17,7 @@ from shapely.geometry import LineString, Polygon, box
 
 from .cost import book as rate_book
 from .cost import infra, infra_sheet
-from .energy import envelope
+from .energy import cooling, envelope
 from .light import air, day
 from .model import DrawingError
 from .noise import road as noise
@@ -592,6 +592,57 @@ def energy_tool(
         names = [known[k][0] if k != "own" else "" for known, k in (
             (envelope.WALLS, wall), (envelope.ROOFS, roof))]
         return envelope.draw(found, shell, set_, plan, *names, notes)
+
+    return answer(make, kind, title, date)
+
+
+# -- cooling -- #
+
+@router.get("/cooling/choices")
+def cooling_choices() -> dict:
+    return {"city": [[c, c] for c in cooling.CITIES],
+            "wall": [[k, v[0]] for k, v in envelope.WALLS.items()],
+            "roof": [*([k, v[0]] for k, v in envelope.ROOFS.items()),
+                     ["none", "Another floor is above"]]}
+
+
+@router.post("/cooling")
+@router.post("/cooling/export")
+def cooling_tool(
+    file: UploadFile | None = File(None), page: int = Form(0, ge=0, le=2000),
+    city: str = Form("Ahmedabad"), names: str = Form("", max_length=1000),
+    use: str = Form("Bedroom"), width: float = Form(3.5, ge=1.5, le=100),
+    depth: float = Form(4, ge=1.5, le=100), outer: int = Form(2, ge=1, le=4),
+    glass: float = Form(20, ge=0, le=95), wall: str = Form("brick230"), roof: str = Form("lime"),
+    shgc: float = Form(0.8, ge=0.01, le=1), u_glass: float = Form(5.8, ge=0.5, le=6.5),
+    chajja: float = Form(0.6, ge=0, le=5), north: float = Form(0, ge=-360, le=360),
+    inside: float = Form(25, ge=18, le=30), damp: float = Form(55, ge=30, le=70),
+    hours: str = Form("used"), spare: float = Form(10, ge=0, le=100),
+    people: float = Form(0, ge=0, le=500), leak: float = Form(0.5, ge=0, le=20),
+    swing: float = Form(0, ge=0, le=25), tall: float = Form(3, ge=2.4, le=8),
+    sill: float = Form(0.9, ge=0, le=5), head: float = Form(2.1, ge=0.3, le=8),
+    sheet: int = Form(1, ge=1, le=2), kind: str = Form(""), title: str = _WORDS["title"],
+    date: str = _WORDS["date"],
+):
+    if city not in cooling.CITIES or wall not in envelope.WALLS \
+            or roof not in (*envelope.ROOFS, "none") or hours not in ("used", "all") \
+            or use not in ("Bedroom", "Living room", "Office"):
+        raise HTTPException(422, "Choose from the lists.")
+
+    def make() -> Drawing:
+        wish = cooling.Wish(
+            city, north, wall, "lime" if roof == "none" else roof, roof != "none", shgc, u_glass,
+            tall, 0.15, sill, head, chajja, inside, damp, leak, swing, people, hours, spare,
+            tuple(n.strip() for n in re.split(r"[,;\n]", names) if n.strip()))
+        if file:
+            source, plan = _read(file, rooms.read, page)
+            # North is typed for the drawing as it was opened; the plan was turned upright.
+            turned = north + math.degrees(math.atan2(plan.turn[1], plan.turn[0]))
+            wish = replace(wish, north=(turned + 180) % 360 - 180)
+            made = _kept(("cooling", source, repr(wish)), lambda: cooling.on_plan(plan, wish))
+        else:
+            made = cooling.one(use, width, depth, outer, glass / 100, wish)
+        return _pick(made, sheet, kind)
 
     return answer(make, kind, title, date)
 

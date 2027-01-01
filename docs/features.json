@@ -72,20 +72,28 @@
   "group": "Architecture and building design",
   "name": "HVAC design and routing",
   "before": "missing",
-  "status": "missing",
+  "status": "limited",
   "owner": "claude",
   "stage": 3,
   "scale": "floor",
   "needs": [
    38
   ],
-  "today": "Nothing",
+  "today": "Cooling load of every room hour by hour for the hot and the humid design day of 145 Indian cities (IS 7896:2023), size and number of split machines, a place for both halves, the shortest pipe through the floor, fresh air for places of work, and which change to the building lowers the load most",
   "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "code": [
+   "plan2cad/energy/heat.py",
+   "plan2cad/energy/cooling.py",
+   "plan2cad/energy/cities.json",
+   "plan2cad/studies.py"
+  ],
+  "tests": [
+   "tests/test_heat.py",
+   "tests/test_cooling.py"
+  ],
+  "proof": "ASHRAE Standard 140: peak cooling of all seven cases tried lies between the published programs, at the same day and hour for the two that were compared; conduction, leakage and moisture by hand; 610 rooms of 52 real plans, half of them between about 125 and 146 W for a sq m; 17 machines on one very large plan found no place and are named",
+  "limits": "Split machines only: no ducts, chillers or VRF. People, lamps, hours of use and how much a machine loses in the heat are assumed and shown. Neighbouring buildings, curtains and heights are not read. The drain is not drawn and the pipe is not sized: the maker does that",
+  "review": "Air conditioning (HVAC) engineer"
  },
  {
   "n": 5,

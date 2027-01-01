@@ -4,9 +4,9 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 
 | Status | Features |
 | --- | --- |
-| Missing | 20 |
+| Missing | 19 |
 | Partial | 11 |
-| Works, with limits | 35 |
+| Works, with limits | 36 |
 | Works, tested | 1 |
 | Waits for somebody outside | 0 |
 
@@ -19,7 +19,7 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 | 1 | Generative floor plans | Partial | Partial | Claude | 5 | 44, 54 | options/: other layouts inside the outer walls of a flat that is there. Missing: from an empty plot and a written brief. |
 | 2 | Electrical layout and load | Works, with limits | Partial | Claude | 2 |  | Demand gives the figures of the worked example in SP 30:2011 (lights 6.6 A of 10 A, sockets 28 A of 40 A). Wire currents, factors and resistances were read by eye from IS 3961 (Part 5):1968 and IS 8130:1984. Limits: SP 30:2011, not its later revision. One home on a board, up to 125 A. No short-circuit current, no earthing design, no wires grouped in one conduit, no electric cooking. For review by: A licensed electrical engineer. |
 | 3 | Plumbing and drainage | Works, with limits | Partial | Claude | 2 |  | Gives both flows that the handbook SP 35:1987 works out (26 units: 68 litres a minute; 104 units: 165). On random rooms every pipe starts at its fitting, ends at its stack and never gets thinner. Limits: SP 35:1987 is the edition read. No pressure at the taps, no hot water, no vents of long branches, no route of the building drain outside. Speed in the pipes and filling are assumptions. For review by: A licensed plumber or public health engineer. |
-| 4 | HVAC design and routing | Missing | Missing | Claude | 3 | 38 | Nothing. |
+| 4 | HVAC design and routing | Works, with limits | Missing | Claude | 3 | 38 | ASHRAE Standard 140: peak cooling of all seven cases tried lies between the published programs, at the same day and hour for the two that were compared; conduction, leakage and moisture by hand; 610 rooms of 52 real plans, half of them between about 125 and 146 W for a sq m; 17 machines on one very large plan found no place and are named Limits: Split machines only: no ducts, chillers or VRF. People, lamps, hours of use and how much a machine loses in the heat are assumed and shown. Neighbouring buildings, curtains and heights are not read. The drain is not drawn and the pipe is not sized: the maker does that For review by: Air conditioning (HVAC) engineer. |
 | 5 | Coordinated MEP drawings | Missing | Missing | Claude | 3 | 2, 3, 4, 7 | Nothing. |
 | 6 | Vastu check and correction | Works, with limits | Missing | Claude | 2 |  | Directions by hand, best exchange equal to trying all of them, size and light kept Limits: No walls are moved. The 32 door places of the old text are not judged. One home at a time where doors cannot be read. Sources disagree; a consultant may want other rules. For review by: Architect; Vastu consultant if the client wants one. |
 | 7 | Structural design integration | Missing | Missing | Claude | 3 |  | Columns are read, not designed. Missing: grid, loads, first sizes by IS 456. Always for a structural engineer. |

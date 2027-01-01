@@ -183,7 +183,7 @@ def main():
              "survey", "street", "highway", "scheme", "details", "audit", "update", "approval",
              "rules", "site", "marking", "water", "gis", "people", "swept", "storm", "daylight",
              "noise", "vastu", "solar", "schedule", "needs", "spaces", "air", "complete",
-             "accidents", "signals", "streets", "energy")
+             "accidents", "signals", "streets", "energy", "cooling")
     for _ in range(60):  # it may just be starting
         try:
             call("/", limit=2)
@@ -230,6 +230,7 @@ def main():
     step("daylight", lambda: tool("/api/daylight", [(file, "flat.pdf")], ("pdf", "dxf")))
     step("heat through walls and windows", lambda: tool("/api/energy", [(file, "flat.pdf")],
                                                         ("pdf", "dxf", "xlsx")))
+    step("cooling", lambda: tool("/api/cooling", [(file, "flat.pdf")], ("pdf", "dxf", "xlsx")))
     step("noise", lambda: tool("/api/noise", [(file, "street-noise.dxf")], ("pdf", "dxf"), wall=3))
     step("solar panels", lambda: tool("/api/solar", [], ("pdf", "dxf", "xlsx")))
     step("schedule", lambda: tool("/api/schedule", [(file, "programme.xlsx")],

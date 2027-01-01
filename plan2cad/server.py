@@ -374,6 +374,7 @@ def roads_page() -> FileResponse:
 @app.get("/vastu")
 @app.get("/daylight")
 @app.get("/energy")
+@app.get("/cooling")
 @app.get("/noise")
 @app.get("/accidents")
 @app.get("/signals")

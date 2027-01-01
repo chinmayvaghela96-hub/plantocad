@@ -37,7 +37,7 @@ The drawing work of an architect's or road designer's office, from first sketch 
   * Traffic: signal timings and green waves (`/signals`), swept paths (`/swept`), shared parking
     (`/spaces`), storm water (`/storm`).
   * Building: water and tanks (`/water`), heat through walls and windows by Eco-Niwas Samhita 2018
-    (`/energy`), solar panels (`/solar`), days and money (`/schedule`), is the set complete (`/complete`).
+    (`/energy`), the cooling of every room with its air conditioner and pipe (`/cooling`), solar panels (`/solar`), days and money (`/schedule`), is the set complete (`/complete`).
   * Rooms: daylight (`/daylight`), wind (`/air`), vastu (`/vastu`).
 
 What is finished, what is partial and what is missing stands in `docs/FEATURES.md`, every fault that was

@@ -72,6 +72,8 @@ FACTS = [
          digits=2),
     Fact("energy.wall_u", "Mean U value of walls and windows", "W/sq m K", low=0, high=20,
          digits=2),
+    Fact("cooling.load", "Cooling of the floor on a hot day", "kW", digits=1, scale="floor"),
+    Fact("cooling.tons", "Air conditioners together", "TR", digits=1, scale="floor"),
     Fact("safety.accidents", "Accidents in the period", "accidents"),
     Fact("safety.killed", "Killed in them", "people"),
     Fact("safety.spots", "Places that would count as black spots", "places"),
