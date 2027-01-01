@@ -31,20 +31,29 @@ def walk_time(plan: Layout) -> float:
     return float(math.ceil(START + longest / WALK))
 
 
+def slips(plan: Layout, number: int) -> bool:
+    """Does a left turn without a red drive over this crossing, out of the road or into it?"""
+    return any(plan.arms[i].free_left and kind == "left" and number in (i, j)
+               for i, ways in movements(plan).items() for j, kind in ways)
+
+
 def _phases(plan: Layout, signal, number: int) -> list[tuple[float, str]]:
     """The cycle as somebody at this crossing sees it: free, turning traffic only, or blocked.
     ``signal`` is a ``traffic.Program``."""
     moves, out = movements(plan), []
     lost = YELLOW + ALL_RED
+    slip = slips(plan, number)
     for group, green in zip(signal.groups, signal.greens):
         state = "free"
         for arm, kind in group:
             if kind == "left" and plan.arms[arm].free_left:
-                continue  # told apart, as it drives all the time
+                continue  # below, as it drives in every phase
             over = arm == number or any(j == number and k == kind for j, k in moves[arm])
             if over:
                 straight = arm == number or kind == "straight"
                 state = "blocked" if straight or state == "blocked" else "turning"
+        if state == "free" and slip:
+            state = "turning"
         out.append((green + lost, state))
     if signal.walk:
         out.append((signal.walk + ALL_RED, "free"))
@@ -99,9 +108,7 @@ def walking(plan: Layout, signal) -> list[dict]:
         row = {"arm": n, "width": round(whole, 1), "stretch": round(longest, 1),
                "need": round(need), "refuge": arm.median >= REFUGE, "wait": None, "free": False,
                "footpath": round(arm.footpath, 1),
-               "slip": any(a.free_left and any(j == n and k == "left"
-                                               for j, k in movements(plan).get(i, []))
-                           for i, a in enumerate(plan.arms)) or arm.free_left}
+               "slip": slips(plan, n)}
         if signal:
             phases = _phases(plan, signal, n)
             free = _wait(phases, ("free",), need)

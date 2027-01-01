@@ -42,20 +42,34 @@ def _asked(text: str) -> dict:
     """What the user has set, checked."""
     try:
         data = json.loads(text or "{}")
+        if not isinstance(data.get("keep", []), list) or not all(
+                isinstance(k, str) for k in data.get("keep", [])):
+            raise ValueError("keep")
+        if data.get("front") is not None and not isinstance(data["front"], list):
+            raise ValueError("front")
+        if any(type(data.get(k, False)) is not bool for k in ("fixed", "wheel")):
+            raise ValueError("switch")
+        flat = data.get("flat", 0)
+        if type(flat) is not int or flat < 0:
+            raise ValueError("flat")
+        if any(isinstance(v, bool) for k in ("areas", "goals")
+               for v in (data.get(k) or {}).values()) or any(
+                k not in GOALS for k in (data.get("goals") or {})):
+            raise ValueError("number")
         kinds = {str(k): str(v) for k, v in (data.get("kinds") or {}).items()}
         if any(v not in (*KINDS, "shaft", "outside", "stair") for v in kinds.values()):
             raise ValueError("kind")
         keep = {str(k) for k in data.get("keep") or []}
         areas = {str(k): float(v) for k, v in (data.get("areas") or {}).items()
                  if v not in (None, "")}
-        goals = {k: float(v) for k, v in (data.get("goals") or {}).items() if k in GOALS}
+        goals = {k: float(v) for k, v in (data.get("goals") or {}).items()}
         front = [float(v) for v in data["front"]] if data.get("front") else None
         if front and len(front) != 2 or not all(map(math.isfinite, front or [])) or not all(
                 0.5 <= v <= 1000 for v in areas.values()) or not all(
                 0 <= v <= 5 for v in goals.values()) or len(kinds) + len(keep) + len(areas) > 600:
             raise ValueError("number")
         return {"kinds": kinds, "keep": keep, "areas": areas, "goals": goals, "front": front,
-                "flat": max(int(data.get("flat") or 0), 0), "fixed": data.get("fixed") is True,
+                "flat": flat, "fixed": data.get("fixed") is True,
                 "wheel": data.get("wheel") is True,
                 "seed": abs(int(data.get("seed") or 1)) % 10**6}
     except (ValueError, KeyError, TypeError, AttributeError, OverflowError) as exc:

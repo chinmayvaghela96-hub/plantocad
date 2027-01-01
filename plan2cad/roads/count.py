@@ -39,6 +39,12 @@ class Gate:
     b: tuple[float, float]
     into: tuple[float, float]
 
+    def check(self) -> None:
+        dx, dy = self.b[0] - self.a[0], self.b[1] - self.a[1]
+        cross = dx * self.into[1] - dy * self.into[0]
+        if not math.isfinite(cross) or not cross:
+            raise DrawingError("Draw a line across the road with its arrow pointing across it.")
+
 
 @dataclass
 class Way:
@@ -103,8 +109,9 @@ def pair(cost: np.ndarray, most: float) -> list[tuple[int, int]]:
         return []
     if n > m:
         return [(i, j) for j, i in pair(cost.T, most)]
-    # A pair that is not allowed costs as much as two that stay alone.
-    full = np.hstack([np.where(cost <= most, cost, 1e6), np.full((n, n), most)])
+    if not math.isfinite(most) or not np.isfinite(cost).all():
+        raise DrawingError("Give finite costs and a finite matching limit.")
+    full = np.hstack([np.where(cost <= most, cost, np.inf), np.full((n, n), most)])
     m = full.shape[1]
     u, v = np.zeros(n + 1), np.zeros(m + 1)
     owner, before = np.zeros(m + 1, int), np.zeros(m + 1, int)
@@ -144,8 +151,9 @@ def overlap(a: np.ndarray, b: np.ndarray) -> np.ndarray:
 class Follower:
     """Ties the vehicles of one picture to those of the pictures before."""
 
-    def __init__(self, down: bool = False) -> None:
+    def __init__(self, down: bool = False, rate: float = RATE) -> None:
         self.down = down
+        self.initial_gap = max(0.4, 1 / rate)
         self.live: list[Way] = []
         self.done: list[Way] = []
 
@@ -166,8 +174,14 @@ class Follower:
 
     def add(self, now: float, boxes: np.ndarray, scores: np.ndarray) -> None:
         """``boxes`` by middle and size, ``scores`` for each of the five kinds."""
+        keep = []
         for way in self.live:
+            if now - way.seen > (LOST if way.hits >= 5 else self.initial_gap) + 1e-9:
+                self.done.append(way)
+                continue
             way.predict(now)
+            keep.append(way)
+        self.live = keep
         best = scores.max(1) if len(scores) else np.zeros(0)
         strong, weak = np.flatnonzero(best >= SURE), np.flatnonzero(best < SURE)
         free = list(range(len(self.live)))
@@ -184,14 +198,6 @@ class Follower:
                 way = Way(boxes[j].astype(float), now, down=self.down)
                 way.correct(boxes[j], scores[j])
                 self.live.append(way)
-        keep = []
-        for way in self.live:
-            gone = now - way.seen
-            if gone > (LOST if way.hits >= 5 else 0.4):
-                self.done.append(way)
-            else:
-                keep.append(way)
-        self.live = keep
 
     def ways(self) -> list[Way]:
         return [w for w in self.done + self.live if w.hits >= 4]
@@ -234,6 +240,8 @@ def same(a: Way, b: Way, when: float) -> bool:
 def crossings(path: list, gates: list[Gate], reach: float = 0.6) -> list[tuple]:
     """When a way crossed which line, 1 into the junction or -1 out of it, and where along the line.
     Standing on a line and shaking does not count as crossing it."""
+    if len(path) < 2:
+        return []
     p = np.array(path, float)[:, :4]
     out = []
     if len(p) > 4:  # it was there a little before it was first seen, and after it was last seen
@@ -251,6 +259,7 @@ def crossings(path: list, gates: list[Gate], reach: float = 0.6) -> list[tuple]:
         a, b = np.array(gate.a), np.array(gate.b)
         along = b - a
         length = np.hypot(*along)
+        gate.check()
         normal = np.array([-along[1], along[0]]) / length
         if normal @ np.array(gate.into) < 0:
             normal = -normal
@@ -302,11 +311,16 @@ def tally(found: list[tuple], turns: list[list[str]]) -> dict:
 
     ``found`` comes from ``events``; ``turns[i][j]`` names the turn from road ``i`` to ``j``."""
     n = len(turns)
+    if any(len(row) != n or any(t not in ("left", "straight", "right") for t in row)
+           for row in turns):
+        raise DrawingError("Give a turn from each filmed road to each other filmed road.")
     came = np.zeros((n, len(KINDS)), int)
     went = np.zeros((n, len(KINDS)), int)
     pairs = np.zeros((n, n), int)
     inside: dict[int, int] = {}
     for _, gate, sign, _, way in found:
+        if gate not in range(n) or way.kind not in range(len(KINDS)) or sign not in (-1, 1):
+            raise DrawingError("Check the road, direction and vehicle kind of each crossing.")
         if sign > 0:
             came[gate, way.kind] += 1
             inside[id(way)] = gate
@@ -568,19 +582,22 @@ def watch(film: Film, gates: list[Gate], tell, show=lambda picture: None,
     size = np.array([film.wide, film.high])
     gates = [Gate(tuple(np.array(g.a) * size), tuple(np.array(g.b) * size),
                   tuple(np.array(g.into) * size)) for g in gates]
+    for gate in gates:
+        gate.check()
     long = above.car(film.first) if view != "side" else None
     if view == "above" and long is None:
         raise DrawingError("The first picture shows no cars that can be known from straight above, "
                            "so their size is not known. Let the video begin with some cars in it.")
     down = view == "above" or long is not None and above.looks_down(film.first, long)
-    follower, shake, slits = Follower(down), Shake(film.first), [Slit(g) for g in gates]
+    follower = Follower(down, getattr(film, "rate", RATE))
+    shake, slits = Shake(film.first), [Slit(g) for g in gates]
     parts = [] if down else closer(gates, size)
     if down:
         walkers = None  # nobody can be told from a post by the top of the head
     if walkers:
         walkers.gates = gates
     due = column = pause = now = 0.0
-    looks = 0
+    looks = read = bad = 0
     move = np.zeros(2)
     for now, take in film.pictures():
         if stopped():
@@ -589,7 +606,13 @@ def watch(film: Film, gates: list[Gate], tell, show=lambda picture: None,
         if not (look or slice_):
             continue
         ok, picture = take()
+        read += 1
         if not ok:
+            # One bad picture in a long film does no harm; many would count as an empty road.
+            bad += 1
+            if bad > max(1, 0.01 * read):
+                raise DrawingError("Too many pictures of this video could not be read. Export the "
+                                   "film again.")
             continue
         if look:
             due = max(due + 1 / RATE, now)
@@ -610,10 +633,13 @@ def watch(film: Film, gates: list[Gate], tell, show=lambda picture: None,
             for slit in slits:
                 slit.add(picture, move)
             column += 1 / SLIT
-    if now < 5:
+    # A frame timestamp marks its start. Some timed sources supply only the full duration.
+    seconds = now + 1 / film.rate if hasattr(film, "rate") else film.seconds
+    if seconds < 5:
         raise DrawingError("This video is shorter than 5 seconds. Film at least 15 minutes.")
     ways = follower.ways()
-    return {"seconds": now, "found": events(ways, gates), "slits": slits, "ways": ways,
+    found = [e for e in events(ways, gates) if 0 <= e[0] < seconds]
+    return {"seconds": seconds, "found": found, "slits": slits, "ways": ways,
             "gates": gates, "view": "above" if down else "side",
             "moved": shake.most / math.hypot(*size)}
 
@@ -621,15 +647,35 @@ def watch(film: Film, gates: list[Gate], tell, show=lambda picture: None,
 def hourly(got: dict, arms: list[int], turns: list[list[str]], roads: int) -> dict:
     """What was counted, as the traffic of an hour for the simulation, and what to be careful of.
     ``arms`` says which road each line lies on; a road without a line gets no numbers."""
+    seconds = got["seconds"]
+    if not isinstance(seconds, (float, int)) or not math.isfinite(seconds) or seconds <= 0:
+        raise DrawingError("Give the filmed time in seconds as a positive number.")
+    if (not arms or len(arms) != len(turns) or len(set(arms)) != len(arms)
+            or any(a not in range(roads) for a in arms) or not got["slits"]):
+        raise DrawingError("Give one counting line per filmed road and check the road numbers.")
     seen = tally(got["found"], turns)
     minutes = got["seconds"] / 60
     counts, notes, few = [None] * roads, [], []
     for arm, road in zip(arms, seen["roads"]):
-        counts[arm] = {k: min(6000, round(v * 60 / minutes)) for k, v in road["in"].items()}
+        counts[arm] = {}
+        # Round the total once, then give spare vehicles to the largest remainders.
+        rates = {k: v * 3600 / seconds for k, v in road["in"].items()}
+        rounded = {k: math.floor(v) for k, v in rates.items()}
+        spare = round(sum(road["in"].values()) * 3600 / seconds) - sum(rounded.values())
+        for k in sorted(rates, key=lambda k: rounded[k] - rates[k])[:spare]:
+            rounded[k] += 1
+        for k, rate in rounded.items():
+            counts[arm][k] = min(6000, rate)
+            if rate > 6000:
+                notes.append(f"Road {chr(65 + arm)} ({k.replace('_', ' ')}) measured {rate} "
+                             "an hour. The simulation input is limited to 6000.")
         ways, all_ = road["turns"], road["followed"]
         if all_ >= 10:
-            left, right = (round(100 * ways[k] / all_) for k in ("left", "right"))
-            counts[arm] |= {"left": left, "straight": 100 - left - right, "right": right}
+            shares = {k: 100 * v // all_ for k, v in ways.items()}
+            order = sorted(ways, key=lambda k: 100 * ways[k] % all_, reverse=True)
+            for k in order[:100 - sum(shares.values())]:
+                shares[k] += 1
+            counts[arm].update(shares)
         elif len(arms) > 1 and sum(road["in"].values()):
             few.append(chr(65 + arm))
     if few:

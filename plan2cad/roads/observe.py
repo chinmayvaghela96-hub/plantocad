@@ -10,6 +10,7 @@ import math
 
 import numpy as np
 
+from ..model import DrawingError
 from .count import KINDS, Gate, Way
 from .ground import Ground
 from .traffic import RUSH, rush
@@ -45,6 +46,10 @@ def _speeds(path: np.ndarray, where: np.ndarray) -> np.ndarray:
     t = path[:, 0]
     low = np.maximum(np.searchsorted(t, t - 0.45), 0)
     high = np.minimum(np.searchsorted(t, t + 0.45, "right") - 1, len(t) - 1)
+    # At low frame rates a window may contain just the sample itself.
+    alone = high == low
+    low[alone] = np.maximum(0, low[alone] - 1)
+    high[alone] = np.minimum(len(t) - 1, high[alone] + 1)
     span = np.maximum(t[high] - t[low], 1e-6)
     return np.hypot(*(where[high] - where[low]).T) / span
 
@@ -191,9 +196,9 @@ def looks(group: Approach, start: float, end: float) -> tuple[np.ndarray, np.nda
         for n in range(first, last):
             k = int(np.abs(path[:, 0] - times[n]).argmin())
             # Somebody hidden for a moment while standing still stands there.
-            later = min(k + (path[k, 0] < times[n]), len(path) - 1)
+            later = k + int(path[k, 0] < times[n])
             near = abs(path[k, 0] - times[n]) < 0.5
-            if path[k, 3] and (near or path[later, 3]):
+            if path[k, 3] and (near or (path[later - 1, 3] and path[later, 3])):
                 standing[n].append(float(path[k, 1]))
     number = np.array([len(s) for s in standing], float)
     length = np.zeros(len(times))
@@ -219,8 +224,16 @@ def _number(value: float, digits: int = 1) -> float | None:
     return None if not math.isfinite(value) else round(float(value), digits)
 
 
+def length(seconds: float) -> str:
+    """How long a film is, in words."""
+    return f"{seconds:.0f} seconds" if seconds < 120 else f"{seconds / 60:.3g} minutes"
+
+
 def period(groups: list[Approach], start: float, end: float) -> list[dict]:
     """The figures of every road for a part of the video."""
+    if not all(isinstance(t, (int, float)) and math.isfinite(t) for t in (start, end)) or not (
+            0 <= start < end):
+        raise DrawingError("Give a non-negative start and a later end time in seconds.")
     out, minutes = [], (end - start) / 60
     for group in groups:
         through = [c for c in group.crossed if start <= c[0] < end]
@@ -231,13 +244,14 @@ def period(groups: list[Approach], start: float, end: float) -> list[dict]:
         moving = np.concatenate([p[(p[:, 3] == 0) & (p[:, 0] >= start) & (p[:, 0] < end), 2]
                                  for p in group.paths] or [np.zeros(0)]) if known else np.zeros(0)
         mean = float(standing.mean()) if len(standing) else 0.0
+        bins = int((end - start) // RUSH)
+        steps = [int((c[0] - start) // RUSH) for c in through]
         out.append({
             "vehicles": count,
-            "hour": round(count / minutes * 60),
+            "hour": round(count * 3600 / (end - start)),
             "hour_off": round(1.96 * math.sqrt(max(count, 1)) / minutes * 60),
             "kinds": {k: sum(c[1] == n for c in through) for n, k in enumerate(KINDS)},
-            "rush": round(rush(np.histogram([c[0] for c in through], np.arange(
-                start, end + 1e-6, RUSH))[0].tolist()), 2),
+            "rush": round(rush(np.bincount(steps, minlength=bins)[:bins].tolist()), 2),
             "standing": round(mean, 2),
             "standing_off": _number(_apart(standing, start, end), 2),
             "stopped": _number(mean * (end - start) / count) if count else None,
@@ -266,7 +280,7 @@ def pairs(found: list[tuple], roads: int) -> list:
 def slots(groups: list[Approach], seconds: float) -> list[dict]:
     """The count over time, in parts of five minutes; a last short part is left out."""
     out = []
-    for n in range(int((seconds + 1) // SLOT)):
+    for n in range(int(seconds // SLOT)):
         start = n * SLOT
         out.append({"minute": round(start / 60), "roads": [
             [sum(start <= t < start + SLOT and kind == k for t, kind, _ in g.crossed)
@@ -358,7 +372,7 @@ def whole(got: dict, turns: list[list[str]], ground: Ground | None) -> dict:
             inside[id(way)] = gate
         elif id(way) in inside and turns[inside[id(way)]][gate] == "left":
             left.add(id(way))
-    seen = {"seconds": round(seconds, 1), "scaled": ground is not None,
+    seen = {"seconds": seconds, "scaled": ground is not None,
             "roads": period(groups, 0, seconds), "pairs": pairs(found, len(gates)),
             "slots": slots(groups, seconds), "signal": signal(groups, seconds, left),
             "halves": [period(groups, 0, seconds / 2), period(groups, seconds / 2, seconds)]

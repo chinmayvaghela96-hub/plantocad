@@ -6,9 +6,10 @@ only a person can say if it was meant.
 
 import math
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import replace
 
+import cv2
 import numpy as np
 import shapely
 from ezdxf.lldxf.const import DXFError
@@ -17,7 +18,7 @@ from shapely.geometry import LineString, Point, box
 from .. import compare, convert, dwg, dxf_reader, marking, scale
 from ..edit.lines import like
 from ..model import DIMS, DOOR, TEXT, WALL, WINDOW, DrawingError, Item, item_from_dict
-from . import looks, rooms, spans
+from . import looks, owner, rooms, spans
 from .drawing import Drawing
 from .findings import KINDS, LEVELS, Finding, Sheet, around, grain, say, texts, word_box
 
@@ -191,7 +192,8 @@ def _sizes(s: Sheet) -> None:
                                   "The plan may have none, or they are part of a picture"))
         return
     feet = s.found["units"] == "ft"
-    own = _own_stretch(s, dims, feet)
+    told, doubt = _by_habit(s, dims, feet)
+    own = _own_stretch(s, [d for d in dims if d["id"] not in told], feet) | told
     good = sum(d["ok"] for d in dims)
     # Where the numbers always stand in the middle, one that does not has the wrong value.
     centred = sum(d["off"] < 0.15 for d in dims if d["ok"]) >= max(5, 0.85 * good)
@@ -203,7 +205,7 @@ def _sizes(s: Sheet) -> None:
     good -= len(odd)
     wrong = [d for d in dims if not d["ok"] and
              abs(d["written"] - d["measured"]) > 2 + grain(d["text"], d["written"], feet) / 2]
-    misread = _misread(s, wrong, feet, own)
+    misread = _misread(s, [d for d in wrong if d["id"] not in told], feet, own)
     unsure = [d for d in misread if d["off"] <= 0.5]
     misread = {id(d) for d in misread}
     wrong = [d for d in wrong if id(d) not in misread]
@@ -221,27 +223,34 @@ def _sizes(s: Sheet) -> None:
             break
     sure = s.found["scale"]["proven"] and good >= 3
     # A sheet often holds details at other scales. There the sizes beside are wrong too.
-    apart, alone = [], []
+    parts = _parts(s, dims) if wrong else {}
+    apart, alone = defaultdict(list), []
     for d in wrong:
-        share = _beside(s, dims, d)
-        (alone if share >= 0.5 else apart).append((d, share))
-    if len(apart) > 2:
-        s.findings.append(Finding(
-            "size", None, f"{len(apart)} sizes do not fit the scale of the plan",
-            "They stand together, so that part may be a detail at another scale", None, len(apart)))
-    else:
-        alone += apart
+        part, fit = parts.get(d["id"], (0, 1.0))
+        share = min(_beside(s, dims, d), fit)
+        if share >= 0.5:
+            alone.append((d, share))
+        else:
+            apart[part if fit < 0.5 else 0].append((d, share))
+    for group in apart.values():
+        if len(group) > 1 + (group is apart.get(0)):
+            s.findings.append(Finding(
+                "size", None, f"{len(group)} sizes do not fit the scale of the plan",
+                "They stand together, so that part may be a detail at another scale",
+                around([s.at(p) for d, _ in group for p in d["line"]]), len(group)))
+        else:
+            alone += group
     for d, share in alone:
         off = d["written"] - d["measured"]
         others = d.get("others") or []
         long = " or ".join(say(v, s) for v in [d["measured"], *others[:2]])
         s.findings.append(Finding(
-            "size", True if sure and share >= 0.66 and not others else None,
+            "size", True if sure and share >= 0.66 and not others and "half" not in d else None,
             f'"{d["text"]}" is written, but the line is {long} long',
             "It has several ends there, and none is as far as written" if others else
             f"{abs(off):,.0f} mm too {'much' if off > 0 else 'little'}",
             around([s.at(p) for p in d["line"]]), **_rewrite(d, d["measured"])))
-    _loose(s, dims, own, unsure, feet)
+    _loose(s, dims, own, unsure + [d for d in doubt if d not in unsure], feet)
     if good:
         s.passed.append(f"{good} written sizes fit their lines")
 
@@ -283,6 +292,49 @@ def _loose(s: Sheet, dims: list[dict], own: set[int], unsure: list[dict], feet: 
         spots=[tuple(s.at(texts[d["id"]].text_center())) for d in found]))
 
 
+def _parts(s: Sheet, dims: list[dict]) -> dict[int, tuple[int, float]]:
+    """To which drawing of the sheet every size belongs, and which share of the other sizes of that
+    drawing fits. White space parts a plan, a section and the detail of a footing. A detail whose
+    sizes do not fit was drawn at another scale, or at none, and no single size in it is wrong."""
+    high = float(np.median([i.h for i in s.items if i.kind == "text" and i.h > 0] or [0]))
+    lines = [np.array(i.pts, float) for i in s.items
+             if i.kind == "poly" and not i.outline and len(i.pts) > 1]
+    if not high or not lines:
+        return {}
+    every = np.vstack(lines)
+    low, top = np.quantile(every, 0.001, axis=0), np.quantile(every, 0.999, axis=0)
+    step = max(high / 2, float((top - low).max()) / 4000)
+    size = np.ceil((top - low) / step).astype(int) + 9
+    paper = np.zeros((size[1], size[0]), np.uint8)
+
+    def spot(p) -> np.ndarray:
+        return np.clip((np.asarray(p) - low) / step + 4, 0, size - 1).astype(np.int32)
+
+    for pts in lines:
+        way = np.ptp(pts, axis=0)
+        if (way > 0.6 * (top - low)).any():
+            continue  # the frame of the sheet holds everything together
+        cv2.polylines(paper, [spot(pts)], False, 255)
+    paper = cv2.dilate(paper, np.ones((5, 5), np.uint8))  # a gap of two lines of writing parts
+    _, part = cv2.connectedComponents(paper)
+    here, count = {}, defaultdict(list)
+    for d in dims:
+        (x, y), (u, v) = spot(d["line"][0]), spot(d["line"][1])
+        seen = [int(part[a, b]) for a, b in zip(np.linspace(y, v, 9).astype(int),
+                                                np.linspace(x, u, 9).astype(int))]
+        seen = [n for n in seen if n]
+        if seen:
+            here[d["id"]] = max(set(seen), key=seen.count)
+            count[here[d["id"]]].append(bool(d["ok"]))
+    out = {}
+    for d in dims:
+        if (n := here.get(d["id"])) is not None:
+            others = len(count[n]) - 1
+            fit = (sum(count[n]) - bool(d["ok"])) / others if others else 0.0
+            out[d["id"]] = n, fit
+    return out
+
+
 def _beside(s: Sheet, dims: list[dict], d: dict) -> float:
     """The share of the six sizes nearest to this one that fit."""
     here = np.mean([s.at(p) for p in d["line"]], axis=0)
@@ -298,6 +350,88 @@ def _rewrite(d: dict, mm: float) -> dict:
         return {"fix": "Write the true size"}
     return {"fix": f'Write "{text}", or move the wall to where it was meant',
             "ops": [{"op": "write", "item": d["id"], "text": text}]}
+
+
+# Its own stretch is not as long as written, and another one is likely its own. The first is small
+# because on paper not one size in a hundred is wrong: a stretch that fits exactly is no accident.
+# Where nothing fits at all, the number may as well be no size of a line here: more must speak for
+# the other one then.
+WRONG = 0.001, 0.5, 0.85
+RIGHT = 0.5
+
+
+def _by_habit(s: Sheet, dims: list[dict], feet: bool) -> tuple[set[int], list[dict]]:
+    """Set every number against the stretch that is most likely its own, by all that is drawn
+    around it (see ``owner``). Returns the texts for which that is clear, and the sizes that may
+    well belong to a stretch of another length."""
+    unit = 1000 * s.k
+    asked = [d for d in dims if d["written"] > 300]
+    if sum(d["ok"] for d in asked) < 12:
+        return set(), []  # too few to show how this sheet is drawn
+    lost = _lost(s, dims, asked)
+    seen = owner.judge([i for i in s.items if not i.outline],
+                       [(d["id"], d["written"]) for d in asked]
+                       + [(t.id, value) for t, value in lost], unit)
+    told, doubt = set(), []
+    far = [(t, value, v) for t, value in lost if (v := seen.get(t.id))
+           and v.fits < WRONG[0] and v.other > 0.9 and v.off < 0.3]
+    for n, (t, value, v) in enumerate(far):
+        # Two that are wrong by the same share belong to a detail at another scale.
+        if all(abs(v.size / value / (w.size / u) - 1) > 0.01
+               for m, (_, u, w) in enumerate(far) if m != n):
+            dims.append({"text": t.text, "id": t.id, "written": round(value, 1), "ok": False,
+                         "measured": v.size, "line": v.line, "off": v.off,
+                         "middle": [v.off, v.size]})
+            told.add(t.id)
+    for d in asked:
+        v = seen.get(d["id"])
+        if v is None:
+            continue
+        if v.fits >= RIGHT or v.fits + v.other > WRONG[1] and abs(v.size - d["written"]) < 20:
+            d["ok"], d["measured"] = True, v.own or v.size
+            told.add(d["id"])
+        elif v.fits < WRONG[0] and v.other > WRONG[1 if v.own else 2]:
+            d["ok"], d["measured"], d["line"], d["off"] = False, v.size, v.line, v.off
+            told.add(d["id"])
+        elif d["ok"] or v.own and v.fits >= WRONG[0]:
+            # A stretch beside is as long as written, though it does not look like the one.
+            d["ok"] = True
+            told.add(d["id"])
+            if v.other > 0.5:  # more likely that one: then the row it stands in can tell
+                d["line"], d["doubt"] = v.line, True
+            if v.fits < 0.2:
+                doubt.append(d)
+        else:
+            d["half"] = True  # no stretch fits, and none is surely the one
+    return told, doubt
+
+
+def _lost(s: Sheet, dims: list[dict], asked: list[dict]) -> list[tuple[Item, float]]:
+    """Numbers that look like the sizes of this sheet but are far from every length beside them,
+    so they were taken for something else."""
+    texts = {i.id: i for i in s.items if i.kind == "text" and i.h > 0}
+    good = [d for d in asked if d["ok"] and d["id"] in texts]
+    if not good:
+        return []
+
+    def form(text: str) -> str:
+        return re.sub(r"\d", "9", re.sub(r"\d+(?=\D*\d)", "9", text.strip(), count=1))
+
+    forms = Counter(form(d["text"]) for d in good)
+    usual = {f for f, n in forms.items() if n >= max(3, 0.1 * len(good))}
+    high = float(np.median([texts[d["id"]].h for d in good]))
+    turns = {round(texts[d["id"]].rot) % 180 for d in good}
+    plain = [d["written"] / v for d in good if (v := _number(d["text"]))]
+    bare = float(np.median(plain)) if plain else None
+    here, out = {d["id"] for d in dims}, []
+    for t in texts.values():
+        if (t.id in here or abs(t.h / high - 1) > 0.15 or round(t.rot) % 180 not in turns
+                or not re.search(r"\d", t.text) or form(t.text) not in usual):
+            continue
+        value = scale.parse_length(t.text, bare if _number(t.text) else None)
+        if value and value > 300:
+            out.append((t, value))
+    return out
 
 
 def _own_stretch(s: Sheet, dims: list[dict], feet: bool) -> set[int]:
@@ -525,11 +659,16 @@ def _sums(s: Sheet) -> None:
             total = sum(u["written"] for u in used)
             slack = 1.5 + sum(grain(u["text"], u["written"], feet) for u in (*used, whole)) / 2
             if abs(total - whole["written"]) > slack:
+                unsure = [u for u in (*used, whole) if u.get("doubt")]
+                one, true = whole, total
+                if len(unsure) == 1 and unsure[0] is not whole:
+                    one, true = unsure[0], unsure[0]["written"] + whole["written"] - total
                 s.findings.append(Finding(
                     "size", True, f"The {len(used)} sizes in a row add up to {say(total, s)}, "
-                    f'the whole says "{whole["text"]}"',
+                    f'the whole says "{whole["text"]}"' + (
+                        f'. "{one["text"]}" does not fit its line' if one is not whole else ""),
                     f"{abs(total - whole['written']):,.0f} mm apart",
-                    around([s.at(p) for p in whole["line"]]), **_rewrite(whole, total)))
+                    around([s.at(p) for p in one["line"]]), **_rewrite(one, true)))
             break
     if count and not any("in a row" in f.text for f in s.findings):
         s.passed.append(f"{count} rows of sizes add up")

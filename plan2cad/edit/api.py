@@ -157,6 +157,8 @@ def _split(plan: Plan, change: str) -> tuple[list[dict], list[dict]]:
 
 def _taken(rest: list[dict]) -> set[int]:
     """The lines that such changes name."""
+    if any("items" in c and not isinstance(c["items"], list) for c in rest):
+        raise HTTPException(422, "Choose the lines to change.")
     named = [n for c in rest for n in (c.get("item"), *(c.get("items") or []))]
     return {n for n in named if isinstance(n, int)}
 
@@ -290,11 +292,13 @@ def said(token: str = Form(..., max_length=40), version: int = Form(...),
     """What a typed instruction means on this plan: the changes and a preview of them, or a
     question. Nothing is kept."""
     plan = _get(token)
-    picked = [i for i in _list(chosen, str) if i in plan.model.elements]
+    picked = _list(chosen, str)
     with plan.lock:
         if version != plan.version:
             raise HTTPException(409, "The plan has changed in the meantime.")
         try:
+            if any(i not in plan.model.elements for i in picked):
+                raise DrawingError("Part of the selection is missing. Select the elements again.")
             got = understand(text, plan.model, plan.rooms, plan.items, _list(answers, int),
                              picked, feet)
             out = got.to_dict()
@@ -410,6 +414,9 @@ def apply(token: str = Form(..., max_length=40), version: int = Form(...),
         out = _about(plan, done)
         out["ok"] = True
         old = {"set": [], "gone": []}  # what brings the lines back exactly
+        if drawn.gone:
+            gone = set(drawn.gone)
+            old["positions"] = [[n, i] for n, i in enumerate(plan.items) if i in gone]
         for i in drawn.gone:
             old["set"].append(plan.items[i].to_dict())
             del plan.items[i]
@@ -519,17 +526,23 @@ def restore(token: str = Form(..., max_length=40), version: int = Form(...),
             raise HTTPException(409, "The plan has changed in the meantime.")
         try:
             data = json.loads(step)
-            gone, items = set(data["items"]["gone"]), dict(plan.items)
+            gone, items = data["items"]["gone"], dict(plan.items)
+            if not isinstance(gone, list) or not all(type(i) is int for i in gone) or any(
+                    type(i["id"]) is not int for i in data["items"]["set"]):
+                raise ValueError("bad line number")
             for i in gone:
                 items.pop(i, None)
             items |= {i.id: i for i in map(item_from_dict, data["items"]["set"])}
+            items = changes.ordered(items, data["items"])
             model = plan.model.copy()
             for i in data["model"]["gone"]:
                 model.elements.pop(i, None)
             for e in map(elements.element, data["model"]["set"]):
                 model.elements[e.id] = e
             model.count = int(data["model"]["count"])
-        except (ValueError, KeyError, TypeError, IndexError, AttributeError) as exc:
+            model.elements = changes.ordered(model.elements, data["model"])
+            elements.check_links(model)
+        except (ValueError, KeyError, TypeError, IndexError, AttributeError, OverflowError) as exc:
             raise HTTPException(422, "This step is not valid.") from exc
         except DrawingError as exc:
             raise HTTPException(422, str(exc)) from exc

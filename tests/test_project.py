@@ -128,7 +128,7 @@ def test_search_finds_the_better_design_and_says_why(monkeypatch):
     assert today["control"] == "roundabout" and found["options"][0]["control"] == "roundabout"
     best = found["options"][found["verdict"]["best"]]
     assert best["control"] == "signal"
-    assert any("arrive but only 2000 get" in f for f in found["flaws"])
+    assert any("3000 vehicles an hour arrive and 2000 get" in f for f in found["flaws"])
     assert any("in place of the roundabout" in c for c in found["changes"][1])
     assert seen == sorted(seen) and seen[-1] == pytest.approx(1)
     assert len(found["options"]) == len(found["results"]) == len(found["changes"])

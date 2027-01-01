@@ -7,7 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 
 import shapely
-from shapely.geometry import Point, Polygon
+from shapely.geometry import LineString, Point, Polygon
 
 from ..edit import change
 from ..model import DrawingError
@@ -48,6 +48,11 @@ class Offer:
                 "dropped": self.dropped}
 
 
+def _mapped(shape: Polygon, point: Callable) -> Polygon:
+    return Polygon([point(p) for p in shape.exterior.coords],
+                   [[point(p) for p in ring.coords] for ring in shape.interiors])
+
+
 def _rings(s: Sheet, places: list[Place], flat: Flat) -> list[dict]:
     out = []
     for p in places:
@@ -56,7 +61,9 @@ def _rings(s: Sheet, places: list[Place], flat: Flat) -> list[dict]:
                     "words": flat.names.get(p.name) or p.name,
                     "at": [round(v, 3) for v in s.to_edit((at.x, at.y))],
                     "ring": [[round(v, 3) for v in s.to_edit(q)]
-                             for q in p.room.shape.exterior.coords[:-1]]})
+                             for q in p.room.shape.exterior.coords[:-1]],
+                    "holes": [[[round(v, 3) for v in s.to_edit(q)] for q in ring.coords[:-1]]
+                              for ring in p.room.shape.interiors]})
     return out
 
 
@@ -80,7 +87,7 @@ def find(s: Sheet, flat: Flat, rooms: list[Polygon], redo: Callable[[list[dict]]
         offer.dropped[why] = offer.dropped.get(why, 0) + 1
         return False
 
-    shell = Polygon([s.to_edit(p) for p in free.outline.exterior.coords]).buffer(0.01)
+    shell = _mapped(free.outline, s.to_edit).buffer(0.01)
     # Rooms of today that go on outside the flat without a door, as to an open verandah.
     beyond = shapely.union_all([r.difference(shell) for r in rooms
                                 if r.intersection(shell).area > 0.5]).buffer(0.03)
@@ -98,7 +105,7 @@ def find(s: Sheet, flat: Flat, rooms: list[Polygon], redo: Callable[[list[dict]]
         if not done.ok:
             return drop("walls and openings clash")
         for shape in made.rooms.values():
-            want = Polygon([s.to_edit(p) for p in shape.exterior.coords])
+            want = _mapped(shape, s.to_edit)
             got = max(done.rooms, key=lambda r: r.intersection(want).area, default=None)
             slack = max(OFF * want.area, 0.05)
             if got is None or abs(got.intersection(shell).area - want.area) > slack or (
@@ -139,12 +146,34 @@ def _read_back(old: Sheet, new: Sheet, flat: Flat, free: Flat, made: place.Made,
     meant = [(n, made.kinds[n], q) for n, q in made.rooms.items()]
     meant += [(r.name, flat.kinds[r.name], r.shape) for r in flat.rooms if r.name in stay]
     for name, kind, shape in meant:
-        want = Polygon([new.from_edit(old.to_edit(p)) for p in shape.exterior.coords])
+        want = _mapped(shape, lambda p: new.from_edit(old.to_edit(p)))
         got = max(new.plan.rooms, key=lambda r: r.shape.intersection(want).area, default=None)
-        if got is None or abs(got.shape.area - want.area) > max(OFF * want.area, 0.05) or any(
-                p.room is got for p in places):
+        slack = max(OFF * want.area, 0.05)
+        if got is None or max(got.shape.area, want.area) - got.shape.intersection(
+                want).area > slack or any(p.room is got for p in places):
             return None
         places.append(Place(name, kind, got))
+    for gate in made.gates:
+        if gate.open:
+            run = LineString([new.from_edit(old.to_edit(p)) for p in (gate.a, gate.b)])
+            if gate.inset:
+                run = LineString([run.interpolate(gate.inset), run.interpolate(-gate.inset)])
+            if run.intersection(new.plan.filled).length > OFF * run.length:
+                return None
+            continue
+        at = Point(new.from_edit(old.to_edit(gate.middle)))
+        width = math.dist(gate.a, gate.b)
+        if not any(o.kind == "door" and o.shape.centroid.distance(at) <= 0.1
+                   and abs(o.width - width) <= OFF * width for o in new.plan.openings):
+            return None
+    for glass in made.glass:
+        # Windows are specified at the inside face, not the wall centre.
+        ends = [Point(new.from_edit(old.to_edit(p))) for p in (glass.a, glass.b)]
+        width = math.dist(glass.a, glass.b)
+        if not any(o.kind == "window" and abs(o.width - width) <= OFF * width
+                   and all(o.shape.distance(p) <= 0.05 for p in ends)
+                   for o in new.plan.openings):
+            return None
     if flat.door.kind == "way":
         front = replace(flat.door, shape=Polygon([
             new.from_edit(old.to_edit(p)) for p in flat.door.shape.exterior.coords]))
@@ -152,15 +181,13 @@ def _read_back(old: Sheet, new: Sheet, flat: Flat, free: Flat, made: place.Made,
         front = _door_at(old, new, flat)
     if front is None:
         return None
-    moved = [Polygon([new.from_edit(old.to_edit(p)) for p in w.exterior.coords]) for w in wet]
+    moved = [_mapped(w, lambda p: new.from_edit(old.to_edit(p))) for w in wet]
     f = figures(new.plan, places, front, wish, moved)
     f.built, f.pulled = todo.built, todo.pulled
     notes = []
     if todo.load:
-        one = len(todo.load) == 1
-        notes.append(f"{', '.join(todo.load)} {'is' if one else 'are'} thick enough to carry the "
-                     "floor above. An engineer has to agree before "
-                     f"{'it goes' if one else 'they go'}.")
+        notes.append(f"{', '.join(todo.load)} may carry loads. Have a structural engineer "
+                     "check the support before removing any wall.")
     old_sizes = stale(old, free.outline)
     if old_sizes:
         notes.append("Dimension lines outside the flat still show the old walls. Check them.")

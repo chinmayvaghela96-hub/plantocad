@@ -284,6 +284,17 @@ def looks(parts: list[np.ndarray]) -> np.ndarray:
     return _net().run(None, {"ink": np.stack([small(p) for p in parts])[:, None]})[0]
 
 
+def _headed(s: Mark, sure: float) -> Mark:
+    """A line that the network takes for an arrow: the head is where more ink lies, and its point
+    the ink furthest from the tail, not the end of a barb."""
+    ys, xs = np.nonzero(s.ink)
+    p = np.column_stack([xs + s.box[0], ys + s.box[1]]).astype(float)
+    much = [(np.hypot(*(p - e).T) < 0.25 * s.size).sum() for e in np.array(s.ends, float)]
+    tail = s.ends[int(np.argmin(much))]
+    tip = p[np.hypot(*(p - np.array(tail, float)).T).argmax()]
+    return Mark("arrow", s.box, s.ink, min(sure, 0.76), [tail, tuple(map(float, tip))])
+
+
 def crossed(shapes: list[Mark]) -> list[Mark]:
     """The same shapes, with the crosses that are too small or too thick for ``_cross``, and
     without the letters it takes for one and the lines that are a word that ran together."""
@@ -302,6 +313,8 @@ def crossed(shapes: list[Mark]) -> list[Mark]:
                 out[n] = Mark("other", s.box, s.ink, 0.3)
         elif much > 0.9:
             out[n] = Mark("cross", s.box, s.ink, much)
+        elif s.kind == "line" and s.sure <= 0.5 and p[KINDS.index("arrow")] > 0.8:
+            out[n] = _headed(s, float(p[KINDS.index("arrow")]))
         elif s.kind in ("line", "arrow"):
             letters = float(p[KINDS.index("other")])
             stroke = max(float(p[KINDS.index(k)]) for k in ("line", "arrow"))

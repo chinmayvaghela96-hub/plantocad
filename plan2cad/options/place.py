@@ -28,6 +28,7 @@ class Gate:
     out: str
     hinge: str = ""  # "a" or "b"
     open: bool = False
+    inset: float = 0.0  # from a crossing wall's centre line to its clear face
 
     @property
     def middle(self) -> tuple[float, float]:
@@ -75,7 +76,7 @@ def make(s: Search, found: Layout) -> Made:
             "passage", "living")
         if free and hi - lo < WAY + 0.4:  # the whole end of a passage
             gate = Gate(_point(axis, p, lo - half), _point(axis, p, hi + half), names[j],
-                        names[i], open=True)
+                        names[i], open=True, inset=half)
             gates.append(gate)
             taken.append(gate.middle)
             continue
@@ -163,9 +164,11 @@ def _walls(s: Search, found: Layout, names: list[str], gates: list[Gate]) -> lis
 def _without(axis: int, p: float, lo: float, hi: float, gates: list[Gate]) -> list[tuple]:
     """A wall in pieces beside the open ways in it."""
     out, start = [], lo
-    ways = sorted((g.a[axis], g.b[axis]) for g in gates if g.open and abs(g.a[1 - axis] - p) < 1e-4
-                  and abs(g.b[1 - axis] - p) < 1e-4 and lo - 0.01 < g.a[axis] < hi)
+    ways = sorted(sorted((g.a[axis], g.b[axis])) for g in gates if g.open
+                  and abs(g.a[1 - axis] - p) < 1e-4 and abs(g.b[1 - axis] - p) < 1e-4)
     for a, b in ways:
+        if b <= start or a >= hi:
+            continue
         if a - start > 0.05:
             out.append((_point(axis, p, start), _point(axis, p, a)))
         start = b
@@ -181,6 +184,16 @@ def _windows(s: Search, rooms: dict, kinds: dict) -> tuple[list[Glass], list[int
     gone = []
     runs = {name: _runs(b, shape) for name, shape in rooms.items()}
     busy = [LineString(p) for p, _ in b.ports] + [b.entrance]
+
+    def occupied(axis, p):
+        spans = [sorted((g.a[axis], g.b[axis])) for g in out if abs(
+            g.a[1 - axis] - p) < 0.08 and abs(g.b[1 - axis] - p) < 0.08]
+        for line in busy:
+            c = np.array(line.coords)
+            if np.abs(c[:, 1 - axis] - p).max() < 0.08:
+                spans.append([c[:, axis].min(), c[:, axis].max()])
+        return spans
+
     moved = []  # these take the place that the others leave
     for n, w in enumerate(b.windows):
         (x0, y0), (x1, y1) = w.coords[0], w.coords[-1]
@@ -213,8 +226,7 @@ def _windows(s: Search, rooms: dict, kinds: dict) -> tuple[list[Glass], list[int
         at = lo
         out.append(Glass(_point(axis, p, at), _point(axis, p, at + wide), name, n))
     for n, name, axis, p, u, v, lo, wide in moved:
-        full = sorted(sorted((g.a[axis], g.b[axis])) for g in out if abs(
-            g.a[1 - axis] - p) < 0.08 and abs(g.b[1 - axis] - p) < 0.08)
+        full = sorted(occupied(axis, p))
         spots, start = [], u + 0.05
         for a, c in [*full, (v + 0.05, v)]:
             if min(a - 0.1, v - 0.05) - start >= wide - 1e-9:
@@ -239,12 +251,7 @@ def _windows(s: Search, rooms: dict, kinds: dict) -> tuple[list[Glass], list[int
         while have < want - 0.05:
             spots = []
             for a, p, u, v in runs[q.name]:
-                full = [sorted((g.a[a], g.b[a])) for g in out if abs(g.a[1 - a] - p) < 0.08
-                        and abs(g.b[1 - a] - p) < 0.08]
-                for line in busy:
-                    c = np.array(line.coords)
-                    if np.abs(c[:, 1 - a] - p).max() < 0.08:
-                        full.append([c[:, a].min(), c[:, a].max()])
+                full = occupied(a, p)
                 start = u + 0.1
                 full = [q for q in full if q[0] < v and q[1] > u]  # not those of the next room
                 for lo, hi in [*sorted(full), [v + 0.05, v]]:
@@ -284,7 +291,8 @@ def leaf(g: Gate, room: Polygon) -> tuple[Point, Polygon]:
     hinge, tip = (a, b) if g.hinge != "b" else (b, a)
     d = tip - hinge
     n = np.array([-d[1], d[0]])
-    if (np.array(room.representative_point().coords[0]) - hinge) @ n < 0:
+    middle = (a + b) / 2
+    if room.distance(Point(middle - n / 2)) < room.distance(Point(middle + n / 2)):
         n = -n
     arc = [hinge + d * math.cos(t) + n * math.sin(t) for t in np.linspace(0, math.pi / 2, 9)]
     return Point(hinge), Polygon([hinge, *arc])

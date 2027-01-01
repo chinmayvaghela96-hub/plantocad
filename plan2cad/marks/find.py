@@ -122,6 +122,7 @@ def _writing(soft: np.ndarray, shapes: list[Mark], names: tuple[str, ...] = (),
         and sum(c.isalnum() for c in text) > 2}
     high = float(np.median([w.high for w in first])) if first else 0.0
     drawn, letters = [], []
+    short = _pointers(shapes, first, high)
     for s in shapes:
         w = min(first, key=lambda w: _far(_word_box(w), s.middle), default=None)
         real = w is not None and sum(c.isalnum() for c in w.text) > 2 and w.sure > 0.7
@@ -130,7 +131,9 @@ def _writing(soft: np.ndarray, shapes: list[Mark], names: tuple[str, ...] = (),
         if w is not None and _no_letter(s, w) or s.kind == "line" and over(s):
             drawn.append(s)
             continue
-        if id(s) in alone or inside and tall < 1.5 * w.high and (
+        if id(s) in short:
+            drawn.append(s)
+        elif id(s) in alone or inside and tall < 1.5 * w.high and (
                 s.kind != "cross" or len(w.text) > 2):
             letters.append(s)
         elif s in big or s.kind != "other" and (not high or s.size > 1.6 * high) or \
@@ -151,8 +154,43 @@ def _writing(soft: np.ndarray, shapes: list[Mark], names: tuple[str, ...] = (),
               and s.sure > 0.6 and (s.size > 1.1 * high or not any(
                   _between(s.box, _word_box(w)) < 0.15 * w.high for w in good))]
     notes = _notes(good)
-    _again(picture(drawn), notes, names)
+    notes = _again(picture(drawn), notes, names)
+    unit = float(np.median([n.high for n in notes])) if notes else 0.012 * max(soft.shape)
+    # What is neither a word nor a whole shape is still a mark of the pen, such as a cross of
+    # which the print hides an arm. It is shown, not dropped.
+    drawn += [_piece(s) for s in lost if not any(o is s for o in drawn)
+              and _told_apart(s, notes, drawn, unit)]
     return notes, drawn
+
+
+def _pointers(shapes: list[Mark], found: list, high: float) -> set[int]:
+    """Short strokes that are no letters: they begin beside a word, outside of its line, and look
+    like an arrow or a line to the network as well."""
+    near = []
+    for s in shapes if high else ():
+        if s.kind not in ("arrow", "line") or not 0.6 * high < s.size <= 2.5 * high:
+            continue
+        w = min(found, key=lambda w: _between(s.box, _word_box(w)))
+        b, x = _word_box(w), s.box
+        row = min(b[3], x[3]) - max(b[1], x[1]) > 0.5 * (x[3] - x[1])
+        stands = x[3] - x[1] > 1.2 * (x[2] - x[0])
+        if w.sure > 0.5 and _between(x, b) < w.high and not (row and stands) and not any(
+                _inside(x, _word_box(o)) > 0.3 for o in found):
+            near.append(s)
+    at = [ink.KINDS.index(k) for k in ("arrow", "line")]
+    return {id(s) for s, p in zip(near, ink.looks([s.ink for s in near])) if p[at].sum() > 0.85}
+
+
+def _piece(s: Mark) -> Mark:
+    return Mark("other", s.box, s.ink, min(s.sure, 0.5), list(s.ends) if s.kind == "line" else [])
+
+
+def _told_apart(s: Mark, notes: list[Note], drawn: list[Mark], unit: float) -> bool:
+    """Whether a small piece is a mark of its own and not a dot of a letter, the end of another
+    stroke or dirt."""
+    return 0.35 * unit < s.size < 4 * unit and s.ink.sum() > 0.02 * unit * unit and not any(
+        _between(s.box, n.box) < 0.4 * n.high for n in notes) and not any(
+        _between(s.box, o.box) < 0.3 * unit for o in drawn)
 
 
 def _apart(shapes: list[Mark], found: list) -> list[Mark]:
@@ -167,8 +205,10 @@ def _apart(shapes: list[Mark], found: list) -> list[Mark]:
         parts = [p for p in _pieces_of(s, s.ink) if p.ends and p.kind in ("arrow", "line")
                  and p.sure > 0.45 and p.size > 0.4 * high and not any(
                      _inside(p.box, _word_box(w)) > 0.5 for w in found)]
-        big = [p for p in _strokes(s, parts, high) if p.size > 1.5 * high]
-        arrows = [p for p in big if p.kind == "arrow" and p.sure > 0.8]
+        # A shape that is nothing as a whole may be two short arrows just as well as two long ones.
+        none = s.kind == "other"
+        big = [p for p in _strokes(s, parts, high) if p.size > (0.9 if none else 1.5) * high]
+        arrows = [p for p in big if p.kind == "arrow" and p.sure > (0.6 if none else 0.8)]
         # What looks like one good arrow is two only when both have a head of their own.
         whole = s.kind != "other" and s.sure >= 0.7
         if len(big) < 2 or len(arrows) < 1 + whole or len(arrows) == 1 and all(
@@ -334,9 +374,58 @@ def _no_letter(s: Mark, w) -> bool:
     return long > 1.5 * w.high or flat and long > 0.8 * w.high
 
 
-def _again(gray: np.ndarray, notes: list[Note], names: tuple[str, ...]) -> None:
+_WHOLE = re.compile(
+    r"(?:delete|remove|omit|cancel|take out|not (?:needed|required)|no (?=door|window|wall))"
+    r"(?: ?(?:door|window|wall))?|"
+    r"(?:(?:move|shift|slide|push|pull) )?(?:(?:door|window|wall) )?\d+(?: mm)? "
+    r"(?:left|right|up|down)|"
+    r"(?:width|make|change to|(?:(?:add|new|provide|give) )?(?:door|window)) \d+(?: mm)?(?: wide)?|"
+    r"(?:make |wall )?\d+(?: mm)? (?:wide|thk|thick|wall)|"
+    r"(?:(?:add|new|provide|give) )?\d+(?: mm)? (?:door|window)")
+
+
+def _whole(text: str) -> bool:
+    """Whether these words are one whole order, with nothing left out and nothing over."""
+    return bool(_WHOLE.fullmatch(" ".join(text.lower().split())))
+
+
+def _halves(line: list, high: float) -> list[list]:
+    """The words of one line on both sides of its widest gap, if that is wider than a space."""
+    row = sorted(line, key=lambda w: w.middle[0])
+    gaps = [_word_box(b)[0] - _word_box(a)[2] for a, b in zip(row, row[1:])]
+    if not gaps or max(gaps) < 0.4 * high:
+        return []
+    n = int(np.argmax(gaps)) + 1
+    return [row[:n], row[n:]]
+
+
+def _separate(note: Note, sides: list[tuple[list, tuple[str, float, str]]]) -> list[Note]:
+    """Two people, or one in a hurry, wrote two notes close together. They are two where each part
+    is a whole order by itself."""
+    def one(parts):
+        box = _around([_word_box(w) for w in parts])
+        return Note(list(parts), box, note.high, min(w.sure for w in parts))
+
+    lines = note.lines
+    if len(lines) == 1 and len(sides) == 2 and all(_whole(r[0]) for _, r in sides):
+        out = []
+        for part, (text, sure, other) in sides:
+            b = _around([_word_box(w) for w in part])
+            out.append(one([words.Word(text, sure, ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2),
+                                       b[2] - b[0], part[0].high)]))
+            out[-1].other = other
+        return out
+    for n in range(1, len(lines)):
+        if _whole(" ".join(w.text for w in lines[:n])):
+            rest = _separate(one(lines[n:]), [])
+            if all(_whole(r.text) for r in rest):
+                return [one(lines[:n]), *rest]
+    return [note]
+
+
+def _again(gray: np.ndarray, notes: list[Note], names: tuple[str, ...]) -> list[Note]:
     """Every line of a note once more as a whole, as the order that it most likely is."""
-    rows, home = [], []
+    rows, home, apart_ = [], [], []
     for note in notes:
         lines: list[list] = []
         for w in note.lines:
@@ -349,7 +438,11 @@ def _again(gray: np.ndarray, notes: list[Note], names: tuple[str, ...]) -> None:
         for line in lines:
             rows.append(_cut(gray, _around([_word_box(w) for w in line])))
             home.append((note, line))
-    for (note, line), (text, sure, other) in zip(home, order.read(rows, names)):
+            if len(lines) == 1:
+                for half in _halves(line, note.high):
+                    apart_.append((note, half, _cut(gray, _around([_word_box(w) for w in half]))))
+    said = order.read(rows + [a[2] for a in apart_], names)
+    for (note, line), (text, sure, other) in zip(home, said):
         if not text.strip():
             continue
         if len(line) == len(note.lines):
@@ -360,6 +453,11 @@ def _again(gray: np.ndarray, notes: list[Note], names: tuple[str, ...]) -> None:
             text, sure, ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2), box[2] - box[0],
             first.high)]
         note.sure = min(w.sure for w in note.lines)
+    out = []
+    for note in notes:
+        out += _separate(note, [(half, r) for (of, half, _), r in zip(apart_, said[len(rows):])
+                                if of is note])
+    return out
 
 
 def _forgotten(gray: np.ndarray, letters: list[Mark], good: list) -> None:
@@ -485,6 +583,8 @@ def _together(notes: list[Note], shapes: list[Mark], unit: float, strike, level=
     """Which strokes and words make one correction. ``level``: whether a line runs along the walls
     of the plan, as a new wall does and a pointer seldom."""
     free_notes, out = list(notes), []
+    pieces = [s for s in shapes if s.kind == "other"]
+    shapes = [s for s in shapes if s.kind != "other"]
     left = []
     for s in shapes:
         inside = [n for n in notes if s.kind == "loop" and _inside(n.box, s.box) > 0.8
@@ -545,7 +645,9 @@ def _together(notes: list[Note], shapes: list[Mark], unit: float, strike, level=
             taken.add(id(s))
             free_notes.remove(note)
         elif long < (0.45 if s.kind == "line" and level(s) else 1.2) * unit:
-            taken.add(id(s))  # a slip of the pen
+            taken.add(id(s))  # too short to say what it is: a slip of the pen, or half a cross
+            if _told_apart(s, notes, [o for o in left if o is not s], unit):
+                pieces.append(_piece(s))
     pairs = sorted(((_between(s.box, n.box) / max(n.high, unit), i, j)
                     for i, s in enumerate(things) if id(s) not in taken
                     for j, n in enumerate(free_notes)), key=lambda q: q[0])
@@ -562,6 +664,7 @@ def _together(notes: list[Note], shapes: list[Mark], unit: float, strike, level=
     free_notes = [n for j, n in enumerate(free_notes) if j not in used_n]
     groups += [[[s], None] for s in left if id(s) not in taken]
     groups += [[[], n] for n in free_notes]
+    groups += [[[s], None] for s in pieces]
     for parts, note in groups:
         out.append((parts, note))
     return out
@@ -642,6 +745,8 @@ def tidy(text: str) -> str:
     text = "".join(c for c in text if not unicodedata.combining(c))
     text = re.sub(r"(?<![A-Za-z])[\doOsSqlIBzZ]{2,6}(?![A-Za-z])", number, text)
     text = re.sub(r"(?<!\S)[/|\\](?=\d{2,4}\b)", "1", text)
+    text = re.sub(r"\b(this|it) [1Il|][5sS]\b", r"\1 is", text, flags=re.I)  # "this 15 Store"
+    text = re.sub(r"^\s*(take|knock)\W*$", r"\1 out", text, flags=re.I)  # nothing else goes on so
     text = re.sub(r"(?<!\S)(?=\S*[A-Za-z]\S*[A-Za-z])(?=\S*\d)[A-Za-z\d]{4,}(?!\S)", _letters, text)
     text = re.sub(r"[A-Za-z]{4,}", lambda f: _known(f.group()), text)
     text = _order(text)

@@ -8,11 +8,13 @@ from collections import Counter
 
 import ezdxf
 import pytest
+import shapely
+from shapely.errors import GEOSException
 from shapely.geometry import LineString, Polygon, box
 
-from plan2cad import building, dwg, dxf_reader, ifc, pdf_reader, scale, storeys, tidy, working
+from plan2cad import building, dwg, dxf_reader, ifc, mend, pdf_reader, scale, storeys, tidy, working
 from plan2cad import cad_export as cad
-from plan2cad.model import HOLE, DrawingError, Item
+from plan2cad.model import HOLE, DrawingError, Item, item_from_dict, usable
 
 
 @pytest.mark.parametrize("label, inches", [
@@ -801,3 +803,44 @@ def test_cad_transform_ellipse():
     for x, y in data[0].pts:
         u, v = x / 2, y / 3
         assert (u + v) ** 2 / 32 + (v - u) ** 2 / 8 == pytest.approx(1)
+
+
+def test_what_is_read_is_never_refused_afterwards():
+    """A window of no depth came out of a real plan as an outline of two corners: it was shown, and
+    then refused when the plan was changed or saved."""
+    flat = Item(1, "poly", [(0, 0), (440, 0), (440, 0), (0, 0)], closed=True)
+    point = Item(2, "poly", [(5, 5), (5, 5)])
+    wall = Item(3, "poly", [(0, 0), (9, 0), (9, 9)], closed=True)
+    out = usable([flat, point, wall])
+    assert [i.id for i in out] == [1, 3] and out[1].closed
+    assert out[0].pts == [(0, 0), (440, 0)] and not out[0].closed
+    for item in out:
+        assert item_from_dict(item.to_dict()).pts == item.pts
+
+
+def test_a_damaged_outline_does_not_end_the_work():
+    """A room whose outline crosses itself stopped the reading of a whole sheet."""
+    bow = Polygon([(0, 0), (4, 4), (4, 0), (0, 4)])
+    plain = box(1, 0, 3, 4)
+    with pytest.raises(GEOSException):
+        mend.RAW["intersection"](bow, plain)
+    # Two triangles that meet in the middle: 8 in all, of which 2 lie in the strip.
+    assert bow.intersection(plain).area == pytest.approx(2)
+    assert plain.difference(bow).area == pytest.approx(8 - 2)
+    assert bow.union(plain).area == pytest.approx(8 + 8 - 2)
+    several = shapely.intersection([bow, plain], plain)
+    assert [round(g.area, 6) for g in several] == [2, 8]
+    assert shapely.union_all([bow, plain]).area == pytest.approx(14)
+
+
+def test_what_works_is_left_as_it_was():
+    rng = random.Random(3)
+    for _ in range(200):
+        one, two = (box(x, y, x + rng.uniform(1, 5), y + rng.uniform(1, 5))
+                    for x, y in [(rng.uniform(0, 4), rng.uniform(0, 4)) for _ in range(2)])
+        for name in ("intersection", "difference", "union", "symmetric_difference"):
+            want = mend.RAW[name](one, two).wkb
+            assert getattr(shapely, name)(one, two).wkb == want
+            assert getattr(one, name)(two).wkb == want
+    with pytest.raises(TypeError):
+        shapely.intersection("a", "b")

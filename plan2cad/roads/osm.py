@@ -5,6 +5,7 @@ chosen point. The map rarely holds lane counts or widths in India, so every such
 marked as assumed unless the map states it.
 """
 
+import copy
 import json
 import math
 import re
@@ -63,6 +64,8 @@ def search(text: str) -> list[dict]:
     pair = re.match(r"^\s*(-?\d+\.\d+)\s*[, ]\s*(-?\d+\.\d+)\s*$", text)
     if pair:
         lat, lon = map(float, pair.groups())
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            raise DrawingError("Give a latitude within 90 degrees and longitude within 180.")
         return [{"name": f"{lat:.5f}, {lon:.5f}", "lat": lat, "lon": lon}]
     query = urllib.parse.urlencode({"q": text, "format": "jsonv2", "limit": 6})
     try:
@@ -84,11 +87,11 @@ def _box(lat: float, lon: float) -> str:
 
 def fetch(lat: float, lon: float) -> dict:
     """Raw map data around a point. Kept in memory so the free server is asked only once."""
-    key = (round(lat, 4), round(lon, 4))
+    key = (lat, lon)
     with _LOCK:
         if key in _CACHE:
             _CACHE.move_to_end(key)
-            return _CACHE[key]
+            return copy.deepcopy(_CACHE[key])
     near = f"(around:{REACH},{lat:.6f},{lon:.6f})"
     query = (f"[out:json][timeout:40];(way{near}[highway];way{near}[building];"
              f"node{near}[highway=traffic_signals];);(._;>;);out body;")
@@ -108,7 +111,7 @@ def fetch(lat: float, lon: float) -> dict:
         if any(e["type"] == "way" and "highway" in e.get("tags", {})
                for e in data.get("elements", [])):
             with _LOCK:
-                _CACHE[key] = data
+                _CACHE[key] = copy.deepcopy(data)
                 while len(_CACHE) > 50:
                     _CACHE.popitem(last=False)
             return data
@@ -192,13 +195,15 @@ def _centre(roads: _Map, reach: float = 90):
         raise DrawingError("No road junction was found here. Click closer to the middle of one.")
     # Divided roads cross at several nodes; take the ones a short road apart.
     group, edge = {best[1]}, [(best[1], 0.0)]
+    shortest = {best[1]: 0.0}
     while edge:
         node, gone = edge.pop()
         for other, *_ in roads.links[node]:
             far = gone + math.dist(roads.at[node], roads.at[other])
-            if far <= 28 and other not in group and (
+            if far <= 28 and far < shortest.get(other, math.inf) and (
                 math.dist(roads.at[other], roads.at[best[1]]) <= 28
             ):
+                shortest[other] = far
                 if len({n for n, *_ in roads.links[other]}) >= 3:
                     group.add(other)
                 edge.append((other, far))
@@ -241,6 +246,9 @@ def _angle(a: float) -> float:
 
 def _resample(path: list[Pt], centre: Pt, radius: float, step: float = 10) -> list[Pt]:
     """Points on the path at equal distances from the circle around the junction."""
+    if not math.isfinite(step) or step <= 0:
+        raise DrawingError("Give a positive distance between road points.")
+    limit = int(ARM // step) + 1
     start = next((i for i, p in enumerate(path) if math.dist(p, centre) > radius), None)
     if start is None:
         return []
@@ -254,19 +262,23 @@ def _resample(path: list[Pt], centre: Pt, radius: float, step: float = 10) -> li
     out, need = [points[0]], step
     for a, b in zip(points, points[1:]):
         size = math.dist(a, b)
-        while size and need <= size:
+        # The circle bisection can put the first station just beyond its true position.
+        while size and need <= size + 1e-8:
+            need = min(need, size)
             out.append((a[0] + (b[0] - a[0]) * need / size, a[1] + (b[1] - a[1]) * need / size))
+            if len(out) >= limit:
+                return out[:limit]
             need += step
         need -= size
-    return out[: ARM // step + 1]
+    return out
 
 
 def _lanes(way: dict, two_way: bool) -> int | None:
     try:
         count = int(way["tags"].get("lanes", ""))
-    except ValueError:
+    except (TypeError, ValueError, OverflowError):
         return None
-    return max(1, min(5, count // 2 if two_way else count))
+    return max(1, count // 2 if two_way else count) if 0 < count <= (10 if two_way else 5) else None
 
 
 def junction(lat: float, lon: float, data: dict | None = None) -> dict:
@@ -274,7 +286,23 @@ def junction(lat: float, lon: float, data: dict | None = None) -> dict:
 
     The name of a place often leads to a square or a shop beside the junction.
     """
-    whole = data or fetch(lat, lon)
+    whole = fetch(lat, lon) if data is None else data
+    if not isinstance(whole, dict) or not isinstance(whole.get("elements"), list):
+        raise DrawingError("Give map data with a list of elements.")
+    for e in whole["elements"]:
+        if not isinstance(e, dict) or not isinstance(e.get("type"), str) or not isinstance(
+                e.get("tags", {}), dict):
+            raise DrawingError("Check the element types and tags in the map file.")
+        if e["type"] in ("node", "way") and not isinstance(e.get("id"), int):
+            raise DrawingError("Give each road and point a numeric map identifier.")
+        if e["type"] == "node" and not all(
+                isinstance(e.get(k), (float, int)) and -limit <= e[k] <= limit
+                for k, limit in (("lat", 90), ("lon", 180))):
+            raise DrawingError("Give every map point a valid latitude and longitude.")
+        if e["type"] == "way" and (
+                not isinstance(e.get("nodes"), list) or not e["nodes"]
+                or not all(isinstance(n, int) for n in e["nodes"])):
+            raise DrawingError("Give each map way a list of point numbers.")
     here = None
     try:
         here = _read(lat, lon, whole)
@@ -339,7 +367,8 @@ def _read(lat: float, lon: float, data: dict) -> dict:
             if math.dist(roads.at[other], centre) > radius:
                 path = _resample(_follow(roads, node, other, way), centre, radius)
                 if len(path) >= 4:
-                    legs.append({"path": path, "way": way, "side": side})
+                    forward = (node, other) in zip(way["nodes"], way["nodes"][1:])
+                    legs.append({"path": path, "way": way, "side": side, "forward": forward})
             elif other not in seen:
                 seen.add(other)
                 todo.append(other)
@@ -364,6 +393,24 @@ def _read(lat: float, lon: float, data: dict) -> dict:
         usual = _LANES[way["kind"]]
         assumed = ["lane width", "footpath"] + ([] if lanes else ["lanes"])
         count = {"in": lanes or usual, "out": lanes or usual}
+        if leg["side"] == "both":
+            forward = "out" if leg["forward"] else "in"
+            backward = "in" if leg["forward"] else "out"
+            tags = way["tags"]
+            known = set()
+            for key, side in (("lanes:forward", forward), ("lanes:backward", backward)):
+                if key in tags:
+                    value = _lanes({"tags": {"lanes": tags[key]}}, False)
+                    if value:
+                        count[side] = value
+                        known.add(side)
+            if lanes and len(known) == 1 and "lanes:both_ways" not in tags:
+                side = next(iter(known))
+                balance = int(tags["lanes"]) - count[side]
+                if 1 <= balance <= 5:
+                    count["out" if side == "in" else "in"] = balance
+            if lanes and int(tags["lanes"]) != sum(count.values()):
+                assumed.append("lanes")
         median = 0.0
         if twin is not None:
             used.add(twin)
@@ -372,6 +419,8 @@ def _read(lat: float, lon: float, data: dict) -> dict:
             gap = sorted(math.dist(a, b) for a, b in zip(path[:n], other["path"][:n]))[n // 2]
             path = [_mean(pair) for pair in zip(path[:n], other["path"][:n])]
             theirs = _lanes(other["way"], False)
+            if not theirs and "lanes" not in assumed:
+                assumed.append("lanes")
             count[other["side"]] = theirs or usual
             # The map draws the middle of each half, so their distance limits the median.
             median = round(max(0.6, min(gap - 3.5 * (count["in"] + count["out"]) / 2, 6)), 1)

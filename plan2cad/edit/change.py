@@ -128,8 +128,10 @@ def _faces(e: Element) -> tuple[float, float]:
 
 def _number(change: dict, name: str, low: float, high: float) -> float:
     try:
+        if isinstance(change[name], bool):
+            raise ValueError
         value = float(change[name])
-    except (KeyError, TypeError, ValueError):
+    except (KeyError, TypeError, ValueError, OverflowError):
         raise Refused(f"The number for '{name}' is missing.") from None
     if not math.isfinite(value) or not low <= value <= high:
         raise Refused(f"{value * 1000:.0f} mm is not possible here. It must be from "
@@ -139,8 +141,11 @@ def _number(change: dict, name: str, low: float, high: float) -> float:
 
 def _place(change: dict, name: str) -> np.ndarray:
     try:
+        if not isinstance(change[name], (list, tuple, np.ndarray)) or any(
+                isinstance(v, bool) for v in change[name]):
+            raise ValueError
         x, y = (float(v) for v in change[name])
-    except (KeyError, TypeError, ValueError):
+    except (KeyError, TypeError, ValueError, OverflowError):
         raise Refused(f"The place for '{name}' is missing.") from None
     if not (math.isfinite(x) and math.isfinite(y) and abs(x) < 1e6 and abs(y) < 1e6):
         raise Refused("This place is not on the drawing.")
@@ -250,6 +255,8 @@ def _reface(m: Model, wall: Element, low: float, high: float) -> None:
             b = b + d * across(b) / float(d @ n)
         if (b - a) @ d < SHORTEST - FINE:
             if e.kind == "way":
+                if e.locked:
+                    raise Refused(f"{e.id} is locked. Unlock it first.")
                 del m.elements[e.id]
                 continue
             raise Refused(f"{wall.id} would go past the end of {e.id}.")
@@ -386,6 +393,8 @@ def _set_opening(m: Model, wall: Element, o: Element | None, kind: str, t0: floa
         m.elements[o.id] = o
         return o
     _fill(m, wall, o)
+    if o.way @ d < 0:  # keep the physical hinge and swing after joining opposite runs
+        a, b = b, a
     return _put(m, o, kind=kind, a=_pt(a), b=_pt(b), thick=wall.thick, shape=shape,
                 swing=o.swing if kind == "door" else "")
 
@@ -409,6 +418,8 @@ def _do(m: Model, change: dict) -> None:
     op = change.get("op")
     if op not in KINDS:
         raise Refused("This change is not known.")
+    if op in ("thick", "width") and change.get("keep", "middle") not in ("low", "high", "middle"):
+        raise Refused("Choose which side to keep fixed.")
     if op == "move":
         wall = _get(m, change, "wall")
         by = _number(change, "by", -200, 200)
@@ -423,7 +434,9 @@ def _do(m: Model, change: dict) -> None:
         _reface(m, wall, low, low + thick)
     elif op == "end":
         wall = _get(m, change, "wall", "way")
-        name = "a" if change.get("end") == "a" else "b"
+        name = change.get("end")
+        if name not in ("a", "b"):
+            raise Refused("Choose which end should move.")
         d = wall.way
         p = np.array(getattr(wall, name))
         p = p + d * float(d @ (_place(change, "to") - p))
@@ -509,7 +522,9 @@ def _do(m: Model, change: dict) -> None:
         _put(m, o, swing=change["swing"])
     elif op == "lock":
         e = _get(m, change)
-        m.elements[e.id] = replace(e, locked=bool(change.get("on", True)))
+        if not isinstance(change.get("on", True), bool):
+            raise Refused("Say whether to lock or unlock this element.")
+        m.elements[e.id] = replace(e, locked=change.get("on", True))
     elif op == "confirm":
         e = _get(m, change)
         m.elements[e.id] = replace(e, sure=1.0, why="", state="confirmed")
@@ -533,12 +548,13 @@ def clear(m: Model, at, way) -> tuple:
     for e in m.elements.values():
         if e.kind == "way" or not e.shape.intersects(ray):
             continue
-        t = (shapely.get_coordinates(e.shape.intersection(ray)) - at) @ way
-        if t.min() <= 0 <= t.max():
-            raise Refused("This place is inside a wall. Choose a place in the room.")
-        side, far = (2, float(t.min())) if t.min() > 0 else (0, float(-t.max()))
-        if found[side] is None or far < found[side]:
-            found[side], found[side + 1] = far, e
+        for part in shapely.get_parts(e.shape.intersection(ray)):
+            t = (shapely.get_coordinates(part) - at) @ way
+            if t.min() <= 0 <= t.max():
+                raise Refused("This place is inside a wall. Choose a place in the room.")
+            side, far = (2, float(t.min())) if t.min() > 0 else (0, float(-t.max()))
+            if found[side] is None or far < found[side]:
+                found[side], found[side + 1] = far, e
     return tuple(found)
 
 
@@ -567,13 +583,14 @@ def _room(m: Model, change: dict) -> None:
         if abs(turn) < 0.9998:
             raise Refused("The wall on this side is not square to this size.")
         if abs(grow * share) > FINE:
-            _do(m, {"op": "move", "id": wall.id, "by": grow * share * math.copysign(1, turn)})
+            _do(m, {"op": "move", "id": wall.id, "by": grow * share * turn})
 
 
 def _merge(m: Model, change: dict) -> None:
     """Pieces of one straight wall become one wall, with all their doors and windows."""
     ids = change.get("ids")
-    if not isinstance(ids, list) or not 1 < len(ids) <= 50:
+    if not isinstance(ids, list) or len(ids) > 50 or not all(
+            isinstance(i, str) for i in ids) or len(set(ids)) < 2:
         raise Refused("Choose at least two walls to join.")
     walls = [_get(m, {**change, "id": i}, "wall") for i in dict.fromkeys(ids)]
     first = max(walls, key=lambda w: w.long)
@@ -585,12 +602,15 @@ def _merge(m: Model, change: dict) -> None:
                 w.thick - first.thick) > 0.05:
             raise Refused(f"{w.id} does not run straight on from {first.id}.")
     spans = sorted(tuple(sorted((float(d @ w.a), float(d @ w.b)))) for w in walls)
-    if any(b[0] - a[1] > 0.6 for a, b in zip(spans, spans[1:])):
-        raise Refused("There is a gap between these walls.")
     middle = n * float(n @ first.a)
-    a, b = d * spans[0][0] + middle, d * max(s[1] for s in spans) + middle
-    gaps = [bar(d * p[1] + middle, d * q[0] + middle, first.thick)
-            for p, q in zip(spans, spans[1:]) if q[0] - p[1] > 1e-6]
+    gaps, end = [], spans[0][1]
+    for start, stop in spans[1:]:
+        if start - end > 0.6:
+            raise Refused("There is a gap between these walls.")
+        if start - end > 1e-6:
+            gaps.append(bar(d * end + middle, d * start + middle, first.thick))
+        end = max(end, stop)
+    a, b = d * spans[0][0] + middle, d * end + middle
     shape = _one(safe.union_all([*(w.shape for w in walls), *gaps], GRID / 5),
                  bar(a, b, first.thick))
     for w in walls:
@@ -680,6 +700,8 @@ def _ways(m: Model, before: Model, touched: set[str]) -> None:
         whole = (float(d @ e.a), float(d @ e.b))
         if len(spans) == 1 and max(abs(np.subtract(spans[0], whole))) < 0.002:
             continue
+        if e.locked:
+            raise Refused(f"{e.id} is locked. Unlock it first.")
         del m.elements[e.id]
         for t0, t1 in spans:
             a, b = d * t0 + middle, d * t1 + middle
@@ -749,7 +771,7 @@ def check(before: Model, after: Model, touched: set[str]) -> list[Problem]:
         lo, hi = float(wall.way @ wall.a), float(wall.way @ wall.b)
         for n, (t0, t1, o) in enumerate(row):
             if t0 < lo - 0.002 or t1 > hi + 0.002:
-                if not _was_out(before, wall.id, o.id):
+                if max(lo - t0, t1 - hi) > _was_out(before, wall.id, o.id) + 0.002:
                     out.append(Problem("stop", f"The {o.kind} {o.id} would reach past the end of "
                                        f"its wall by {_mm(max(lo - t0, t1 - hi))}.", _spot(o),
                                        [o.id, wall.id]))
@@ -798,10 +820,11 @@ def check(before: Model, after: Model, touched: set[str]) -> list[Problem]:
             # What lay on each other before, also under the name of a wall that was joined.
             y, already = before.elements.get(w.id), 0.0
             if y is not None and old_tree is not None:
-                already = sum(was[c].shape.intersection(y.shape).area
-                              for c in old_tree.query(y.shape, predicate="intersects")
-                              if was[c].id != y.id and was[c].kind == "wall"
-                              and abs(was[c].way @ _normal(e)) <= SLANT)
+                already = old.shape.intersection(y.shape).area if old else 0.0
+                already += sum(was[c].shape.intersection(y.shape).intersection(shared).area
+                               for c in old_tree.query(shared, predicate="intersects")
+                               if was[c].id not in after.elements and was[c].kind == "wall"
+                               and abs(was[c].way @ _normal(e)) <= SLANT)
             if both > already + max(0.003, 0.05 * min(e.shape.area, w.shape.area)):
                 out.append(Problem("stop", f"{e.id} would run into {w.id}.", _spot(w),
                                    [e.id, w.id]))
@@ -843,12 +866,12 @@ def check(before: Model, after: Model, touched: set[str]) -> list[Problem]:
     return out
 
 
-def _was_out(m: Model, wall: str, o: str) -> bool:
+def _was_out(m: Model, wall: str, o: str) -> float:
     w, e = m.elements.get(wall), m.elements.get(o)
-    if w is None or e is None:
-        return False
+    if w is None or e is None or e.host != wall:
+        return 0.0
     t = _span(w, e)
-    return t[0] < float(w.way @ w.a) - 0.002 or t[1] > float(w.way @ w.b) + 0.002
+    return max(0.0, float(w.way @ w.a) - t[0], t[1] - float(w.way @ w.b))
 
 
 def _met(m: Model, one: str, two: str) -> float:
@@ -987,16 +1010,33 @@ def _about_rooms(before: list[Polygon], after: list[Polygon]) -> list[Problem]:
 
 def difference(before: Model, after: Model) -> dict:
     """What to send and to keep for undo: only the elements that differ."""
-    return {"set": [e.to_dict() for i, e in after.elements.items() if before.elements.get(i) != e],
-            "gone": [i for i in before.elements if i not in after.elements],
-            "count": after.count}
+    step = {"set": [e.to_dict() for i, e in after.elements.items() if before.elements.get(i) != e],
+            "gone": [i for i in before.elements if i not in after.elements], "count": after.count}
+    if any(i not in before.elements for i in after.elements):
+        step["positions"] = [[n, i] for n, i in enumerate(after.elements)
+                             if i not in before.elements]
+    return step
+
+
+def ordered(kept: dict, step: dict) -> dict:
+    """Put restored entries back in their original drawing order."""
+    if not (places := step.get("positions")):
+        return kept
+    slots = {n: i for n, i in places}
+    ids = set(slots.values())
+    if len(slots) != len(places) or len(ids) != len(places) or not ids <= kept.keys() or any(
+            type(n) is not int or not 0 <= n < len(kept) for n in slots):
+        raise ValueError("bad positions")
+    rest = iter(i for i in kept if i not in ids)
+    order = (slots[n] if n in slots else next(rest) for n in range(len(kept)))
+    return {i: kept[i] for i in order}
 
 
 def patch(data: dict, step: dict) -> dict:
     """A plan as sent to the page, with such a difference put in."""
     kept = {e["id"]: e for e in data["elements"] if e["id"] not in step["gone"]}
     kept.update({e["id"]: e for e in step["set"]})
-    return {**data, "elements": list(kept.values()), "count": step["count"]}
+    return {**data, "elements": list(ordered(kept, step).values()), "count": step["count"]}
 
 
 def same(one: Model, two: Model) -> bool:

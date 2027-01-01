@@ -7,6 +7,7 @@ import shapely
 from .. import boq
 from ..pdf_writer import Page, text_width, write
 from . import design, flow, traffic
+from .observe import length
 
 W, H = 420.0, 297.0  # A3, millimetres
 EDGE = 14.0
@@ -45,7 +46,7 @@ def _head(page: Page, title: str, place: str, number: int, total: int, date: str
     foot = f"{date + '    ' if date else ''}Page {number} of {total}"
     page.text((W - EDGE - text_width(foot, 2.2), 7), foot, 2.2, color=GREY)
     page.text((EDGE, 7), "Map data: OpenStreetMap contributors. Concept from a public map, not a "
-                         "survey. An engineer must check it before anything is built.", 2.2,
+                         "survey. A traffic engineer must check it before construction.", 2.2,
               color=GREY)
 
 
@@ -69,7 +70,7 @@ def _drawing(page: Page, place: dict, plan: design.Layout, box, view) -> None:
     page.path([(x, y), (x + w, y), (x + w, y + h), (x, y + h)], closed=True,
               fill=(0.975, 0.975, 0.97), color=SOFT)
     for house in place["buildings"]:
-        page.path(at(house[:-1]), closed=True, fill=HOUSE, color=(0.8, 0.81, 0.83), width=0.12)
+        page.path(at(house), closed=True, fill=HOUSE, color=(0.8, 0.81, 0.83), width=0.12)
     # Footpaths may close around the road, so the road is painted over them.
     area(shapely.union_all([plan.footpaths, plan.road]), WALK)
     area(plan.road, ROAD)
@@ -88,7 +89,7 @@ def _drawing(page: Page, place: dict, plan: design.Layout, box, view) -> None:
     for bar in paint["zebra"]:
         page.path(at(bar), closed=True, fill=WHITE, color=WHITE, width=0.02)
     for house in design.conflicts(plan, place["buildings"]):
-        page.path(at(house["outline"][:-1]), closed=True, fill=(0.93, 0.5, 0.45),
+        page.path(at(house["outline"]), closed=True, fill=(0.93, 0.5, 0.45),
                   color=(0.7, 0.15, 0.1), width=0.3)
     page.unclip()
     for n, arm in enumerate(plan.arms):
@@ -122,23 +123,25 @@ def _on_foot(result: dict) -> str:
     rows = result.get("walking") or []
     if not result["signal"]:
         return "until there is a gap"
-    if not rows or any(r["wait"] is None for r in rows):
+    if not rows:
+        return "not assessed"
+    if any(r["wait"] is None for r in rows):
         return "never long enough"
     text = str(max(r["wait"] for r in rows))
     return text if all(r["free"] for r in rows) else text + ", with turning traffic"
 
 
 def _through(result: dict) -> str:
-    """Never above what arrives: vehicles waiting from before may add a few."""
-    return str(min(result["through"], result["wanted"]))
+    """Exits can include vehicles waiting at the start of the counting period."""
+    return str(result["through"])
 
 
 def _numbers(page: Page, x: float, y: float, wide: float, result: dict) -> float:
     """The three figures that matter, big."""
     late = result["delay"]
     shown = [("over 300 s" if late > 300 else f"{late:.0f} s", "lost by a driver"),
-             (f"{result['queue']} m", "longest queue"),
-             (_through(result), f"of {result['wanted']} vehicles an hour get through")]
+             (f"{result['queue']} m", "largest 95th percentile queue"),
+             (_through(result), f"exits per hour, {result['wanted']} requested")]
     step = wide / 3
     for n, (big, small) in enumerate(shown):
         page.text((x + n * step, y - 6), big, 5.5, color=ACCENT)
@@ -197,7 +200,7 @@ def build(place: dict, options: list[dict], results: list[dict], flaws: list[str
     y = _numbers(page, x, y, side, results[0])
     page.text((x, y), "What is wrong", 3.4)
     y -= 7
-    for text in flaws or ["Nothing serious was found: queues are short and nobody waits long."]:
+    for text in flaws or ["No issues were flagged by these checks."]:
         y = _paragraph(page, x, y, text, side, mark="-")
     pages.append(page)
 
@@ -207,7 +210,7 @@ def build(place: dict, options: list[dict], results: list[dict], flaws: list[str
     y = _numbers(page, x, y, side, results[chosen])
     page.text((x, y), "What changes", 3.4)
     y -= 7
-    for text in changes[chosen] or ["Nothing. No tested design was better for this traffic."]:
+    for text in changes[chosen] or ["No changes listed."]:
         y = _paragraph(page, x, y, text, side, mark="-")
     signal = results[chosen]["signal"]
     if signal:
@@ -220,28 +223,31 @@ def build(place: dict, options: list[dict], results: list[dict], flaws: list[str
             for arm, kind in roads:
                 by.setdefault(arm, []).append(kind)
             rows.append(["; ".join(f"{chr(65 + a)} {', '.join(k)}" for a, k in by.items()),
-                         f"{green:.0f}"])
+                         f"{green:g}"])
+        if signal.get("walk"):
+            rows.append(["People walking", f"{signal['walk']:g}"])
         y = _table(page, x, y, [side - 26, 26], rows)
-        y = _paragraph(page, x, y - 5, f"Between greens: {traffic.YELLOW:g} s yellow and "
+        y = _paragraph(page, x, y - 5, f"After each vehicle green allow {traffic.YELLOW:g} s "
+                       f"yellow and {traffic.ALL_RED:g} s all red. After a walking phase allow "
                        f"{traffic.ALL_RED:g} s all red.", side, 2.3, GREY)
     pages.append(page)
 
-    page, y = sheet(3, "Proof: the options side by side", "Each option was driven through three "
-                    "times by the same simulated traffic (SUMO), or once if it jammed.")
+    page, y = sheet(3, "Comparing options", "SUMO used the entered demand for each design. "
+                    "The number of runs can differ if a junction jammed.")
     wide = min(62.0, (W - 2 * EDGE - 70) / len(options))
+    hits = [{str(c["outline"]) for c in design.conflicts(p, place["buildings"])} for p in plans]
     rows = [["", *(o["name"] for o in options)],
             ["Control", *(CONTROL[o["control"]] for o in options)],
+            ["Simulation runs", *(str(len(r["runs"])) for r in results)],
             ["Time lost by a driver, seconds",
              *("over 300" if r["delay"] > 300 else f"{r['delay']:.0f}" for r in results)],
-            ["Longest queue, metres", *(str(r["queue"]) for r in results)],
-            ["Vehicles through in an hour", *(f"{_through(r)} of {r['wanted']}" for r in results)],
+            ["Largest 95th percentile queue, metres", *(str(r["queue"]) for r in results)],
+            ["Exits / demand per hour", *(f"{_through(r)} / {r['wanted']}" for r in results)],
             ["Too full", *("Yes" if r["overloaded"] else "No" for r in results)],
             *([["Copes with this much more traffic", *(flow.reserve(r) for r in results)]]
               if any("reserve" in r for r in results) else []),
-            ["Longest wait to walk over a road, seconds", *(_on_foot(r) for r in results)],
-            ["New buildings touched on the map", *(str(max(0, len(design.conflicts(
-                p, place["buildings"])) - len(design.conflicts(now, place["buildings"]))))
-                for p in plans)]]
+            ["Highest mean wait to cross, seconds", *(_on_foot(r) for r in results)],
+            ["New buildings touched on the map", *(str(len(h - hits[0])) for h in hits)]]
     y = _table(page, EDGE, y, [70, *[wide] * len(options)], rows, chosen + 1) - 12
     page.text((EDGE, y), "Time lost on each road, seconds", 3.4)
     rows = [["Road", *(o["name"] for o in options)]]
@@ -256,7 +262,7 @@ def build(place: dict, options: list[dict], results: list[dict], flaws: list[str
     kinds = {"two_wheeler": "Two-wheelers", "auto": "Autos", "car": "Cars", "bus": "Buses",
              "truck": "Trucks"}
     rows = [["Road", *(kinds.get(k, k) for k in traffic.KINDS)]]
-    rows += [[f"{chr(65 + n)}: {a['name']}", *(f"{c[k]:.0f}" for k in traffic.KINDS)]
+    rows += [[f"{chr(65 + n)}: {a['name']}", *(f"{c[k]:g}" for k in traffic.KINDS)]
              for n, (a, c) in enumerate(zip(place["arms"], counts)) if a["lanes_in"]]
     y = _table(page, EDGE, y - 4, [70, *[34] * len(traffic.KINDS)], rows) - 6
     if sample:
@@ -269,7 +275,7 @@ def build(place: dict, options: list[dict], results: list[dict], flaws: list[str
     if sample:
         source = "SAMPLE TRAFFIC, invented."
     elif watched:
-        source = f"Counted in {watched['seconds'] / 60:.0f} minutes of video."
+        source = f"Counted in {length(watched['seconds'])} of video."
     else:
         source = "Typed in by hand."
     y = _paragraph(page, EDGE, y, source, W - 2 * EDGE, 3)
@@ -281,7 +287,7 @@ def build(place: dict, options: list[dict], results: list[dict], flaws: list[str
     pages.append(page)
 
     if watched:
-        page, y = sheet(5, "What the video showed", f"{watched['seconds'] / 60:.0f} minutes. "
+        page, y = sheet(5, "What the video showed", f"{length(watched['seconds'])}. "
                         "All of this was SEEN; nothing here comes from the simulation. Vehicles "
                         "that stood or drove hidden behind others are missing.")
         rows = [["Road", "Came in, an hour", "Standing time, s", "Queue, m", "People walking over, "
@@ -298,7 +304,7 @@ def build(place: dict, options: list[dict], results: list[dict], flaws: list[str
         if watched.get("why"):
             y = _paragraph(page, EDGE, y, "No lengths: " + watched["why"], W - 2 * EDGE, 2.5, GREY)
         if watched.get("signal"):
-            y = _paragraph(page, EDGE, y, f"The signal repeats every "
+            y = _paragraph(page, EDGE, y, f"Traffic suggests a cycle of "
                            f"{watched['signal']['cycle']:g} seconds.", W - 2 * EDGE)
         y -= 6
         page.text((EDGE, y), "Does the simulation behave like this road?", 3.4)

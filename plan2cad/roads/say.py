@@ -143,6 +143,14 @@ def _norm(text: str, names: set[str] = frozenset()) -> str:
     # A road is written as "road §b" from here on. A capital letter by itself is a road; a small
     # "a" only where no article can stand.
     text = _hindi(text.strip())
+    # "1,200" is a thousand and more, as it is written here; "3,5" is three and a half.
+    text = re.sub(r"(?<![\d.,])([1-9]\d{0,2}),(\d{3})(?![\d.,])", r"\1\2", text)
+    text = re.sub(r"(?<=\d),(?=\d)", ".", text)
+    text = re.sub(r"(?<![\w.])\.(?=\d)", "0.", text)
+    text = re.sub(r"(\d+)\s*(?:['’′]|ft|feet|foot)\s*-?\s*(\d+(?:\.\d+)?)"
+                  r'\s*(?:"|″|inch(?:es)?\b|in\b)',
+                  lambda m: f"{float(m[1]) + float(m[2]) / 12:.9f} ft"
+                  if float(m[2]) < 12 else "invalid inches", text, flags=re.I)
     text = re.sub(r"(?<=[\w,&:;] )A\b", "§a", text)
     text = re.sub(r"^A(?=\s*(?:[,&:-]|(?:and|to|should|must|needs?|has|gets?|out|in|side|arm|"
                   r"approach|leg|footpath|median|divider|lane)[a-z]*\b|'s))", "§a", text)
@@ -777,8 +785,10 @@ def understand(text: str, place: dict, option: dict, answers: list[int] = (),
     Gives the changed ``place`` and ``option`` with ``said``, or ``ask`` with choices, or
     ``refused``. Never a part of what was asked."""
     names = {w for a in place["arms"] for w in re.findall(r"[a-z]+", a["name"].lower())}
-    whole = _norm(text, names)
     reply = {"place": None, "option": None, "said": [], "ask": None, "refused": None}
+    if re.search(r"(?<![\w'’′])[−-][.,]?\d", text):
+        return reply | {"refused": "Give positive sizes and say how much to reduce them by."}
+    whole = _norm(text, names)
     left, extra = list(answers), []
     while True:
         reader = _Reader(place, option, chosen, today)

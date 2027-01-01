@@ -49,8 +49,9 @@ class Element:
         return (np.array(self.b) - self.a) / max(self.long, 1e-9)
 
     def to_dict(self) -> dict:
-        out = {"id": self.id, "kind": self.kind, "a": _round(self.a), "b": _round(self.b),
-               "thick": round(self.thick, 6), "sure": round(self.sure, 2), "state": self.state,
+        # These values also go into undo and redo. Round only displayed measurements.
+        out = {"id": self.id, "kind": self.kind, "a": list(self.a), "b": list(self.b),
+               "thick": self.thick, "sure": self.sure, "state": self.state,
                "shape": _rings(self.shape)}
         for name in ("host", "why", "locked", "swing"):
             if getattr(self, name):
@@ -58,29 +59,27 @@ class Element:
         return out
 
 
-def _round(p) -> list[float]:
-    return [round(float(p[0]), 6), round(float(p[1]), 6)]
-
-
 def _rings(ring: Polygon) -> list:
-    out = [[_round(p) for p in part] for part in mapping(ring)["coordinates"]]
-    if shape({"type": "Polygon", "coordinates": out}).is_valid:
-        return out
-    # Rounded to a micrometre a sliver can cross itself; then every digit is kept.
     return [[[float(v) for v in p] for p in part] for part in mapping(ring)["coordinates"]]
 
 
 def element(data: dict) -> Element:
     ring = shape({"type": "Polygon", "coordinates": data["shape"]})
     known = re.fullmatch(r"[WDNCP]\d{1,7}", str(data["id"])) and data["kind"] in LETTERS
-    if not known or not ring.is_valid or ring.is_empty:
+    if not known or not ring.is_valid or ring.is_empty or not isinstance(
+            data.get("locked", False), bool) or not all(
+                isinstance(data[k], (tuple, list)) for k in "ab"):
         raise ValueError("bad element")
     a, b = (tuple(float(v) for v in data[n]) for n in "ab")
     numbers = [*a, *b, float(data["thick"]), *shapely.get_coordinates(ring).ravel()]
     if len(a) != 2 or len(b) != 2 or not all(map(math.isfinite, numbers)):
         raise ValueError("bad element")
+    sure = float(data.get("sure", 1))
+    if not 0 <= sure <= 1 or data["kind"] != "block" and (
+            float(data["thick"]) <= 0 or math.dist(a, b) <= 0.01):
+        raise ValueError("bad element")
     return Element(str(data["id"]), data["kind"], ring, a, b, float(data["thick"]),
-                   str(data.get("host", ""))[:12], float(data.get("sure", 1)),
+                   str(data.get("host", ""))[:12], sure,
                    str(data.get("why", ""))[:200], str(data.get("state", "read"))[:12],
                    bool(data.get("locked")),
                    data["swing"] if data.get("swing") in SWINGS else "")
@@ -152,6 +151,15 @@ class Model:
                 "warnings": self.warnings}
 
 
+def check_links(m: Model) -> None:
+    """New numbers must not replace existing elements, and hosts must be walls."""
+    if not 0 <= m.count <= 9_999_999 or any(int(i[1:]) > m.count for i in m.elements):
+        raise ValueError("bad element count")
+    if any(e.host and (e.host not in m.elements or m.elements[e.host].kind != "wall")
+           for e in m.elements.values()):
+        raise ValueError("bad host")
+
+
 def model(data: dict) -> Model:
     """From the page or a project file; raises ValueError or KeyError when it is not sound."""
     found = sorted((element(e) for e in data["elements"]), key=lambda e: int(e.id[1:]))
@@ -161,6 +169,7 @@ def model(data: dict) -> Model:
     if len(out.elements) != len(found) or not found or not 0 < out.per < 1e9 or not all(
             map(math.isfinite, (*out.origin, *(out.box or [])))):
         raise ValueError("bad model")
+    check_links(out)
     return out
 
 
@@ -205,7 +214,7 @@ def with_model(items: list, data: dict, cut=()) -> Items:
     try:
         out.model = model(data)
         out.cut = frozenset(str(h)[:16] for h in cut)
-    except (KeyError, TypeError, ValueError, IndexError, AttributeError) as exc:
+    except (KeyError, TypeError, ValueError, IndexError, AttributeError, OverflowError) as exc:
         raise DrawingError("The edited plan is not valid.") from exc
     return out
 

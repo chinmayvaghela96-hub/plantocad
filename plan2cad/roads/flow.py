@@ -15,6 +15,7 @@ from ..boq import _print, _row, _safe, _widths
 from . import access
 from .design import Layout, movements
 from .drawing import _Pen
+from .observe import length
 from .traffic import KINDS, PCU, flows
 
 KIND = {"two_wheeler": "Two-wheelers", "auto": "Autos", "car": "Cars", "bus": "Buses",
@@ -38,18 +39,20 @@ def bands(plan: Layout, counts: list[dict]) -> list[dict]:
     if not most:
         return []
     scale = WIDEST / most
+    # Work clockwise from each arm, even if a drawing has been mirrored.
+    angle = [math.atan2(y, x) for x, y in (a.line.point(a.stop + 5) for a in plan.arms)]
     start, end = {}, {}
     for i, ways in moves.items():
         # From the median outwards: right turns, ahead, left turns.
         side = -plan.arms[i].median / 2 - ROOM
-        for j, _ in reversed(ways):
+        for j, _ in sorted(ways, key=lambda pair: (angle[pair[0]] - angle[i]) % math.tau):
             wide = units[i, j] * scale
             start[i, j] = side - wide / 2
             side -= wide + ROOM
     for j in range(len(plan.arms)):
         side = plan.arms[j].median / 2 + ROOM
         # Who turns right into a road ends at its median.
-        into = [i for i in sorted(moves, key=lambda i: (j - i) % len(plan.arms), reverse=True)
+        into = [i for i in sorted(moves, key=lambda i: (angle[j] - angle[i]) % math.tau)
                 if (i, j) in units]
         for i in into:
             wide = units[i, j] * scale
@@ -58,9 +61,15 @@ def bands(plan: Layout, counts: list[dict]) -> list[dict]:
     out = []
     for i, ways in moves.items():
         a = plan.arms[i].line
+        # Allocate the rounding remainder once per approach so its labels add up.
+        totals = {j: sum(demand[i, j].values()) for j, _ in ways}
+        labels = {j: math.floor(v) for j, v in totals.items()}
+        spare = round(sum(totals.values())) - sum(labels.values())
+        for j in sorted(totals, key=lambda j: labels[j] - totals[j])[:spare]:
+            labels[j] += 1
         for j, kind in ways:
-            b, whole = plan.arms[j].line, sum(demand[i, j].values())
-            if whole < 0.5:
+            b = plan.arms[j].line
+            if not totals[j]:
                 continue
             near_a, near_b = plan.arms[i].stop + 6, plan.arms[j].stop + 6
             far_a, far_b = near_a + 26, near_b + 26
@@ -72,8 +81,8 @@ def bands(plan: Layout, counts: list[dict]) -> list[dict]:
             curve = [tuple((1 - t) ** 3 * p[k] + 3 * (1 - t) ** 2 * t * c[k]
                            + 3 * (1 - t) * t * t * d[k] + t ** 3 * q[k] for k in (0, 1))
                      for t in (n / 24 for n in range(25))]
-            out.append({"from": i, "to": j, "turn": kind, "vehicles": round(whole),
-                        "pcu": round(units[i, j]), "width": max(units[i, j] * scale, 0.15),
+            out.append({"from": i, "to": j, "turn": kind, "vehicles": labels[j],
+                        "pcu": units[i, j], "width": max(units[i, j] * scale, 0.15),
                         "path": [a.point(far_a, start[i, j]), *curve, b.point(far_b, end[i, j])],
                         "label": a.point(far_a + 7, start[i, j])})
     return out
@@ -113,7 +122,7 @@ def diagram(page, box: tuple, place: dict, plan: Layout, counts: list[dict]) -> 
     page.unclip()
     for band in streams:
         px, py = at(band["label"])
-        page.text((px, py - 0.9), str(band["vehicles"]), 2.5, align="center",
+        page.text((px, py - 0.9), str(band["vehicles"] or "<1"), 2.5, align="center",
                   color=COLOUR[band["turn"]])
     for n, arm in enumerate(plan.arms):
         px, py = at(arm.line.point(arm.stop + 47))
@@ -137,7 +146,7 @@ def to_dxf(place: dict, plan: Layout, counts: list[dict], note: str) -> bytes:
         pen.line(layer, *band["path"], const_width=round(band["width"], 3))
         pen.space.add_solid([*_tip(band)[:2], _tip(band)[2], _tip(band)[2]],
                             dxfattribs={"layer": layer})
-        pen.text(layer, str(band["vehicles"]), band["label"], 2.0)
+        pen.text(layer, str(band["vehicles"] or "<1"), band["label"], 2.0)
     for n, arm in enumerate(plan.arms):
         pen.text("FLOW-TEXT", f"{chr(65 + n)}: {arm.name}", arm.line.point(arm.stop + 50), 2.4)
     x0, y0, _, _ = plan.road.bounds
@@ -193,9 +202,9 @@ def _seen(book: Workbook, place: dict, watched: dict) -> None:
     arms, roads = watched["arms"], watched["roads"]
     minutes = watched["seconds"] / 60
     sheet = _Sheet(book, "Counted", SEEN, [34, *[14] * 9])
-    sheet.tell(f"{minutes:.1f} minutes of video. The figure after ± is chance alone: another "
-               "stretch as long would differ by that much 19 times out of 20. Vehicles that were "
-               "hidden all the time are missing.")
+    sheet.tell(f"{length(watched['seconds'])} of video. ± estimates sampling error assuming "
+               "independent arrivals at a steady rate. It is unreliable for small counts or "
+               "traffic in waves and excludes missed vehicles.")
     sheet.add(["Road", *KIND.values(), "All", "All in an hour", "±", "Car units an hour"], True)
     for arm, road in zip(arms, roads):
         kinds = [road["kinds"][k] for k in KINDS]
@@ -228,7 +237,9 @@ def _seen(book: Workbook, place: dict, watched: dict) -> None:
             sheet.add([slot["minute"], *map(sum, slot["roads"]), f"=SUM(B{n}:{last}{n})"])
 
     sheet = _Sheet(book, "Queues and waiting", SEEN, [34, 18, 14, 20, 20, 20, 22])
-    sheet.tell("Standing is slower than 5 km/h. Standing time is all the time vehicles stood, "
+    rule = ("Standing means below 1.4 m/s." if watched["scaled"] else
+            "Standing is estimated from movement relative to vehicle size.")
+    sheet.tell(rule + " Standing time is all the time vehicles stood, "
                "shared among those that drove through. Who stood hidden behind others is missing, "
                "so the real time is somewhat longer.")
     if not watched["scaled"]:
@@ -286,10 +297,10 @@ def _designs(book: Workbook, place: dict, options: list[dict], results: list[dic
     sheet.add(["Control", *(kind[o["control"]] for o in options)])
     sheet.add(["Time lost by a driver, s", *(r["delay"] for r in results)])
     sheet.add(["Runs, s", *(", ".join(f"{v:g}" for v in r["runs"]) for r in results)])
-    sheet.add(["Longest queue, m", *(r["queue"] for r in results)])
+    sheet.add(["Largest 95th percentile queue, m", *(r["queue"] for r in results)])
     sheet.add(["Vehicles that want to come through, an hour", *(r["wanted"] for r in results)])
     sheet.add(["Vehicles that get through, an hour",
-               *(min(r["through"], r["wanted"]) for r in results)])
+               *(r["through"] for r in results)])
     sheet.add(["Too full", *("Yes" if r["overloaded"] else "No" for r in results)])
     if any("reserve" in r for r in results):
         sheet.add(["Copes with this much more traffic", *(reserve(r) for r in results)])
@@ -347,7 +358,7 @@ def workbook(place: dict, options: list[dict], results: list[dict],
         if not arm["lanes_in"]:
             continue
         row = 5 + n
-        _row(page, row, [_road(place, n), *(round(c[k]) for k in KINDS),
+        _row(page, row, [_road(place, n), *(c[k] for k in KINDS),
                          f"=SUM(B{row}:F{row})", c["left"], c["straight"], c["right"]])
     page.cell(6 + len(counts), 1, "Vehicles an hour, as the designs were tested with.")
     _widths(page, [38, *[14] * 9])

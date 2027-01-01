@@ -6,6 +6,7 @@ import math
 import ezdxf
 from ezdxf.enums import MTextEntityAlignment, TextEntityAlignment
 
+from ..model import DrawingError
 from . import design
 from .design import EXTRA_LENGTH, RING_WIDTH, SETBACK, TAPER, ZEBRA, Layout
 
@@ -19,6 +20,8 @@ H = 1.0  # text height in metres: 2 mm on a 1:500 print
 
 def with_arcs(points: list) -> list[tuple[float, float, float]]:
     """Turn runs of short chords back into true arcs, as (x, y, bulge) vertices."""
+    if len(points) < 2:
+        return [(*p[:2], 0.0) for p in points]
     closed = math.dist(points[0], points[-1]) < 1e-6
     pts = [tuple(p[:2]) for p in points[:-1]] if closed else [tuple(p[:2]) for p in points]
     n = len(pts)
@@ -27,13 +30,15 @@ def with_arcs(points: list) -> list[tuple[float, float, float]]:
         if not closed and (i == 0 or i == n - 1):
             return None
         (ax, ay), (bx, by), (cx, cy) = pts[i - 1], pts[i], pts[(i + 1) % n]
-        d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by))
+        # Work relative to the middle point to avoid subtracting survey coordinates squared.
+        ax, ay, cx, cy = ax - bx, ay - by, cx - bx, cy - by
+        d = 2 * (ay * cx - ax * cy)
         if abs(d) < 1e-6 or max(math.dist(pts[i - 1], pts[i]),
                                 math.dist(pts[i], pts[(i + 1) % n])) > 3:
             return None
-        a, b, c = ax * ax + ay * ay, bx * bx + by * by, cx * cx + cy * cy
-        x = (a * (by - cy) + b * (cy - ay) + c * (ay - by)) / d
-        y = (a * (cx - bx) + b * (ax - cx) + c * (bx - ax)) / d
+        a, c = ax * ax + ay * ay, cx * cx + cy * cy
+        x = bx + (c * ay - a * cy) / d
+        y = by + (a * cx - c * ax) / d
         r = math.dist((x, y), (bx, by))
         return (x, y, r) if r < 200 else None
 
@@ -53,7 +58,10 @@ def with_arcs(points: list) -> list[tuple[float, float, float]]:
             m == k + 1 or same(round_[order[m]], round_[order[k + 1]])
         ):
             m += 1
-        if m - k >= 4:
+        if closed and k == 0 and m == n and n >= 8:
+            # A single DXF bulge cannot join a point to itself. Use two arcs.
+            m = n // 2
+        if m - k >= 4 and not (closed and k == 0 and m == n):
             x, y, r = round_[order[k + 1]]
             a, b = pts[i], pts[order[m]]
             mid = pts[order[(k + m) // 2]]
@@ -70,7 +78,10 @@ def with_arcs(points: list) -> list[tuple[float, float, float]]:
 
 def utm(lat: float, lon: float) -> tuple[str, float, float]:
     """WGS84 position on the UTM grid that surveyors use: zone, easting and northing."""
-    zone = int((lon + 180) // 6) + 1
+    if not (isinstance(lat, (int, float)) and -80 <= lat <= 84
+            and isinstance(lon, (int, float)) and -180 <= lon <= 180):
+        raise DrawingError("Give a latitude from -80 to 84 and longitude from -180 to 180.")
+    zone = min(60, int((lon + 180) // 6) + 1)
     a, f = 6378137.0, 1 / 298.257223563
     e2 = f * (2 - f)
     p, m = math.radians(lat), math.radians(lon - (zone * 6 - 183))
@@ -131,7 +142,7 @@ def build(place: dict, option: dict, plan: Layout, result: dict | None,
 
     # ---- the road ----
     for shape in place["buildings"]:
-        pen.line(BUILDING, *shape[:-1], closed=True)
+        pen.line(BUILDING, *(shape[:-1] if shape and shape[0] == shape[-1] else shape), closed=True)
     for ring in design.rings(plan.road):
         pen.line(KERB, *ring, closed=True, curved=True)
     for ring in design.rings(plan.footpaths):
@@ -293,7 +304,7 @@ def _sheet(pen, place, option, plan, result, counts, invented, x, y) -> None:
                  "RIGHT %"]]
         for n, (arm, c) in enumerate(zip(plan.arms, counts)):
             if arm.lanes_in:
-                rows.append([chr(65 + n), *(f"{c.get(k, 0):.0f}" for k in (
+                rows.append([chr(65 + n), *(f"{c.get(k, 0):g}" for k in (
                     "two_wheeler", "auto", "car", "bus", "truck", "left", "straight", "right"))])
         title = "INVENTED SAMPLE TRAFFIC, NOT COUNTED" if invented else "TRAFFIC USED"
         y = _table(pen, f"{title} (VEHICLES PER HOUR)", rows, x, y)
@@ -306,7 +317,9 @@ def _sheet(pen, place, option, plan, result, counts, invented, x, y) -> None:
             for g in group:
                 who[g["arm"]] = who.get(g["arm"], "") + names[g["turn"]]
             rows.append([str(n), "  ".join(f"{chr(65 + a)}:{t}" for a, t in who.items()),
-                         f"{green:.0f}"])
+                         f"{green:g}"])
+        if result["signal"].get("walk"):
+            rows.append(["WALK", "WALK THEN 2 S ALL RED", f"{result['signal']['walk']:g}"])
         y = _table(pen, f"SIGNAL, {result['signal']['cycle']} S CYCLE (3 S YELLOW, 2 S ALL RED)",
                    rows, x, y)
     if result:

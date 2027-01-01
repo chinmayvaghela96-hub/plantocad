@@ -1,10 +1,12 @@
 # ruff: noqa: E501  (long lines read better in this one)
 """Trains the finder of vehicles seen straight from above, as a drone films a junction.
 
-The pictures are Songdo Vision (Fonod et al., CC BY 4.0, Korea). It has no auto rickshaws and few
-two-wheelers, so invented ones are drawn between the real cars. Nothing else is learned from.
+The pictures are Songdo Vision (Fonod et al., CC BY 4.0, Korea) and, with ``--more``, UIT-Drone
+(University of Information Technology, Ho Chi Minh City, CC BY 4.0), which is full of two-wheelers
+and has people on foot. Neither has auto rickshaws, so invented ones are drawn between the real
+vehicles. Nothing else is learned from.
 
-    .venv\\Scripts\\python -m training.above run songdo.zip build/above --minutes 200
+    .venv\\Scripts\\python -m training.above run songdo.zip build/above --minutes 200 --more uit
     .venv\\Scripts\\python -m training.above export build/above/last.pt plan2cad/roads/above.onnx
 """
 
@@ -19,8 +21,14 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-KINDS = 5  # two-wheeler, auto rickshaw, car, bus, truck: the order of roads.traffic.KINDS
+KINDS = 6  # two-wheeler, auto rickshaw, car, bus, truck, as in roads.traffic.KINDS, then people
+PERSON = 5
 OF_SONGDO = {0: 2, 1: 3, 2: 4, 3: 0}
+OF_UIT = {0: PERSON, 1: 0, 2: 2, 3: 3, 4: 2, 5: 4, 6: 0}  # a van counts as a car
+# Films that are kept for the test, as their makers chose them. The last two are left out of
+# everything: their names hint at another collection, whose pictures may not be sold with a product.
+UIT_TEST = ("345_", "DJI_0345", "361_", "362_", "AIUit000004", "AIUit000062", "DJI_0063",
+            "DJI_0599", "DJI_0606", "DJI_0969", "DJI_0971", "VIS06", "VIS16", "VIS_")
 SIDE, STEP = 384, 4
 HELD = 60  # pictures that are never learned from
 
@@ -42,6 +50,32 @@ def load(z: zipfile.ZipFile, pair: tuple[str, str]) -> tuple[np.ndarray, np.ndar
     boxes = np.array([[OF_SONGDO[int(r[0])], float(r[1]) * wide, float(r[2]) * high,
                        float(r[3]) * wide, float(r[4]) * high] for r in rows], np.float32)
     return picture, boxes.reshape(-1, 5)
+
+
+def real(folder: Path, test: bool = False) -> list[tuple[Path, Path, float]]:
+    """Picture, boxes and length of a car in this film, for every picture of UIT-Drone."""
+    films: dict[str, list] = {}
+    for text in sorted((folder / "lab").glob("*.txt")):
+        if text.name.startswith(UIT_TEST) == test and not text.name.startswith("VIS"):
+            films.setdefault(text.stem.rsplit("_", 1)[0], []).append(text)
+    out = []
+    for some in films.values():
+        rows = np.vstack([np.loadtxt(t, ndmin=2).reshape(-1, 5) for t in some])
+        long = (rows[:, 3:] * (3840, 2160)).max(1)
+        cars, bikes = long[rows[:, 0] == 2], long[rows[:, 0] == 1]
+        # Half of the cars at the edge are cut off, so not the middle one but one above it.
+        car = float(np.percentile(cars, 60)) if len(cars) > 9 else 2.3 * float(np.median(bikes))
+        out += [(folder / "img" / f"{t.stem}.jpg", t, car) for t in some]
+    return out
+
+
+def load_real(one: tuple[Path, Path, float]) -> tuple[np.ndarray, np.ndarray]:
+    picture = cv2.imread(str(one[0]))
+    high, wide = picture.shape[:2]
+    rows = np.loadtxt(one[1], ndmin=2).reshape(-1, 5)
+    rows[:, 1:] *= (wide, high, wide, high)
+    rows[:, 0] = [OF_UIT[int(k)] for k in rows[:, 0]]
+    return picture, rows.astype(np.float32)
 
 
 # ---- invented vehicles ----------------------------------------------------------------------
@@ -140,15 +174,16 @@ def paste(rng, picture: np.ndarray, boxes: list, thing, kind: int, px: float, x:
 
 # ---- one square to learn from ---------------------------------------------------------------
 
-def square(rng, picture: np.ndarray, boxes: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+def square(rng, picture: np.ndarray, boxes: np.ndarray, long: float = 0.0
+           ) -> tuple[np.ndarray, np.ndarray]:
     cars = boxes[boxes[:, 0] == 2]
-    long = float(np.median(cars[:, 3:].max(1))) if len(cars) > 2 else 60.0
+    long = long or (float(np.median(cars[:, 3:].max(1))) if len(cars) > 2 else 60.0)
     # A car becomes 22 to 130 pixels long, small ones more often.
     scale = 22 * (130 / 22) ** rng.random() / long
     size = min(SIDE / scale, min(picture.shape[:2]) - 2)
     scale = SIDE / size
     if len(boxes) and rng.random() < 0.85:
-        weight = np.array([5.0, 1, 1, 3, 2.5])[boxes[:, 0].astype(int)]
+        weight = np.array([5.0, 1, 1, 3, 2.5, 4])[boxes[:, 0].astype(int)]
         one = boxes[rng.choices(range(len(boxes)), weight)[0]]
         x, y = (float(one[n]) + rng.uniform(-0.4, 0.4) * size for n in (1, 2))
     else:
@@ -213,19 +248,26 @@ def targets(boxes: np.ndarray) -> tuple[np.ndarray, ...]:
     return heat, size, mask
 
 
-def feeder(archive: Path, queue: Queue, seed: int) -> None:
+def feeder(archive: Path, queue: Queue, seed: int, more: Path | None = None) -> None:
     cv2.setNumThreads(1)
     rng, some = random.Random(seed), files(archive)[HELD:]
     kept: list = []
+    others = real(more) if more else []
     with zipfile.ZipFile(archive) as z:
         while True:
-            picture, boxes = load(z, rng.choice(some))
-            kept += [square(rng, picture, boxes) for _ in range(8)]
+            if others and rng.random() < 0.6:
+                one = rng.choice(others)
+                picture, boxes = load_real(one)
+                kept += [(*square(rng, picture, boxes, one[2]), 1.0) for _ in range(8)]
+            else:  # people are not marked in these, so nothing is learned about them
+                picture, boxes = load(z, rng.choice(some))
+                kept += [(*square(rng, picture, boxes), 0.0) for _ in range(8)]
             if len(kept) >= 96:
                 rng.shuffle(kept)
                 batch, kept = kept[:12], kept[12:]
                 queue.put((np.stack([b[0] for b in batch]), *(np.stack(t) for t in zip(*(
-                    targets(b[1]) for b in batch), strict=True))))
+                    targets(b[1]) for b in batch), strict=True)),
+                    np.float32([b[2] for b in batch])))
 
 
 # ---- the net --------------------------------------------------------------------------------
@@ -267,14 +309,15 @@ def net():
     return Above()
 
 
-def loss(heat, size, want, place, mask):
+def loss(heat, size, want, place, mask, people):
     import torch
 
     heat = heat.clamp(1e-5, 1 - 1e-5)
     hit = (want > 0.999).float()
     many = hit.sum().clamp(min=1)
     on = -(torch.log(heat) * (1 - heat) ** 2 * hit).sum()
-    off = -(torch.log(1 - heat) * heat ** 2 * (1 - want) ** 4 * (1 - hit)).sum()
+    off = -(torch.log(1 - heat) * heat ** 2 * (1 - want) ** 4 * (1 - hit))
+    off = off[:, :PERSON].sum() + (off[:, PERSON] * people[:, None, None]).sum()
     ways = (nn_l1(size, place) * mask[:, None]).sum() / mask.sum().clamp(min=1)
     return (on + off) / many, ways
 
@@ -285,18 +328,25 @@ def nn_l1(a, b):
     return smooth_l1_loss(a, b, reduction="none", beta=0.1)
 
 
-def run(archive: Path, folder: Path, minutes: float, workers: int, rate: float, resume: Path | None) -> None:
+def run(archive: Path, folder: Path, minutes: float, workers: int, rate: float, resume: Path | None,
+        more: Path | None = None) -> None:
     import torch
 
     folder.mkdir(parents=True, exist_ok=True)
     torch.manual_seed(1)
     model = net()
     if resume:
-        model.load_state_dict(torch.load(resume, weights_only=True))
+        old = torch.load(resume, weights_only=True)
+        for name in ("heat.2.weight", "heat.2.bias"):  # one that did not know people yet
+            if len(old[name]) < KINDS:
+                fresh = model.state_dict()[name].clone()
+                fresh[:len(old[name])] = old[name]
+                old[name] = fresh
+        model.load_state_dict(old)
     steady = {k: v.clone() for k, v in model.state_dict().items()}
     best = torch.optim.AdamW(model.parameters(), rate, weight_decay=0.02)
     queue: Queue = Queue(12)
-    crew = [Process(target=feeder, args=(archive, queue, 100 * int(time.time()) + n), daemon=True)
+    crew = [Process(target=feeder, args=(archive, queue, 100 * int(time.time()) + n, more), daemon=True)
             for n in range(workers)]
     for one in crew:
         one.start()
@@ -304,10 +354,10 @@ def run(archive: Path, folder: Path, minutes: float, workers: int, rate: float, 
     while (part := (time.time() - start) / 60 / minutes) < 1:
         for group in best.param_groups:
             group["lr"] = rate * min(1, (step + 1) / 200) * (0.5 + 0.5 * math.cos(math.pi * part)) + 1e-6
-        x, want, place, mask = queue.get()
+        x, *rest = queue.get()
         x = torch.from_numpy(x).permute(0, 3, 1, 2).float() / 255
         heat, size = model(x)
-        a, b = loss(heat, size, *(torch.from_numpy(t) for t in (want, place, mask)))
+        a, b = loss(heat, size, *(torch.from_numpy(t) for t in rest))
         best.zero_grad()
         (a + b).backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0)
@@ -348,8 +398,10 @@ if __name__ == "__main__":
     ask.add_argument("--workers", type=int, default=1)
     ask.add_argument("--rate", type=float, default=2e-3)
     ask.add_argument("--resume", type=Path)
+    ask.add_argument("--more", type=Path)
     got = ask.parse_args()
     if got.what == "run":
-        run(got.source, got.target, got.minutes, got.workers, got.rate, got.resume)
+        run(got.source, got.target, got.minutes, got.workers, got.rate, got.resume,
+            got.more)
     else:
         export(got.source, got.target)

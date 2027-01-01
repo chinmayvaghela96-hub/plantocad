@@ -16,6 +16,7 @@ import shapely
 from openpyxl.utils.cell import coordinate_to_tuple
 from shapely.errors import GEOSException
 
+from .mend import RAW
 from .model import DrawingError
 
 # Same package limits as site.lists.sheets. The cell budget includes blank spaces
@@ -113,7 +114,7 @@ def _again(work, shapes, grid: float):
 
 
 def union_all(shapes, grid_size: float):
-    return _again(lambda s, g: shapely.union_all(s, grid_size=g), list(shapes), grid_size)
+    return _again(lambda s, g: RAW["union_all"](s, grid_size=g), list(shapes), grid_size)
 
 
 def union_apart(shapes, grid_size: float):
@@ -142,8 +143,8 @@ def union_apart(shapes, grid_size: float):
 
 
 def difference(one, two, grid_size: float):
-    return _again(lambda s, g: shapely.difference(*s, grid_size=g), [one, two], grid_size)
+    return _again(lambda s, g: RAW["difference"](*s, grid_size=g), [one, two], grid_size)
 
 
 def intersection(one, two, grid_size: float):
-    return _again(lambda s, g: shapely.intersection(*s, grid_size=g), [one, two], grid_size)
+    return _again(lambda s, g: RAW["intersection"](*s, grid_size=g), [one, two], grid_size)

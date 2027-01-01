@@ -27,7 +27,19 @@ from . import (
     written,
 )
 from .classify import classify, is_cast
-from .model import DIMS, DOOR, LAYERS, OTHER, PATTERN, TEXT, WALL, WINDOW, DrawingError, Item
+from .model import (
+    DIMS,
+    DOOR,
+    LAYERS,
+    OTHER,
+    PATTERN,
+    TEXT,
+    WALL,
+    WINDOW,
+    DrawingError,
+    Item,
+    usable,
+)
 from .paper import sheet as paper_sheet
 from .scale import (
     MM_PER_POINT,
@@ -357,7 +369,7 @@ def analyse(
                            "not a floor plan. No walls were looked for. It can be saved as CAD "
                            "at true size."}]
     return {
-        "items": [item.to_dict() for item in everything],
+        "items": [item.to_dict() for item in usable(everything)],
         "scale": scale,
         "dimensions": dimensions,
         "issues": issues,

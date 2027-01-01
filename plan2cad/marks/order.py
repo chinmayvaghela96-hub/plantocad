@@ -34,7 +34,7 @@ VERBS = """delete remove omit cancel demolish move shift slide change make conve
     slide rename call erase eliminate dismantle scrap drop take put fix replace widen""".split()
 # Said as one, so that the second word helps to read the first.
 ORDERS = ("take out", "not needed", "not required", "not wanted", "no need", "no door",
-          "no window", "no wall", "change to", "call it", "knock down", "move to")
+          "no window", "no wall", "change to", "call it", "this is", "knock down", "move to")
 THINGS = "door window wall opening room partition".split()
 WAYS = "left right up down".split()
 HOW = "wide thick wider narrower deeper deep high longer smaller bigger larger thk".split()
@@ -42,7 +42,14 @@ SMALL = "new to the by of from here with and this at not required needed only fo
 ROOMS = """kitchen toilet bath bathroom bedroom living dining store study office passage lobby pooja
     puja balcony utility wash guest master dressing drawing hall terrace verandah parking stair lift
     shaft duct cabin pantry reception conference meeting server waiting servant family foyer sitout
-    lounge gym powder kids""".split()
+    lounge gym powder kids library laundry corridor entrance porch portico workshop godown warehouse
+    shop showroom clinic ward laboratory classroom hostel cafe canteen restaurant garage atrium
+    theatre auditorium gallery nursery playroom courtyard patio deck bar spa sauna locker changing
+    electrical mechanical plant records printing waiting consulting consultation examination surgery
+    recovery pharmacy prayer mandir temple mezzanine security janitor housekeeping maid driver
+    workspace workstation manager director secretary accounts archive strong vault cellar attic loft
+    den bunk linen closet dresser scullery breakfast sunroom conservatory greenhouse urinal
+    washroom shower jacuzzi tuition drafting lobbies landing vestibule""".split()
 OTHER = """width depth length sill lintel height level floor above below same size swing side other
     ok okay check please keep between instead sliding required centre center line align plaster
     glass steel wooden shutter ventilator slab beam column detail details section elevation plan see

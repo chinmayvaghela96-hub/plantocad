@@ -17,6 +17,8 @@ from dataclasses import dataclass
 from itertools import combinations
 from pathlib import Path
 
+import numpy as np
+
 from ..model import DrawingError
 from . import access
 from .design import (
@@ -44,8 +46,9 @@ RUSH = 10  # seconds in one look at how fast a road empties
 USUAL = {"gap": 1.0, "speed": SPEED}
 
 KINDS = ("two_wheeler", "auto", "car", "bus", "truck")
-# Space each takes compared with a car, for signal timing only.
+# Assumed car equivalents for timing, option screening and movement diagrams.
 PCU = {"two_wheeler": 0.5, "auto": 0.9, "car": 1.0, "bus": 2.5, "truck": 2.5}
+SATURATION = 525  # assumed PCU per metre of lane width per hour of green
 SIZE = {"two_wheeler": (1.9, 0.7), "auto": (2.7, 1.35), "car": (4.0, 1.7), "bus": (10.5, 2.5),
         "truck": (7.5, 2.4)}
 # Following gaps (tau) are set so that a 7 m approach full of mixed traffic passes about 740 PCU an
@@ -89,19 +92,37 @@ def tool(name: str) -> str:
     return path
 
 
+def _number(value, low: float, high: float, name: str) -> float:
+    try:
+        n = float(value)
+    except (TypeError, ValueError, OverflowError):
+        n = math.nan
+    if not low <= n <= high:
+        raise DrawingError(f"Give {name} between {low:g} and {high:g}.")
+    return n
+
+
 def flows(plan: Layout, counts: list[dict]) -> dict[tuple[int, int], dict[str, float]]:
     """Vehicles an hour of every kind from arm to arm. Shares follow the turns that exist."""
     out = {}
-    for i, moves in movements(plan).items():
-        count = counts[i]
-        share = {k: max(0.0, float(count.get(k, 0))) for k in ("left", "straight", "right")}
+    if len(counts) != len(plan.arms) or not all(isinstance(c, dict) for c in counts):
+        raise DrawingError("Give the traffic for every road.")
+    routes = movements(plan)
+    for i, count in enumerate(counts):
+        # The API accepts 6000 per kind. The reserve test tries up to twice that.
+        vehicles = {k: _number(count.get(k, 0), 0, 12000, "vehicles per hour") for k in KINDS}
+        moves = routes.get(i, [])
+        if not moves and any(vehicles.values()):
+            raise DrawingError(f"Give road {chr(65 + i)} an entry and a way out for its traffic.")
+        share = {k: _number(count.get(k, 0), 0, 100, "each turn percentage")
+                 for k in ("left", "straight", "right")}
         number = defaultdict(int)
         for _, kind in moves:
             number[kind] += 1
         whole = sum(share[k] for k in number)
         for j, kind in moves:
             part = share[kind] / number[kind] / whole if whole else 1 / len(moves)
-            out[i, j] = {v: float(count.get(v, 0)) * part for v in KINDS}
+            out[i, j] = {v: n * part for v, n in vehicles.items()}
     return out
 
 
@@ -110,6 +131,11 @@ def program(plan: Layout, counts: list[dict], option: dict) -> Program:
     moves = movements(plan)
     demand = flows(plan, counts)
     arms = list(moves)
+    if not arms or not all(moves.values()):
+        raise DrawingError("Provide an incoming road and an exit for each approach.")
+    if option.get("phases", "each") not in ("each", "opposite") or option.get(
+            "timing", "equal") not in ("auto", "equal"):
+        raise DrawingError("Choose a listed signal phase pattern and timing method.")
     groups: list[list[tuple[int, str]]] = []
     if option.get("phases", "each") == "each":
         groups = [[(i, kind) for _, kind in dict.fromkeys(moves[i])] for i in arms]
@@ -121,6 +147,12 @@ def program(plan: Layout, counts: list[dict], option: dict) -> Program:
             if facing is None:
                 groups.append([(i, kind) for _, kind in moves[i]])
                 continue
+            # If an approach forks into two 'straight' roads, pairing it can give
+            # crossing streams protected green at once. Keep these approaches separate.
+            if ([j for j, k in moves[i] if k == "straight"] != [facing]
+                    or [j for j, k in moves[facing] if k == "straight"] != [i]):
+                groups.append([(i, kind) for _, kind in moves[i]])
+                continue
             left.remove(facing)
             for kinds in (("left", "straight"), ("right",)):
                 group = [(a, k) for a in (i, facing) for _, k in moves[a] if k in kinds]
@@ -128,16 +160,24 @@ def program(plan: Layout, counts: list[dict], option: dict) -> Program:
                     groups.append(group)
     groups = [list(dict.fromkeys(g)) for g in groups]
 
-    walk = float(option.get("walk") or 0)
+    walk = _number(option.get("walk", 0), 0, 90, "walking time in seconds")
     typed = option.get("greens")
-    if typed and len(typed) == len(groups):
-        return Program(groups, [max(5.0, float(g)) for g in typed], walk=walk)
+    if typed is not None:
+        if not isinstance(typed, (list, tuple)) or len(typed) != len(groups):
+            raise DrawingError(f"Give one green time for each of the {len(groups)} phases.")
+        return Program(groups, [_number(g, 5, 180, "green seconds") for g in typed], walk=walk)
     lost = len(groups) * (YELLOW + ALL_RED) + (walk + ALL_RED if walk else 0)
     if option.get("timing", "equal") == "equal":
-        cycle = float(option.get("cycle", 120))
+        cycle = _number(option.get("cycle", 120), 40, 240, "cycle seconds")
+        minimum = len(groups) * (MIN_GREEN + YELLOW + ALL_RED)
+        if cycle < minimum:
+            raise DrawingError(f"Allow at least {minimum:g} seconds for these vehicle phases.")
+        # Adding a walking interval can extend a previously feasible vehicle cycle.
         green = max(MIN_GREEN, (cycle - lost) / len(groups))
-        return Program(groups, [round(green, 1)] * len(groups), walk=walk)
+        return Program(groups, [green] * len(groups), walk=walk)
 
+    if lost + len(groups) * MIN_GREEN > 180:
+        raise DrawingError("The walking time and minimum greens need more than 180 seconds.")
     # Webster: the busiest lane of each group decides its share of the cycle.
     needs = []
     for group in groups:
@@ -145,7 +185,8 @@ def program(plan: Layout, counts: list[dict], option: dict) -> Program:
         for i in {a for a, _ in group}:
             turns = lane_turns(plan, i)
             mine = {k for a, k in group if a == i}
-            if plan.arms[i].free_left:
+            # Only a dedicated slip can bypass a queue in the through lane.
+            if plan.arms[i].free_left and {"left"} in turns:
                 mine.discard("left")
             # Any set of turns must fit in the lanes open to it, also when it shares them.
             for size in range(1, len(mine) + 1):
@@ -156,12 +197,21 @@ def program(plan: Layout, counts: list[dict], option: dict) -> Program:
                     )
                     lanes = sum(1 for t in turns if t & some)
                     if lanes:
-                        worst = max(worst, cars / (lanes * 525 * plan.arms[i].lane_width))
+                        worst = max(worst, cars / (lanes * SATURATION * plan.arms[i].lane_width))
         needs.append(max(worst, 0.01))
     total = sum(needs)
     cycle = (1.5 * lost + 5) / (1 - total) if total < 0.9 else 180
     cycle = min(180.0, max(60.0, cycle))
     greens = [max(MIN_GREEN, (cycle - lost) * n / total) for n in needs]
+    # Enforcing the minimum can push a saturated cycle past the ceiling. Allocate
+    # the remaining seconds in proportion to demand after fixing the shortest greens.
+    if sum(map(round, greens)) + lost > 180:
+        remaining = math.floor(180 - lost)
+        weight = total
+        for i in sorted(range(len(needs)), key=needs.__getitem__):
+            greens[i] = max(MIN_GREEN, round(remaining * needs[i] / weight))
+            remaining -= greens[i]
+            weight -= needs[i]
     return Program(groups, [float(round(g)) for g in greens], total, walk)
 
 
@@ -261,9 +311,9 @@ def _network(plan: Layout, signal: Program | None, folder: Path, speed: float = 
 
     names, logic = [], []
     if ring:
-        count = len(plan.arms)
-        for i in range(count):  # clockwise, as traffic keeps left
-            j = (i + 1) % count
+        order = sorted(spots, key=spots.get, reverse=True)
+        before_arm = dict(zip(order, order[-1:] + order[:-1]))
+        for i, j in zip(order, order[1:] + order[:1]):  # clockwise, as traffic keeps left
             sweep = (spots[i] - spots[j]) % (2 * math.pi)
             steps = max(3, round(sweep / 0.15))
             arc = [(middle * math.cos(spots[i] - sweep * n / steps),
@@ -272,7 +322,7 @@ def _network(plan: Layout, signal: Program | None, folder: Path, speed: float = 
             edges.append(f'<edge id="r{i}" from="J{i}" to="J{j}" numLanes="{plan.ring_lanes}" '
                          f'priority="5" speed="7" width="{RING_WIDTH}" spreadType="center" '
                          f'shape="{_shape(arc)}"/>')
-        nodes_ = " ".join(f"J{i}" for i in range(count))
+        nodes_ = " ".join(f"J{i}" for i in order)
         edges.append(f'<roundabout nodes="{nodes_}" edges="{" ".join(names)}"/>')
         for i, arm in enumerate(plan.arms):
             entry = arm.lanes_in + arm.extra
@@ -280,7 +330,7 @@ def _network(plan: Layout, signal: Program | None, folder: Path, speed: float = 
             for n in range(entry):
                 links.append(f'<connection from="{source}" to="r{i}" fromLane="{n}" '
                              f'toLane="{min(n, plan.ring_lanes - 1)}"/>')
-            before = f"r{(i - 1) % count}"
+            before = f"r{before_arm[i]}"
             for n in range(plan.ring_lanes):
                 links.append(f'<connection from="{before}" to="r{i}" fromLane="{n}" '
                              f'toLane="{n}"/>')
@@ -288,7 +338,7 @@ def _network(plan: Layout, signal: Program | None, folder: Path, speed: float = 
                 links.append(f'<connection from="{before}" to="o{i}" fromLane="{n}" '
                              f'toLane="{n}"/>')
     else:
-        index, owner = 0, []
+        index, owner, slips = 0, [], set()
         for i, targets in moves.items():
             arm = plan.arms[i]
             source = f"i{i}n" if arm.extra else f"i{i}"
@@ -306,6 +356,9 @@ def _network(plan: Layout, signal: Program | None, folder: Path, speed: float = 
                         to = shift + order
                     to = min(max(to, 0), room - 1)
                     free = signal and kind == "left" and arm.free_left
+                    if free and signal.walk:
+                        slips.add(index)
+                        free = False  # this turn must also stop for the pedestrian phase
                     tag = "" if not signal or free else f' tl="J0" linkIndex="{index}"'
                     if free:
                         tag = ' uncontrolled="true"'
@@ -317,10 +370,14 @@ def _network(plan: Layout, signal: Program | None, folder: Path, speed: float = 
                         index += 1
         if signal:
             logic.append('<tlLogic id="J0" type="static" programID="0" offset="0">')
-            for group, green in zip(signal.groups, signal.greens):
+            for phase, (group, green) in enumerate(zip(signal.groups, signal.greens)):
                 on = set(group)
                 for seconds, letter in ((green, "G"), (YELLOW, "y"), (ALL_RED, "r")):
-                    state = "".join(letter if o in on else "r" for o in owner)
+                    state = [letter if o in on else "r" for o in owner]
+                    for n in slips:  # permissive until the clearance before walking
+                        state[n] = ("g" if phase < len(signal.groups) - 1 or letter == "G"
+                                    else letter)
+                    state = "".join(state)
                     logic.append(f'<phase duration="{seconds}" state="{state}"/>')
             if signal.walk:
                 logic.append(f'<phase duration="{signal.walk + ALL_RED}" '
@@ -369,10 +426,10 @@ def _demand(plan: Layout, counts: list[dict], folder: Path, gap: float = 1.0) ->
     ]
     for (i, j), kinds in flows(plan, counts).items():
         for kind, number in kinds.items():
-            if number >= 0.5:
+            if number > 0:
                 rows.append(
                     f'<flow id="{i}-{j}-{kind}" type="{kind}" from="i{i}" to="o{j}" begin="0" '
-                    f'end="{WARMUP + COUNTED}" period="exp({number / 3600:.6f})" '
+                    f'end="{WARMUP + COUNTED}" period="exp({number / 3600:.12g})" '
                     'departLane="best" departSpeed="max" departPosLat="random"/>')
     (folder / "demand.rou.xml").write_text("<routes>\n" + "\n".join(rows) + "\n</routes>", "utf-8")
 
@@ -488,9 +545,10 @@ def _queues(folder: Path, views: list | None = None) -> tuple[dict, dict]:
                     rest += length.get(edge + "n", 0)
                 standing[int(edge.strip("in"))].append(rest)
         elif e.tag == "timestep":
-            if float(e.get("time")) < WARMUP + COUNTED:
+            if WARMUP <= float(e.get("time")) < WARMUP + COUNTED:
                 for arm in {int(edge.strip("in")) for edge in length}:
-                    tail, far = 0.0, (views[arm] if views else None) or math.inf
+                    tail = 0.0
+                    far = views[arm] if views and views[arm] is not None else math.inf
                     seen = sorted(rest for rest in standing[arm] if rest <= far)
                     number[arm].append(len(seen))
                     for rest in seen:
@@ -587,7 +645,7 @@ def _summary(plan: Layout, signal: Program | None, runs: list[dict]) -> dict:
             continue
         # Exceeded only one twentieth of the time.
         queue = mean(
-            sorted(r["queues"][i])[int(0.95 * (len(r["queues"][i]) - 1))] if r["queues"][i] else 0
+            float(np.percentile(r["queues"][i], 95)) if r["queues"][i] else 0
             for r in runs)
         arms.append({
             "arm": i, "name": arm.name, "side": arm.side,
@@ -598,8 +656,9 @@ def _summary(plan: Layout, signal: Program | None, runs: list[dict]) -> dict:
             "rush": round(mean(r["rush"].get(i, 0) for r in runs), 2),
             "standing": round(mean(mean(r["standing"][i]) for r in runs), 2),
             # As in the field: the time all stood there, shared among those that got through.
-            "stopped": round(mean(mean(r["standing"][i]) * COUNTED / max(1, r["through"][i])
-                                  for r in runs), 1),
+            # Where nobody got through there is no wait of a driver to speak of.
+            "stopped": None if not all(r["through"][i] for r in runs) else round(
+                mean(mean(r["standing"][i]) * COUNTED / r["through"][i] for r in runs), 1),
         })
     stuck = mean(r["stuck"] for r in runs)
     # Fewer vehicles leave than arrive, so queues keep growing.
@@ -609,15 +668,15 @@ def _summary(plan: Layout, signal: Program | None, runs: list[dict]) -> dict:
         "delay": round(mean(per_run), 1),
         "spread": round(max(per_run) - min(per_run), 1),
         "runs": [round(v, 1) for v in per_run],
-        "through": sum(a["through"] for a in arms),
+        "through": round(mean(sum(r["through"].values()) for r in runs) * 3600 / COUNTED),
         "wanted": round(wanted * 3600 / COUNTED),
         "queue": max((a["queue"] for a in arms), default=0),
         "arms": arms,
         "overloaded": stuck > 0.03 * wanted or behind > max(0.1 * wanted, 40),
-        "problems": {"overlaps": round(mean(r["crashes"] for r in runs)),
-                     "jumps": round(mean(r["teleports"] for r in runs))},
+        "problems": {"overlaps": sum(r["crashes"] for r in runs),
+                     "jumps": sum(r["teleports"] for r in runs)},
         "signal": None if not signal else {
-            "cycle": round(signal.cycle), "greens": signal.greens, "walk": signal.walk,
+            "cycle": round(signal.cycle, 6), "greens": signal.greens, "walk": signal.walk,
             "groups": [[{"arm": a, "turn": k} for a, k in g] for g in signal.groups]},
     }
 
@@ -634,7 +693,8 @@ def verdict(results: list[dict]) -> dict:
     mine = results[best]
     clear = all(
         results[n]["overloaded"]
-        or (all(a < b for a, b in zip(mine["runs"], results[n]["runs"]))
+        or (0 < len(mine["runs"]) == len(results[n]["runs"])
+            and all(a < b for a, b in zip(mine["runs"], results[n]["runs"]))
             and results[n]["delay"] - mine["delay"] > max(3.0, 0.1 * results[n]["delay"]))
         for n in order[1:]
     )

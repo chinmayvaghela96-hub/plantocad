@@ -31,6 +31,11 @@ class Shell:
     """The outline as an area sum over a grid: the area in any rectangle at once."""
 
     def __init__(self, b: Brief):
+        if b.outline.is_empty or not b.outline.is_valid:
+            raise DrawingError("Choose a closed, valid outline for the flat.")
+        if isinstance(b.wall, bool) or not isinstance(b.wall, (int, float)) or not (
+                0 < b.wall <= MOST):
+            raise DrawingError("Give a positive wall thickness that fits the flat.")
         half = b.wall / 2
         self.half = half
         self.whole = b.outline.buffer(half, join_style="mitre")
@@ -39,7 +44,7 @@ class Shell:
             raise DrawingError(f"This flat is {max(x1 - x0, y1 - y0):.0f} m long. Is the size of "
                                "the plan right? Layouts are made for flats of up to "
                                f"{MOST:.0f} m.")
-        x, y = (np.unique(np.round(v, 4)) for v in shapely.get_coordinates(self.whole).T)
+        x, y = (np.unique(v) for v in shapely.get_coordinates(self.whole).T)
         square = _square(self.whole)
         if not square:  # slanted walls: a fine grid does it
             x0, y0, x1, y1 = self.whole.bounds
@@ -132,6 +137,9 @@ class Layout:
 class Search:
     def __init__(self, b: Brief, goals: dict[str, float] | None = None, seed: int = 1):
         self.b, self.shell = b, Shell(b)
+        if any(isinstance(n.area, bool) or not isinstance(n.area, (float, int))
+               or not 0 < n.area < math.inf for n in b.needs):
+            raise DrawingError("Give a positive area in square metres for each room.")
         self.goals = {g: 1.0 for g in GOALS} | (goals or {})
         self.random = random.Random(seed)
         self.n = len(b.needs)
@@ -379,11 +387,12 @@ class Search:
         new = 0.0
         for x0, y0, x1, y1 in boxes:
             for axis, p, s, e in ((0, y1, x0, x1), (1, x1, y0, y1)):
-                run = e - s
-                for a, q, u, v in self.shell.walls:
-                    if a == axis and abs(q - p) < 0.03:
-                        run -= max(min(e, v) - max(s, u), 0)
-                new += max(run, 0)
+                at = s
+                for u, v in sorted((u, v) for a, q, u, v in self.shell.walls
+                                   if a == axis and abs(q - p) < 0.03 and u < e and v > s):
+                    new += max(u - at, 0)
+                    at = max(at, v)
+                new += max(e - at, 0)
         far = 0.0
         if self.b.wet:
             for i, k in enumerate(kinds):
@@ -440,6 +449,13 @@ class Search:
 def sound(search: Search, found: Layout) -> bool:
     """The exact look at a layout: every room is one piece, and no part of it is only a neck."""
     whole, half = search.shell.whole, search.shell.half
+    if len(found.boxes) != len(found.rooms) or sorted(
+            r for r in found.rooms if r >= 0) != list(range(search.n)):
+        return False
+    for i, (x, y, u, v) in enumerate(found.boxes):
+        if any(min(u, c) - max(x, a) > TINY and min(v, d) - max(y, b) > TINY
+               for a, b, c, d in found.boxes[:i]):
+            return False
     lost = 0.0
     for b, r in zip(found.boxes, found.rooms):
         shape = whole.intersection(box(*b)).buffer(-half, join_style="mitre")

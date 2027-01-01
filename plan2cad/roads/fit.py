@@ -76,12 +76,13 @@ def _pairs(arms: list[int], seen: list[dict], result: dict) -> list[dict]:
         gap = sim["rush"] - road["rush"]
         out.append({"arm": arm, "what": "rush", "seen": road["rush"], "simulated": sim["rush"],
                     "off": round(abs(gap), 1), "good": abs(gap) <= room, "share": abs(gap) / room})
-        gap = sim["stopped"] - road["stopped"]
-        # Some stand hidden all the time, so what is seen is a tenth or so too short.
-        room = max(5.0, (0.35 if gap > 0 else 0.2) * road["stopped"])
-        out.append({"arm": arm, "what": "stopped", "seen": road["stopped"],
-                    "simulated": sim["stopped"], "off": round(abs(gap), 1),
-                    "good": abs(gap) <= room, "share": abs(gap) / room})
+        if sim["stopped"] is not None and road["stopped"] is not None:
+            gap = sim["stopped"] - road["stopped"]
+            # Some stand hidden all the time, so what is seen is a tenth or so too short.
+            room = max(5.0, (0.35 if gap > 0 else 0.2) * road["stopped"])
+            out.append({"arm": arm, "what": "stopped", "seen": road["stopped"],
+                        "simulated": sim["stopped"], "off": round(abs(gap), 1),
+                        "good": abs(gap) <= room, "share": abs(gap) / room})
         if road["queue"] is not None and not road["beyond"] and road["view"] > 25:
             room = max(8.0, 0.25 * road["queue"])
             gap = sim["queue"] - road["queue"]

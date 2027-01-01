@@ -5,7 +5,9 @@ import ctypes
 import io
 import json
 import math
+import re
 import zipfile
+from types import SimpleNamespace
 from xml.etree import ElementTree
 
 import cv2
@@ -428,6 +430,49 @@ def test_of_two_walls_the_one_that_can_move_that_way(world):
                         for o in made)
 
 
+def test_a_mark_that_could_mean_its_neighbour_is_asked(monkeypatch):
+    """The same mark a hand's breadth beside would take out another door: never in silence."""
+    class Look:
+        reach = 0.5
+        m = SimpleNamespace(elements={})
+
+    def once(one, look):
+        x = np.mean([p[0] for p in one["parts"][0]["box"]])
+        name = "D1" if x < 0 else "D2"
+        return mean.Fix("ready", f"Delete {name}", [{"op": "delete", "id": name}])
+
+    monkeypatch.setattr(mean, "_once", once)
+    clear = mean.mean_of(group((-1.0, 0.0), kind="cross"), Look())
+    assert clear.state == "ready" and clear.ops[0]["id"] == "D1"
+    near = mean.mean_of(group((-0.04, 0.0), kind="cross"), Look())
+    assert near.state == "ask" and [c["ops"][0]["id"] for c in near.choices] == ["D1", "D2"]
+
+
+def test_a_name_beside_a_printed_one_is_its_new_name(world):
+    """The line through the old name is thin and lies on print: it may not be found."""
+    look = mean._Look(world["m"], world["rooms"], world["items"], False, 0.3)
+    name = next(i for i in world["items"].values() if i.text.strip() == "KITCHEN")
+    x, y = world["m"].to_plan(name.text_center())
+    got = look.instead("Pantry", mean._of([[x - 0.4, y - 0.7], [x + 0.4, y - 0.7],
+                                          [x + 0.4, y - 0.4], [x - 0.4, y - 0.4]]))
+    assert got.state == "ready" and got.sure < mean.SURE and "KITCHEN" in got.why
+    assert got.ops[0]["item"] == name.id and got.ops[0]["text"] == "PANTRY"  # as the sheet writes
+    for words in ("delete", "ok", "900 wide", "move the door to the left"):
+        assert look.instead(words, mean._of([[x, y], [x + 1, y], [x + 1, y + 0.1]])) is None
+
+
+def test_an_order_whose_arrow_was_lost_offers_what_is_near(world):
+    door = between(world, "door", "KITCHEN")
+    x, y = middle(door)
+    close = meant(world, (x + 0.8, y + 0.5), "omit")
+    assert close.state == "ask" and len(close.choices) <= 3
+    assert [{"op": "delete", "id": door.id}] in [c["ops"] for c in close.choices]
+    look = mean._Look(world["m"], world["rooms"], world["items"], False, 0.3)
+    far = look.nearest("omit", mean._of([[x + 1.2, y + 1.2], [x + 2, y + 1.2], [x + 2, y + 1.5]]))
+    assert far.state == "ask" and 0 < len(far.choices) <= 3
+    assert all(c["ops"][0]["op"] == "delete" for c in far.choices)
+
+
 def test_a_line_that_only_runs_over_a_name_does_not_strike_it_out(world):
     label = next(i for i in world["items"].values() if i.kind == "text" and "KITCHEN" in i.text)
     look = mean._Look(world["m"], world["rooms"], world["items"], False, 0.3)
@@ -654,3 +699,228 @@ def test_a_door_that_was_found_twice_is_one_door():
     assert len(_once([door(0, 0), door(0.95, 0)])) == 2
     assert len(_once([door(0, 0), door(0, 0.6)])) == 2
     assert len(_once([door(0.5, 0, 0.8), door(0, 0, 2.4, "window")])) == 2
+
+
+def test_an_arrow_that_ends_in_the_open_is_asked(world):
+    """Its tip was misread or the hand was quick: the nearest thing is offered, not changed."""
+    door = between(world, "door", "KITCHEN")
+    x, y = middle(door)
+    n = np.array([-door.way[1], door.way[0]])
+    shape = max((n, -n), key=lambda v: door.shape.distance(mean.Point(x + v[0], y + v[1])))
+    look = mean._Look(world["m"], world["rooms"], world["items"], False, 1.0)
+    on = (x, y)
+    off = tuple(np.add(on, shape * 0.9))
+    far = tuple(np.add(on, shape * 3.0))
+    sure = mean.Fix("ready", "Delete the door", [{"op": "delete", "id": door.id}])
+    hit = group(far, "delete", "arrow", [list(far), list(on)])
+    assert mean._reached(hit, sure, look) is sure
+    if look.away(off, door) > mean._FAR:
+        got = mean._reached(group(far, "delete", "arrow", [list(far), list(off)]), sure, look)
+        assert got.state == "ask" and got.choices[0]["ops"] == sure.ops or \
+            got.ops == sure.ops and got.sure < mean.SURE and got.why
+
+
+def test_what_lies_well_behind_is_no_rival(world):
+    look = mean._Look(world["m"], world["rooms"], world["items"], False, 1.0)
+    assert not look.rival(0.03, 0.30)  # on the door, the next one three hand widths off
+    assert look.rival(0.10, 0.21) and look.rival(0.0, 0.09)
+
+
+@pytest.mark.parametrize("text, ask", [("900 window", True), ("window 900 wide", False)])
+def test_a_size_and_a_window_beside_one_may_mean_a_new_one(world, text, ask):
+    window = between(world, "window", "BED ROOM 2")
+    look = mean._Look(world["m"], world["rooms"], world["items"], False, 1.0)
+    x, y = middle(window)
+    tip = np.add((x, y), np.array(window.way) * (window.long / 2 + 0.2))
+    n = np.array([-window.way[1], window.way[0]])
+    fix = mean.Fix("ready", "Make it 900", [{"op": "width", "id": window.id, "width": 0.9}])
+    got = mean._reached(group(tip + 3 * n, text, "arrow", [(tip + 3 * n).tolist(), tip.tolist()]),
+                        fix, look)
+    kinds = [c["ops"][0]["op"] for c in got.choices]
+    assert ("add_opening" in kinds) == ask
+
+
+def test_a_small_mark_is_shown_and_never_done(world):
+    """Half a cross, of which the print hides the rest, was dropped without a word."""
+    door = between(world, "door", "KITCHEN")
+    got = meant(world, middle(door), kind="other", r=0.3)
+    assert got.state == "ask" and not got.ops
+    assert any(o["op"] == "delete" and o["id"] == door.id for c in got.choices for o in c["ops"])
+    nothing = meant(world, (-40.0, -40.0), kind="other", r=0.3)
+    assert nothing.state == "stuck" and "not recognised" in nothing.why
+
+
+def _stroke_mark(draw, size=400):
+    return _drawn(size, draw)
+
+
+def test_a_short_stroke_without_words_stays_a_mark():
+    short = _stroke_mark(lambda m: cv2.line(m, (100, 100), (100, 140), 1, 5))
+    assert short.kind == "line"
+    got = find._together([], [short], 60.0, lambda s: False)
+    assert [(s.kind, note) for parts, note in got for s in parts] == [("other", None)]
+    dot = _stroke_mark(lambda m: cv2.line(m, (100, 100), (100, 108), 1, 5))
+    assert find._together([], [dot], 60.0, lambda s: False) == []
+
+
+def _word(text, at, wide, high=44):
+    return find.words.Word(text, 0.95, at, wide, high)
+
+
+def test_a_short_arrow_below_its_word_is_a_pointer_and_a_one_is_not():
+    arrow = _stroke_mark(lambda m: _arrow(m, (100, 130), (100, 190)))
+    word = _word("move 450 up", (160, 95), 220)
+    assert find._pointers([arrow], [word], 44.0) == {id(arrow)}
+    one = _stroke_mark(lambda m: cv2.line(m, (290, 75), (290, 115), 1, 5))  # the 1 of "up 1"
+    assert find._pointers([one], [word], 44.0) == set()
+
+
+def test_two_short_arrows_that_touch_are_two():
+    def both(m):
+        _arrow(m, (60, 60), (130, 130))
+        _arrow(m, (60, 214), (130, 144))
+
+    one = ink.Mark("other", *(lambda s: (s.box, s.ink))(_stroke_mark(both)), 0.3)
+    got = find._apart([one], [_word("omit", (40, 30), 80), _word("door", (40, 250), 80)])
+    assert sorted(s.kind for s in got if s.size > 60) == ["arrow", "arrow"]
+
+
+def test_the_tip_of_a_headed_line_is_its_point():
+    s = _stroke_mark(lambda m: _arrow(m, (200, 300), (200, 100)))
+    line = ink.Mark("line", s.box, s.ink, 0.5, [(200.0, 299.0), (188.0, 123.0)])  # a barb
+    got = ink._headed(line, 0.9)
+    assert got.kind == "arrow" and math.dist(got.ends[1], (200, 100)) < 6
+    assert math.dist(got.ends[0], (200, 300)) < 6
+
+
+@pytest.mark.parametrize("rows, want", [
+    (["move wall 450 mm left", "push 600 down"], ["move wall 450 mm left", "push 600 down"]),
+    (["1800 wide", "remove", "new door 900"], ["1800 wide", "remove", "new door 900"]),
+    (["move wall 450", "mm left"], ["move wall 450 mm left"]),  # one order on two lines
+    (["make the kitchen", "300 wide"], ["make the kitchen 300 wide"]),
+])
+def test_two_whole_orders_below_each_other_are_two_notes(rows, want):
+    lines = [_word(t, (200, 50 + 50 * n), 300) for n, t in enumerate(rows)]
+    note = find.Note(lines, find._around([find._word_box(w) for w in lines]), 44.0, 0.9)
+    got = find._separate(note, [])
+    assert [n.text for n in got] == want
+    if len(got) > 1:  # each one keeps to its own place, so that its arrow finds it
+        assert got[0].box[3] < got[1].box[3] and got[0].box[1] < got[1].box[1]
+
+
+def test_two_whole_orders_on_one_line_are_two_notes():
+    left, right = _word("150 up", (100, 50), 150), _word("200 right", (320, 50), 200)
+    assert find._halves([right, left], 44.0) == [[left], [right]]
+    close = _word("200 right", (280, 50), 200)
+    assert find._halves([left, close], 44.0) == []
+    note = find.Note([_word("150 up 200 right", (222, 50), 395)], (20, 28, 420, 72), 44.0, 0.9)
+    got = find._separate(note, [([left], ("150 up", 0.9, "")), ([right], ("200 right", 0.8, ""))])
+    assert [(n.text, n.sure) for n in got] == [("150 up", 0.9), ("200 right", 0.8)]
+    half = find._separate(note, [([left], ("150", 0.9, "")), ([right], ("200 right", 0.8, ""))])
+    assert half == [note]
+
+
+def test_a_gate_has_no_swing_that_claims_half_a_room(world):
+    door = between(world, "door", "KITCHEN")
+    look = mean._Look(world["m"], world["rooms"], world["items"], False, 1.0)
+    x, y = middle(door)
+    n = np.array([-door.way[1], door.way[0]]) * 0.3
+    assert look._leaves(mean.Point(x + n[0], y + n[1]))[0].id == door.id
+    gate = SimpleNamespace(**{k: getattr(door, k) for k in ("a", "b", "way", "id")}, long=2.7)
+    look.m = SimpleNamespace(of=lambda *k: [gate])
+    assert look._leaves(mean.Point(x + n[0], y + n[1])) == []
+
+
+def test_this_is_a_store_and_not_fifteen(world):
+    assert find.tidy("this 15 Store") == "this is Store"
+    assert find.tidy("shift 15 left") == "shift 15 left"
+    alone = meant(world, middle(between(world, "door", "KITCHEN")), "2")
+    assert alone.state == "stuck"  # a question mark read as a figure offers nothing
+
+
+def test_a_name_keeps_its_first_letters(world):
+    for text, name in (("Toilet", "Toilet"), ("Atrium", "Atrium"), ("make it a Store", "Store"),
+                       ("this is Bath", "Bath"), ("call it Theatre", "Theatre"),
+                       ("should be Office", "Office"), ("change to Study", "Study")):
+        assert mean._TO.match(text)[1] == name
+
+
+def test_a_figure_that_makes_no_door_is_not_dropped_in_silence(world):
+    at = middle(max(world["m"].of("wall"), key=lambda e: e.long))
+    lost = meant(world, at, "new door 7", "arrow", [[at[0], at[1] - 1], at])
+    assert lost.state == "ready" and lost.sure < mean.SURE and "7" in lost.why, lost
+    whole = meant(world, at, "new door 750")
+    assert whole.state != "ready" or not whole.why.startswith("“")
+
+
+def test_a_question_to_somebody_changes_nothing(world):
+    at = middle(between(world, "door", "KITCHEN"))
+    for text in ("why ?", "see me", "see m e", "pls see me", "discuss"):
+        assert meant(world, at, text).state == "note"
+
+
+def test_twelve_hundred_metres_are_millimetres(world):
+    look = mean._Look(world["m"], world["rooms"], world["items"], False, 0.0)
+    assert look.small("1200 m wide") == "1200 mm wide"
+    assert look.small("1.5 m") == "1.5 m"
+    assert look.small("5 m") == "5 m"
+
+
+def test_a_badly_read_name_is_offered_as_the_name_it_looks_like(world):
+    look = mean._Look(world["m"], world["rooms"], world["items"], False, 0.0)
+    room = next(r for r in look.r.rooms if "KITCHEN" in r.name.upper())
+    got = meant(world, list(room.shape.representative_point().coords[0]), "this is lbravy")
+    assert got.state == "ask" and "Library" in got.choices[0]["text"], got
+
+
+def test_an_order_with_an_arrow_is_no_new_name(world):
+    look = mean._Look(world["m"], world["rooms"], world["items"], False, 0.3)
+    name, at = next((i, c) for i, c in look.words if "KITCHEN" in i.text.upper())
+    wall = min((e for e in world["m"].of("wall") if abs(e.way[1]) > 0.9 and e.long > 2),
+               key=lambda e: e.shape.distance(at))
+    tip = middle(wall)
+    wide, high = look.long[name.id]
+    box = [[at.x - wide / 2, at.y - high / 2], [at.x + wide / 2, at.y - high / 2],
+           [at.x + wide / 2, at.y + high / 2], [at.x - wide / 2, at.y + high / 2]]
+    strike = {"kind": "strike", "sure": 0.9, "box": box,
+              "ends": [[at.x - wide / 2, at.y], [at.x + wide / 2, at.y]]}
+    arrow = {"kind": "arrow", "sure": 0.9, "box": box, "ends": [[at.x, at.y], tip]}
+    for text in ("150 left", "move 150 left"):
+        one = {"parts": [arrow, strike], "text": text, "read": 0.9, "box": box, "high": 0.2}
+        got = mean.every([one], world["m"], world["rooms"], world["items"], False, 0.3)[0]
+        every = [*got.ops, *(o for c in got.choices for o in c["ops"])]
+        assert every and all(o["op"] not in ("write", "erase") for o in every), got
+
+
+def test_an_odd_size_read_by_the_machine_is_asked(world):
+    door = between(world, "door", "KITCHEN")
+    at = middle(door)
+    arrow = {"kind": "arrow", "ends": [[at[0], at[1] - 1.5], at]}
+    wide = round(door.long * 1000)
+    for text, right in (("make 730 wide", "750"), ("make 810 wide", "800")):
+        got = meant(world, at, text, read=0.9, **arrow)
+        assert got.state == "ask" and any(right in c["text"] for c in got.choices), (wide, got)
+        assert text.split()[1] in got.choices[0]["text"]  # what was read stays the first choice
+        typed = meant(world, at, text, read=1, **arrow)
+        assert typed.state != "ask"  # typed by hand it is as it is
+    plain = meant(world, at, "make 750 wide", read=0.9, **arrow)
+    assert plain.state == "ready"
+
+
+def test_a_wall_that_is_only_pointed_at_does_not_go_by_itself(world):
+    wall = max((e for e in world["m"].of("wall") if e.thick < 0.2), key=lambda e: e.long)
+    at = middle(wall)
+    got = meant(world, at, "omit", "arrow", [[at[0] - 1.2, at[1] + 0.3], at], read=0.95)
+    assert got.state != "ready" or got.sure < mean.SURE
+
+
+def test_take_alone_is_take_out():
+    assert find.tidy("take") == "take out"
+    assert find.tidy("take out") == "take out"
+
+
+def test_a_word_in_place_of_a_figure_is_looked_at(world):
+    look = mean._Look(world["m"], world["rooms"], world["items"], False, 0.3)
+    size, at = next((i, c) for i, c in look.words if re.fullmatch(r"[\d.,]+", i.text.strip()))
+    got = look.rewrite(size, "of", (at.x, at.y))
+    assert got.state != "ready" or got.sure < mean.SURE

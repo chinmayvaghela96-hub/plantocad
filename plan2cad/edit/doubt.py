@@ -21,9 +21,9 @@ NEAR = 0.012  # metres; a drawn line this near to a face is the line of that fac
 SURE = 0.75
 
 
-def _drawn(m: Model, items: list[Item]) -> tuple[np.ndarray, np.ndarray]:
+def _drawn(m: Model, items: list[Item]) -> tuple[np.ndarray, dict]:
     """All drawn pieces of line in metres, and the shapes of the symbols."""
-    ends, symbols = [], []
+    ends, symbols = [], {DOOR: [], WINDOW: []}
     for item in items:
         if item.kind == "text" or item.outline:
             continue
@@ -33,12 +33,12 @@ def _drawn(m: Model, items: list[Item]) -> tuple[np.ndarray, np.ndarray]:
         if len(p) < 2:
             continue
         if item.layer in (DOOR, WINDOW):
-            symbols.append(LineString(p))
+            symbols[item.layer].append(LineString(p))
         if item.layer != DIMS and item.kind == "poly":
             ends.append(np.stack([p[:-1], p[1:]], 1))
     ends = np.concatenate(ends) if ends else np.empty((0, 2, 2))
     long = np.hypot(*(ends[:, 1] - ends[:, 0]).T) if len(ends) else np.empty(0)
-    return ends[long > 0.01], np.array(symbols, dtype=object)
+    return ends[long > 0.01], symbols
 
 
 def _share(a, b, gaps: list, tree, ends) -> tuple[float, float]:
@@ -66,11 +66,11 @@ def _share(a, b, gaps: list, tree, ends) -> tuple[float, float]:
         return 0.0, 0.0
     hits = tree.query(LineString([a, b]), predicate="dwithin", distance=NEAR)
     p = ends[hits]
-    off = np.abs((p - a) @ n)
+    off = (p - a) @ n
     t = (p - a) @ d
     slant = np.abs(off[:, 0] - off[:, 1]) <= 0.02 * np.abs(t[:, 0] - t[:, 1]) + 0.002
     spans = [(float(min(x)) - 0.01, float(max(x)) + 0.01)
-             for x, o, s in zip(t, off, slant) if s and o.max() < 2.5 * NEAR]
+             for x, o, s in zip(t, off, slant) if s and np.abs(o).max() < 2.5 * NEAR]
     got = 0.0
     for lo, hi in total(spans):
         got += sum(max(0.0, min(hi, y) - max(lo, x)) for x, y in free)
@@ -83,14 +83,14 @@ def weigh(m: Model, items: list[Item]) -> None:
     if not len(ends):
         return
     tree = STRtree(shapely.linestrings(ends))
-    marks = STRtree(symbols) if len(symbols) else None
+    marks = {"door": STRtree(symbols[DOOR]), "window": STRtree(symbols[WINDOW])}
     every = [e for e in m.elements.values() if e.kind != "way"]
     shapes = STRtree([e.shape for e in every])
     for e in every:
         if e.state != "read" or e.kind == "block":
             continue
         if e.kind in ("door", "window"):
-            if marks is not None and len(marks.query(e.shape, "dwithin", distance=0.06)):
+            if len(marks[e.kind].query(e.shape, "dwithin", distance=0.06)):
                 continue
             m.elements[e.id] = replace(e, sure=0.6, why=f"No {e.kind} symbol is drawn here. This "
                                        f"{e.kind} was taken from the gap in the wall.")

@@ -313,7 +313,9 @@ const KIND = ["two_wheeler", "auto", "car", "bus", "truck"];
 const limit = (id) => { const i = $(id), n = Number(i.value); return Math.min(+i.max, Math.max(+i.min, Number.isFinite(n) ? n : 0)); };
 const growth = () => (1 + limit("growth") / 100) ** Math.round(limit("years"));
 // The traffic that is tested: the count, grown to the year the design has to last to.
-const grown = () => counts.map((c) => ({ ...c, ...Object.fromEntries(KIND.map((k) => [k, Math.min(6000, Math.round(c[k] * growth()))])) }));
+// A road without a lane coming in brings no traffic, whatever was typed before.
+const coming = () => counts.map((c, i) => (place.arms[i].lanes_in ? c : { ...c, ...Object.fromEntries(KIND.map((k) => [k, 0])) }));
+const grown = () => coming().map((c) => ({ ...c, ...Object.fromEntries(KIND.map((k) => [k, Math.min(6000, Math.round(c[k] * growth()))])) }));
 const futureText = () => { $("future").textContent = growth() > 1 ? `Tested with ${Math.round((growth() - 1) * 100)}% more traffic than counted.` : "Tested with the traffic as counted."; };
 for (const id of ["years", "growth"]) $(id).onchange = () => { $(id).value = limit(id); futureText(); changed(false); };
 futureText();
@@ -321,7 +323,7 @@ futureText();
 let busy = false;
 const TEST = ["compare", "improve"];
 $("compare").onclick = () => run("/api/roads/compare", () => ({ place, options, counts: grown(), video: watched?.video ?? null }), "Simulating traffic. This takes one to two minutes.");
-$("improve").onclick = () => run("/api/roads/improve", () => ({ place, today: options[0], counts: grown(), video: watched?.video ?? null, counted: counts }), "Testing today's junction and many new designs. This takes about three to five minutes.");
+$("improve").onclick = () => run("/api/roads/improve", () => ({ place, today: options[0], counts: grown(), video: watched?.video ?? null, counted: coming() }), "Testing today's junction and many new designs. This takes about five minutes, longer when the computer is busy.");
 
 async function run(url, body, text) {
   say(""); for (const id of TEST) $(id).disabled = true;

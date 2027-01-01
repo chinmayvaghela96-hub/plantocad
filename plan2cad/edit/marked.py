@@ -8,6 +8,7 @@ import cv2
 import numpy as np
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
+from shapely.geometry import Polygon
 
 from ..marks import find, mean, original, place, report, source
 from ..model import DrawingError
@@ -100,6 +101,12 @@ def _ring(data) -> list[list[float]]:
     return out
 
 
+def _confidence(value) -> float:
+    if isinstance(value, bool) or not 0 <= float(value) <= 1:
+        raise ValueError("confidence")
+    return float(value)
+
+
 def _groups(text: str) -> list[dict]:
     if len(text) > MOST_JSON:
         raise HTTPException(413, "These are too many marks.")
@@ -113,9 +120,9 @@ def _groups(text: str) -> list[dict]:
             for p in g.get("parts") or []:
                 if p["kind"] not in report.KINDS or len(parts) >= 12:
                     raise ValueError("kind")
-                one = {"kind": p["kind"], "sure": min(1.0, max(0.0, float(p.get("sure", 1)))),
+                one = {"kind": p["kind"], "sure": _confidence(p.get("sure", 1)),
                        "box": _ring(p["box"])}
-                if len(one["box"]) < 3:
+                if len(one["box"]) < 3 or not Polygon(one["box"]).area:
                     raise ValueError("box")
                 if p.get("ends"):
                     one["ends"] = _ring(p["ends"])
@@ -125,10 +132,13 @@ def _groups(text: str) -> list[dict]:
                     one["ring"] = _ring(p["ring"])
                 parts.append(one)
             box = _ring(g.get("box") or [])
-            if not parts and len(box) < 3:
+            if not parts and not box or box and (len(box) < 3 or not Polygon(box).area):
                 raise ValueError("empty")
-            out.append({"parts": parts, "text": str(g.get("text") or "")[:300], "box": box,
-                        "read": min(1.0, max(0.0, float(g.get("read", 1)))),
+            words = str(g.get("text") or "")
+            if len(words) > 300:
+                raise HTTPException(422, "Shorten each correction to 300 characters or fewer.")
+            out.append({"parts": parts, "text": words, "box": box,
+                        "read": _confidence(g.get("read", 1)),
                         "high": min(5.0, max(0.0, float(g.get("high") or 0)))})
         return out
     except (ValueError, KeyError, TypeError, AttributeError, OverflowError) as exc:

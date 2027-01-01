@@ -2168,5 +2168,2035 @@
   "status": "fixed",
   "owner": "claude",
   "test": "tests/test_redraw.py::test_a_half_millimetre_goes_up_everywhere"
+ },
+ {
+  "id": "traffic-1",
+  "file": "plan2cad/roads/traffic.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "One-way opposite approaches could feed the same lane under protected greens.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_one_way_opposites_do_not_merge_on_green"
+ },
+ {
+  "id": "traffic-2",
+  "file": "plan2cad/roads/traffic.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Opposite phasing could release crossing through streams.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_five_arm_opposites_must_not_cross"
+ },
+ {
+  "id": "traffic-3",
+  "file": "plan2cad/roads/traffic.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "The pedestrian phase left a slip uncontrolled.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_walk_controls_left_turns_too"
+ },
+ {
+  "id": "traffic-4",
+  "file": "plan2cad/roads/traffic.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Roundabout links followed list order after reflection.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_roundabout_always_runs_clockwise"
+ },
+ {
+  "id": "traffic-5",
+  "file": "plan2cad/roads/traffic.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Timing omitted permissive turns even with no bypass lane.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_one_left_turn_is_not_an_exclusive_green"
+ },
+ {
+  "id": "traffic-6",
+  "file": "plan2cad/roads/traffic.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Small positive demand vanished from SUMO input.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_no_lost_movement_when_shares_are_small"
+ },
+ {
+  "id": "traffic-7",
+  "file": "plan2cad/roads/traffic.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Demand on an arm with no entry disappeared.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_closed_arm_does_not_make_traffic_disappear"
+ },
+ {
+  "id": "traffic-8",
+  "file": "plan2cad/roads/traffic.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Invalid demand reached the route split or raised a raw exception.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_invalid_demand"
+ },
+ {
+  "id": "traffic-9",
+  "file": "plan2cad/roads/traffic.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "A wrong number of manual greens silently selected another timing.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_wrong_number_of_greens"
+ },
+ {
+  "id": "traffic-10",
+  "file": "plan2cad/roads/traffic.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Unknown timing modes selected automatic timing.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_signal_must_not_guess_which_control_was_typed"
+ },
+ {
+  "id": "traffic-11",
+  "file": "plan2cad/roads/traffic.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Infeasible vehicle cycle was silently lengthened.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_signal_typing_cannot_promise_a_shorter_cycle"
+ },
+ {
+  "id": "traffic-12",
+  "file": "plan2cad/roads/traffic.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Rounding equal greens changed the cycle.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_integer_cycle_with_three_equal_greens"
+ },
+ {
+  "id": "traffic-13",
+  "file": "plan2cad/roads/traffic.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Minimum greens inflated a feasible capped cycle.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_webster_minimums_fit_feasible_budget"
+ },
+ {
+  "id": "traffic-14",
+  "file": "plan2cad/roads/traffic.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "limit",
+  "what": "Automatic timing could exceed its ceiling even at minimum green.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_automatic_signal_does_not_exceed_feasible_ceiling"
+ },
+ {
+  "id": "traffic-15",
+  "file": "plan2cad/roads/traffic.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "The summary dropped fractional cycle time.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_summary_cycle_retains_fractional_seconds"
+ },
+ {
+  "id": "traffic-16",
+  "file": "plan2cad/roads/traffic.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "The junction total summed rounded arm rates.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_summary_totals_and_percentiles"
+ },
+ {
+  "id": "traffic-17",
+  "file": "plan2cad/roads/traffic.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "The queue percentile used a lower rank than the video method.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_summary_totals_and_percentiles"
+ },
+ {
+  "id": "traffic-18",
+  "file": "plan2cad/roads/traffic.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Zero camera reach became unlimited reach.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_zero_metre_view_is_not_unlimited"
+ },
+ {
+  "id": "traffic-19",
+  "file": "plan2cad/roads/traffic.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "The queue reader accepted samples before the count window.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_prewarm_is_excluded"
+ },
+ {
+  "id": "traffic-20",
+  "file": "plan2cad/roads/traffic.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "A rare collision or teleport rounded down to zero.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_incidents_are_visible_even_in_one_seed"
+ },
+ {
+  "id": "traffic-21",
+  "file": "plan2cad/roads/traffic.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "An empty paired comparison was labelled clear.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_no_confident_comparison_without_runs"
+ },
+ {
+  "id": "traffic-22",
+  "file": "plan2cad/roads/count.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Video exposure ended at the start of the last frame.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_duration_and_extrapolated_crossings"
+ },
+ {
+  "id": "traffic-23",
+  "file": "plan2cad/roads/count.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "crash",
+  "what": "The resumed duration change broke sources with duration but no FPS property.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_watch_already_timed_frames_without_fps"
+ },
+ {
+  "id": "traffic-24",
+  "file": "plan2cad/roads/count.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Failed frame retrieval was silently counted as empty road.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_damage_to_film_is_not_zero_traffic"
+ },
+ {
+  "id": "traffic-25",
+  "file": "plan2cad/roads/count.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "misleading text",
+  "what": "A class rate above the simulation limit was silently clipped.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_short_film_cannot_silently_clip_the_rate"
+ },
+ {
+  "id": "traffic-26",
+  "file": "plan2cad/roads/count.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Rounding each class independently inflated hourly demand.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_hourly_classes_match_the_observed_total"
+ },
+ {
+  "id": "traffic-27",
+  "file": "plan2cad/roads/count.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "All percentage rounding error fell on through traffic.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_turn_balance_after_rounding"
+ },
+ {
+  "id": "traffic-28",
+  "file": "plan2cad/roads/count.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "crash",
+  "what": "Missing lines and invalid exposure gave raw exceptions.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_bad_span"
+ },
+ {
+  "id": "traffic-29",
+  "file": "plan2cad/roads/count.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "crash",
+  "what": "An incomplete turn table crashed tally.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_invalid_turn_table"
+ },
+ {
+  "id": "traffic-30",
+  "file": "plan2cad/roads/count.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Negative gate index credited the last road.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_bad_gate_index_cannot_wrap_to_another_road"
+ },
+ {
+  "id": "traffic-31",
+  "file": "plan2cad/roads/count.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "A detection could revive an expired established track.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_expired_tracks_are_not_reused_after_a_gap"
+ },
+ {
+  "id": "traffic-32",
+  "file": "plan2cad/roads/count.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Unconfirmed tracks were matched before expiry.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_short_track_cannot_bridge_long_absence"
+ },
+ {
+  "id": "traffic-33",
+  "file": "plan2cad/roads/count.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "A fixed forbidden cost could beat a legal match.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_pair_large_cost"
+ },
+ {
+  "id": "traffic-34",
+  "file": "plan2cad/roads/count.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "crash",
+  "what": "An empty track caused array indexing failure.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_no_samples_no_crossings"
+ },
+ {
+  "id": "traffic-35",
+  "file": "plan2cad/roads/count.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "A zero-length gate or parallel arrow had no defined inside.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_direction_must_define_an_inside"
+ },
+ {
+  "id": "traffic-36",
+  "file": "plan2cad/roads/count.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Bad gate geometry escaped validation when there were no tracks.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_incoming_gate_without_direction_on_empty_video"
+ },
+ {
+  "id": "traffic-37",
+  "file": "plan2cad/roads/observe.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Low-rate films treated moving vehicles as stopped.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_slow_camera_sees_motion"
+ },
+ {
+  "id": "traffic-38",
+  "file": "plan2cad/roads/observe.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "A later stop was projected backward into an unobserved gap.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_hidden_wait_needs_stationary_samples_on_both_sides"
+ },
+ {
+  "id": "traffic-39",
+  "file": "plan2cad/roads/observe.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "A crossing on the boundary of an incomplete bin leaked into rush.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_complete_time_bins_only"
+ },
+ {
+  "id": "traffic-40",
+  "file": "plan2cad/roads/observe.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "An incomplete final interval was called five minutes.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_partial_five_minutes"
+ },
+ {
+  "id": "traffic-41",
+  "file": "plan2cad/roads/observe.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Rounding duration before export changed the hourly PCU rate.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_no_lost_observation_precision"
+ },
+ {
+  "id": "traffic-42",
+  "file": "plan2cad/roads/observe.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "crash",
+  "what": "A zero observation span divided by zero.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_zero_duration_cannot_be_measured"
+ },
+ {
+  "id": "traffic-43",
+  "file": "plan2cad/roads/flow.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Turn labels did not add up to approach demand.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_stream_rounding_conserves_vehicles"
+ },
+ {
+  "id": "traffic-44",
+  "file": "plan2cad/roads/flow.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Per-stream integer rounding lost car units.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_turn_pcu_total"
+ },
+ {
+  "id": "traffic-45",
+  "file": "plan2cad/roads/flow.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Mirroring swapped kerb and median streams.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_mirrored_bands_keep_left_near_kerb"
+ },
+ {
+  "id": "traffic-46",
+  "file": "plan2cad/roads/flow.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Workbook rounded away fractional design demand.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_workbook_does_not_drop_fractional_demand"
+ },
+ {
+  "id": "traffic-47",
+  "file": "plan2cad/roads/flow.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Workbook capped exits and called a percentile a maximum.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_workbook_measured_throughput_and_labels"
+ },
+ {
+  "id": "traffic-48",
+  "file": "plan2cad/roads/flow.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "misleading text",
+  "what": "Video uncertainty and standing labels overstated the evidence.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_time_claim_in_workbook"
+ },
+ {
+  "id": "traffic-49",
+  "file": "plan2cad/roads/improve.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Positive lane additions were compared as booleans.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_designs_differ_by_number_of_lanes"
+ },
+ {
+  "id": "traffic-50",
+  "file": "plan2cad/roads/improve.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Arm dimensions were omitted from option identity.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_forecast_does_not_call_two_different_widths_the_same"
+ },
+ {
+  "id": "traffic-51",
+  "file": "plan2cad/roads/improve.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "misleading text",
+  "what": "Positive additional land was described as fitting.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_land_and_overload_claims"
+ },
+ {
+  "id": "traffic-52",
+  "file": "plan2cad/roads/improve.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "misleading text",
+  "what": "Overload was treated as proof of net queue growth.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_overload_does_not_prove_net_growth"
+ },
+ {
+  "id": "traffic-53",
+  "file": "plan2cad/roads/improve.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "misleading text",
+  "what": "The change summary promised enough time to walk and uninterrupted turns.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_short_walking_phase_is_not_a_guarantee"
+ },
+ {
+  "id": "traffic-54",
+  "file": "plan2cad/roads/improve.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "misleading text",
+  "what": "A manual split was described as equal.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_signal_flaw_checks_actual_green_times"
+ },
+ {
+  "id": "traffic-55",
+  "file": "plan2cad/roads/drawing.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Circle fitting lost precision after translation.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_translated_arc"
+ },
+ {
+  "id": "traffic-56",
+  "file": "plan2cad/roads/drawing.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "A closed circular kerb collapsed to a single point.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_circular_kerb_survives_as_a_circle"
+ },
+ {
+  "id": "traffic-57",
+  "file": "plan2cad/roads/drawing.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Longitude 180 gave an invalid UTM zone.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_zone_at_date_line"
+ },
+ {
+  "id": "traffic-58",
+  "file": "plan2cad/roads/drawing.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Nonfinite latitude propagated into a survey reference.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_utm_nonfinite_is_explained"
+ },
+ {
+  "id": "traffic-59",
+  "file": "plan2cad/roads/drawing.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Export dropped the final corner of an unclosed outline.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_open_building_has_four_corners"
+ },
+ {
+  "id": "traffic-60",
+  "file": "plan2cad/roads/drawing.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "CAD signal table omitted the walk and rounded greens.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_dxf_signal_table"
+ },
+ {
+  "id": "traffic-61",
+  "file": "plan2cad/roads/osm.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Nearby requests could reuse different map data.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_map_cache_key"
+ },
+ {
+  "id": "traffic-62",
+  "file": "plan2cad/roads/osm.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Returned map data shared mutable state with the cache.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_mutating_returned_map_does_not_alter_cache"
+ },
+ {
+  "id": "traffic-63",
+  "file": "plan2cad/roads/osm.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Pasted coordinates outside the earth were accepted.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_bad_coordinates_stay_offline"
+ },
+ {
+  "id": "traffic-64",
+  "file": "plan2cad/roads/osm.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "An empty supplied map triggered a network fallback.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_explicit_empty_map_stays_offline"
+ },
+ {
+  "id": "traffic-65",
+  "file": "plan2cad/roads/osm.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "crash",
+  "what": "Malformed offline nodes produced raw exceptions.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_malformed_offline_map"
+ },
+ {
+  "id": "traffic-66",
+  "file": "plan2cad/roads/osm.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "limit",
+  "what": "A short cycle could be traversed indefinitely.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_repeated_map_nodes_terminate"
+ },
+ {
+  "id": "traffic-67",
+  "file": "plan2cad/roads/osm.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "limit",
+  "what": "Negative spacing made the sampling loop unbounded.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_invalid_resample_step"
+ },
+ {
+  "id": "traffic-68",
+  "file": "plan2cad/roads/osm.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "crash",
+  "what": "Fractional spacing produced an invalid slice.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_resample_fractional_step"
+ },
+ {
+  "id": "traffic-69",
+  "file": "plan2cad/roads/osm.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Bisection error dropped an exact final station.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_resample_keeps_exact_last_station"
+ },
+ {
+  "id": "traffic-70",
+  "file": "plan2cad/roads/osm.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Directional lane tags were ignored.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_asymmetric_lane_directions"
+ },
+ {
+  "id": "traffic-71",
+  "file": "plan2cad/roads/osm.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "One known directional count lost the remainder.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_missing_lane_direction_is_the_balance"
+ },
+ {
+  "id": "traffic-72",
+  "file": "plan2cad/roads/osm.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Negative lane tags were represented as measured lanes.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_invalid_lanes_are_not_certified_as_one_lane"
+ },
+ {
+  "id": "traffic-73",
+  "file": "plan2cad/roads/say.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "limit",
+  "what": "Feet and inches were not understood together.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_road_size_spellings"
+ },
+ {
+  "id": "traffic-74",
+  "file": "plan2cad/roads/say.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "limit",
+  "what": "Decimal comma in Gujarati digits was not accepted.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_road_size_spellings"
+ },
+ {
+  "id": "traffic-75",
+  "file": "plan2cad/roads/say.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Missing leading zero changed the magnitude.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_road_size_spellings"
+ },
+ {
+  "id": "traffic-76",
+  "file": "plan2cad/roads/say.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Negative dimensions lost their sign.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_road_size_spellings"
+ },
+ {
+  "id": "traffic-77",
+  "file": "plan2cad/roads/report.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "PDF hid exits above the requested demand.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_through_is_not_capped_in_report"
+ },
+ {
+  "id": "traffic-78",
+  "file": "plan2cad/roads/report.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Net changes in building counts concealed new conflicts.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_pdf_table_and_walk"
+ },
+ {
+  "id": "traffic-79",
+  "file": "plan2cad/roads/report.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "The PDF omitted walking time and rounded green lengths.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_pdf_table_and_walk"
+ },
+ {
+  "id": "traffic-80",
+  "file": "plan2cad/roads/report.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "misleading text",
+  "what": "Missing crossing data was treated as an impossible crossing.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_signal_without_pedestrian_observations_is_unknown"
+ },
+ {
+  "id": "traffic-81",
+  "file": "plan2cad/roads/report.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "misleading text",
+  "what": "The report asserted a fixed run count and labelled mean pedestrian waits as maxima.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_pdf_reports_actual_runs_and_mean_wait"
+ },
+ {
+  "id": "traffic-82",
+  "file": "plan2cad/roads/access.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "misleading text",
+  "what": "The crossing description overlooks a continuous free left turn into the road.",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_audit_traffic.py::test_slip_conflict_at_destination"
+ },
+ {
+  "id": "traffic-83",
+  "file": "plan2cad/roads/api.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "misleading text",
+  "what": "The export source rounds short films to zero minutes.",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_audit_traffic.py::test_video_source_in_api"
+ },
+ {
+  "id": "traffic-84",
+  "file": "plan2cad/roads/api.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "The API drops traffic on a closed arm before flow validation.",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_audit_traffic.py::test_counts_cannot_be_discarded_before_simulation"
+ },
+ {
+  "id": "traffic-85",
+  "file": "plan2cad/roads/api.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "A workbook can attach a cached signal result to a different option.",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_audit_traffic.py::test_api_does_not_mix_signal_job_and_unsignalled_option"
+ },
+ {
+  "id": "traffic-86",
+  "file": "plan2cad/roads/traffic.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Zero throughput was replaced with one when computing wait. Changing the value alone breaks the fitter.",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_audit_traffic.py::test_zero_throughput_cannot_give_a_per_driver_wait"
+ },
+ {
+  "id": "traffic-87",
+  "file": "plan2cad/roads/fit.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "crash",
+  "what": "The fitting comparison requires numeric simulated waits even when no one leaves.",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_audit_traffic.py::test_fit_can_skip_an_undefined_wait"
+ },
+ {
+  "id": "traffic-88",
+  "file": "plan2cad/roads/count.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Extrapolated crossings outside the exposure were counted.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_traffic.py::test_extrapolation_cannot_add_trips_outside_the_film"
+ },
+ {
+  "id": "traffic-c1",
+  "file": "plan2cad/roads",
+  "found_by": "review by Claude",
+  "severity": "wrong result",
+  "what": "A fix of the audit read 1,200 as 1.2",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_audit_traffic.py::test_a_comma_between_thousands_is_not_a_decimal_comma"
+ },
+ {
+  "id": "traffic-c2",
+  "file": "plan2cad/roads",
+  "found_by": "review by Claude",
+  "severity": "wrong result",
+  "what": "A fix of the audit took the dash in 'road B - 3 lanes' for a minus",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_audit_traffic.py::test_a_dash_between_words_is_not_a_minus"
+ },
+ {
+  "id": "traffic-c3",
+  "file": "plan2cad/roads",
+  "found_by": "review by Claude",
+  "severity": "wrong result",
+  "what": "A fix of the audit threw a whole count away for one picture that could not be read",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_audit_traffic.py::test_one_bad_picture_does_not_spoil_a_film"
+ },
+ {
+  "id": "check-1",
+  "file": "plan2cad/site/owner.py",
+  "found_by": "practice on real plans",
+  "severity": "missed mistake",
+  "what": "The drawing check missed 28 of 100 wrong sizes, mostly where the wrong number happened to fit a line beside",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_owner.py::test_right_sizes_fit_and_wrong_ones_do_not"
+ },
+ {
+  "id": "check-2",
+  "file": "plan2cad/site/audit.py",
+  "found_by": "every sure finding on clean practice plans looked at by eye",
+  "severity": "false alarm",
+  "what": "Sizes were called wrong although the line goes on to the next mark and fits there",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_owner.py::test_a_stretch_as_long_as_written_is_never_called_wrong_for_sure"
+ },
+ {
+  "id": "check-3",
+  "file": "plan2cad/site/audit.py",
+  "found_by": "every sure finding on clean practice plans looked at by eye",
+  "severity": "false alarm",
+  "what": "Every size of a small detail drawn at another scale was called a mistake of its own",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_owner.py::test_a_detail_apart_is_known_by_its_own_sizes"
+ },
+ {
+  "id": "read-1",
+  "file": "plan2cad/convert.py",
+  "found_by": "practice on real plans",
+  "severity": "crash",
+  "what": "A window of no depth was read as an outline of two corners and then refused, so the plan could not be changed or saved",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_audit_core.py::test_what_is_read_is_never_refused_afterwards"
+ },
+ {
+  "id": "read-2",
+  "file": "plan2cad/mend.py",
+  "found_by": "plans never read before",
+  "severity": "crash",
+  "what": "One room whose outline crosses itself ended the reading of the whole sheet",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_audit_core.py::test_a_damaged_outline_does_not_end_the_work"
+ },
+ {
+  "id": "edit-speed-1",
+  "file": "plan2cad/edit/mean.py",
+  "found_by": "timing",
+  "severity": "slow",
+  "what": "The outline of the building was joined again for every sentence and every pen mark: about one second each on a large plan",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_mean.py"
+ },
+ {
+  "id": "marks-17",
+  "file": "plan2cad/marks/mean.py",
+  "found_by": "practice on real plans",
+  "severity": "silent wrong change",
+  "what": "A mark between two doors or walls that lie close together changed one of them without asking",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_a_mark_that_could_mean_its_neighbour_is_asked"
+ },
+ {
+  "id": "marks-18",
+  "file": "plan2cad/marks/mean.py",
+  "found_by": "practice on real plans",
+  "severity": "left undone",
+  "what": "A new room name beside the old one, and an order whose arrow was not found, were not understood",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_a_name_beside_a_printed_one_is_its_new_name"
+ },
+ {
+  "id": "marks-19",
+  "file": "plan2cad/marks/find.py",
+  "found_by": "practice on real plans",
+  "severity": "missed without a word",
+  "what": "Half a cross that the print hides, and a short line, were seen and dropped as too small; now they are shown with a question",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_a_small_mark_is_shown_and_never_done"
+ },
+ {
+  "id": "marks-20",
+  "file": "plan2cad/marks/mean.py",
+  "found_by": "practice on real plans",
+  "severity": "silent wrong change",
+  "what": "An arrow that ended in the open changed the nearest thing however far it was",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_an_arrow_that_ends_in_the_open_is_asked"
+ },
+ {
+  "id": "marks-21",
+  "file": "plan2cad/marks/find.py",
+  "found_by": "practice on real plans",
+  "severity": "left undone",
+  "what": "Two short arrows whose tips touch were read as one shape, and a short arrow below its words as a letter",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_two_short_arrows_that_touch_are_two"
+ },
+ {
+  "id": "marks-22",
+  "file": "plan2cad/marks/ink.py",
+  "found_by": "practice on real plans",
+  "severity": "silent wrong change",
+  "what": "The tip of an arrow was taken at the end of a barb instead of its point",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_the_tip_of_a_headed_line_is_its_point"
+ },
+ {
+  "id": "marks-23",
+  "file": "plan2cad/marks/mean.py",
+  "found_by": "practice on real plans",
+  "severity": "silent wrong change",
+  "what": "A size and the word window beside an existing window changed that one, although a new one may be meant",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_a_size_and_a_window_beside_one_may_mean_a_new_one"
+ },
+ {
+  "id": "marks-24",
+  "file": "plan2cad/marks/mean.py",
+  "found_by": "practice on real plans",
+  "severity": "needless question",
+  "what": "It asked which door was meant even where the next one was far behind",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_what_lies_well_behind_is_no_rival"
+ },
+ {
+  "id": "marks-25",
+  "file": "plan2cad/marks/find.py",
+  "found_by": "practice on real plans",
+  "severity": "silent wrong change",
+  "what": "Two notes that stand close together were read as one, and only half of it was done",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_two_whole_orders_below_each_other_are_two_notes"
+ },
+ {
+  "id": "marks-26",
+  "file": "plan2cad/marks/mean.py",
+  "found_by": "practice on real plans",
+  "severity": "wrong result",
+  "what": "The swing of a gate counted as a door leaf and drew marks to itself that belonged to something beside it",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_a_gate_has_no_swing_that_claims_half_a_room"
+ },
+ {
+  "id": "marks-27",
+  "file": "plan2cad/marks/mean.py",
+  "found_by": "practice on real plans",
+  "severity": "wrong result",
+  "what": "Words such as Toilet or Atrium lost their first letters when a room was renamed (ilet, trium), and “this is Bath” became the name Is Bath",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_a_name_keeps_its_first_letters"
+ },
+ {
+  "id": "marks-28",
+  "file": "plan2cad/marks/mean.py",
+  "found_by": "practice on real plans",
+  "severity": "silent wrong change",
+  "what": "“door 7”, a width of which digits were lost in reading, made a door of the usual width without saying that the figure was not used",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_a_figure_that_makes_no_door_is_not_dropped_in_silence"
+ },
+ {
+  "id": "marks-29",
+  "file": "plan2cad/marks/mean.py",
+  "found_by": "practice on real plans",
+  "severity": "wrong result",
+  "what": "“1200 m” beside a door was taken as 1.2 km",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_twelve_hundred_metres_are_millimetres"
+ },
+ {
+  "id": "marks-30",
+  "file": "plan2cad/marks/mean.py",
+  "found_by": "practice on real plans",
+  "severity": "wrong result",
+  "what": "An arrow with “150 left” whose line crossed a printed word was offered as a new name for the room",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_an_order_with_an_arrow_is_no_new_name"
+ },
+ {
+  "id": "marks-31",
+  "file": "plan2cad/marks/mean.py",
+  "found_by": "practice on real plans",
+  "severity": "needless question",
+  "what": "Questions to somebody (why?, see me) were reported as orders that were not understood",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_a_question_to_somebody_changes_nothing"
+ },
+ {
+  "id": "marks-32",
+  "file": "plan2cad/marks/mean.py",
+  "found_by": "practice on real plans",
+  "severity": "needless refusal",
+  "what": "A badly read room name was refused or written down as read; now the name it looks like is offered",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_a_badly_read_name_is_offered_as_the_name_it_looks_like"
+ },
+ {
+  "id": "editing-1",
+  "file": "plan2cad/edit/mean.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "A failed cut became a whole-wall deletion.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_refused_cut_never_deletes_the_rest_of_the_wall"
+ },
+ {
+  "id": "editing-2",
+  "file": "plan2cad/edit/mean.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Internal and room filters did not intersect.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_room_and_wall_filters_both_apply"
+ },
+ {
+  "id": "editing-3",
+  "file": "plan2cad/edit/mean.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "The room name displaced the outside restriction.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_no_internal_door_for_external_request"
+ },
+ {
+  "id": "editing-4",
+  "file": "plan2cad/edit/mean.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "crash",
+  "what": "An empty selection left width undefined.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_empty_selection_is_not_a_change"
+ },
+ {
+  "id": "editing-5",
+  "file": "plan2cad/edit/mean.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "misleading text",
+  "what": "Locked walls disappeared from a group change.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_locked_wall_does_not_silently_drop_out_of_all"
+ },
+ {
+  "id": "editing-6",
+  "file": "plan2cad/edit/mean.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "A question returned executable earlier steps.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_no_partial_steps_while_asking_for_the_rest"
+ },
+ {
+  "id": "editing-7",
+  "file": "plan2cad/edit/mean.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "crash",
+  "what": "Default door width assumed a named room.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_chosen_wall_without_room_names"
+ },
+ {
+  "id": "editing-8",
+  "file": "plan2cad/edit/mean.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "The editor treated different millimetre thicknesses as equal.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_one_millimetre_is_a_real_change"
+ },
+ {
+  "id": "editing-9",
+  "file": "plan2cad/edit/change.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Old overlaps with other walls hid a new collision.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_overlap_of_another_wall_cannot_hide_a_new_collision"
+ },
+ {
+  "id": "editing-10",
+  "file": "plan2cad/edit/change.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "A small existing overhang excused a much larger one.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_door_already_overhanging_does_not_excuse_losing_it"
+ },
+ {
+  "id": "editing-11",
+  "file": "plan2cad/edit/change.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Sliding after a reversed merge flipped the hinge.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_reversed_door_still_hinges_at_the_same_end_after_slide"
+ },
+ {
+  "id": "editing-12",
+  "file": "plan2cad/edit/change.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Auto-trimming removed a locked passage.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_locked_way_cannot_be_silently_filled"
+ },
+ {
+  "id": "editing-13",
+  "file": "plan2cad/edit/change.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "One bounding interval filled the hole in a block.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_clear_in_a_courtyard"
+ },
+ {
+  "id": "editing-14",
+  "file": "plan2cad/edit/change.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Wall travel used only the sign of the direction projection.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_room_resize_keeps_requested_clear_distance_at_a_small_angle"
+ },
+ {
+  "id": "editing-15",
+  "file": "plan2cad/edit/change.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "limit",
+  "what": "A contained run hid the reach of a longer one.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_nested_intervals_do_not_make_a_gap_in_one_wall"
+ },
+ {
+  "id": "editing-16",
+  "file": "plan2cad/edit/change.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Restoring deleted elements appended them out of order.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_undo_restores_order_and_counter"
+ },
+ {
+  "id": "editing-17",
+  "file": "plan2cad/edit/api.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Undo altered line stacking order.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_server_undo_restores_drawing_order"
+ },
+ {
+  "id": "editing-18",
+  "file": "plan2cad/edit/elements.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Serializing an undo rounded geometry and confidence.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_restore_keeps_exact_geometry_and_confidence"
+ },
+ {
+  "id": "editing-19",
+  "file": "plan2cad/edit/elements.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "An invalid counter allowed reuse of live IDs.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_damaged_counter_cannot_overwrite_a_wall"
+ },
+ {
+  "id": "editing-20",
+  "file": "plan2cad/edit/elements.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Undo could leave an opening without its named wall.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_bad_restore_is_atomic"
+ },
+ {
+  "id": "editing-21",
+  "file": "plan2cad/edit/elements.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "crash",
+  "what": "Damaged passage reached the wall-run lookup.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_bad_restore_is_atomic"
+ },
+ {
+  "id": "editing-22",
+  "file": "plan2cad/edit/elements.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "A non-finite confidence survived restore.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_bad_restore_is_atomic"
+ },
+ {
+  "id": "editing-23",
+  "file": "plan2cad/edit/elements.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Invalid wall data could masquerade as usable geometry or a lock.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_damaged_wall_data_is_refused"
+ },
+ {
+  "id": "editing-24",
+  "file": "plan2cad/edit/change.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Invalid end, keep and lock selections silently fell back to valid choices.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_bad_step_cannot_change_a_different_thing"
+ },
+ {
+  "id": "editing-25",
+  "file": "plan2cad/edit/change.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Malformed distances and points became real coordinates.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_bad_step_cannot_change_a_different_thing"
+ },
+ {
+  "id": "editing-26",
+  "file": "plan2cad/edit/change.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "crash",
+  "what": "Huge integer conversion escaped validation.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_bad_step_cannot_change_a_different_thing"
+ },
+ {
+  "id": "editing-27",
+  "file": "plan2cad/edit/change.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Duplicate selection counted as two walls.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_bad_step_cannot_change_a_different_thing"
+ },
+ {
+  "id": "editing-28",
+  "file": "plan2cad/edit/things.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Invalid line lists silently selected other lines or did nothing.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_bad_line_ids_never_move_a_real_line"
+ },
+ {
+  "id": "editing-29",
+  "file": "plan2cad/edit/things.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "crash",
+  "what": "An item list containing a list escaped validation.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_bad_line_ids_never_move_a_real_line"
+ },
+ {
+  "id": "editing-30",
+  "file": "plan2cad/edit/api.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "crash",
+  "what": "A mixed request unpacked an integer as a list.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_bad_items_through_api_never_leak_a_type_error"
+ },
+ {
+  "id": "editing-31",
+  "file": "plan2cad/edit/things.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Joining an endpoint could leave an invalid drawing.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_join_may_not_collapse_a_line"
+ },
+ {
+  "id": "editing-32",
+  "file": "plan2cad/edit/doubt.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "A window symbol confirmed a door.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_a_window_symbol_cannot_confirm_a_door"
+ },
+ {
+  "id": "editing-33",
+  "file": "plan2cad/edit/doubt.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Absolute offsets hid a crossing slope.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_a_crossing_line_is_not_drawn_along_a_wall"
+ },
+ {
+  "id": "editing-34",
+  "file": "plan2cad/edit/say.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Whole numbers disappeared before a half.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_whole_measure"
+ },
+ {
+  "id": "editing-35",
+  "file": "plan2cad/edit/say.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Compound tens lost their leading word.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_whole_measure"
+ },
+ {
+  "id": "editing-36",
+  "file": "plan2cad/edit/say.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "A denominator became the whole length.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_whole_measure"
+ },
+ {
+  "id": "editing-37",
+  "file": "plan2cad/edit/say.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Negative and ambiguous dash lengths became positive sizes.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_unclear_length_stops_the_sentence"
+ },
+ {
+  "id": "editing-38",
+  "file": "plan2cad/edit/say.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "crash",
+  "what": "A zero denominator reached division.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_unclear_length_stops_the_sentence"
+ },
+ {
+  "id": "editing-39",
+  "file": "plan2cad/edit/say.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "crash",
+  "what": "Unbounded digits reached integer rounding.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_unclear_length_stops_the_sentence"
+ },
+ {
+  "id": "editing-40",
+  "file": "plan2cad/edit/say.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "A fractional phrase lost its qualifier.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_unclear_length_stops_the_sentence"
+ },
+ {
+  "id": "editing-41",
+  "file": "plan2cad/edit/say.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "A decimal comma separated two bare numbers.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_comma_in_bare_room_dimensions"
+ },
+ {
+  "id": "editing-42",
+  "file": "plan2cad/edit/say.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "An exponent was interpreted as a move.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_do_not_keep_just_the_exponent_or_decimal_tail"
+ },
+ {
+  "id": "editing-43",
+  "file": "plan2cad/edit/say.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "An absent numbered room matched another room.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_no_fallback_from_numbered_room_to_different_room"
+ },
+ {
+  "id": "editing-44",
+  "file": "plan2cad/edit/say.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "crash",
+  "what": "Non-Latin room names could become empty dictionary entries.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_non_latin_and_empty_room_names"
+ },
+ {
+  "id": "editing-45",
+  "file": "plan2cad/edit/say.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "crash",
+  "what": "No names produced an empty regex match.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_marked_width_keeps_the_entire_dimension"
+ },
+ {
+  "id": "editing-46",
+  "file": "plan2cad/edit/say.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Joined foot and inch units dropped the feet.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_dimension_is_read_whole_or_queried"
+ },
+ {
+  "id": "editing-47",
+  "file": "plan2cad/edit/say.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Space before a printed half dropped the whole number.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_dimension_is_read_whole_or_queried"
+ },
+ {
+  "id": "editing-48",
+  "file": "plan2cad/edit/say.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "A spoken decimal was reduced to the last word.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_dimension_is_read_whole_or_queried"
+ },
+ {
+  "id": "editing-49",
+  "file": "plan2cad/edit/say.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "The final letters of left consumed a following minus as a feet separator.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_left_is_not_a_foot_unit"
+ },
+ {
+  "id": "editing-50",
+  "file": "plan2cad/marks/mean.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Mark parsing dropped units, grouping or the decimal point.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_marked_width_keeps_the_entire_dimension"
+ },
+ {
+  "id": "editing-51",
+  "file": "plan2cad/marks/mean.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "A fractional inch disappeared from a mark.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_marked_dimension_is_read_whole_or_queried"
+ },
+ {
+  "id": "editing-52",
+  "file": "plan2cad/marks/mean.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Digits followed by words lost the inches.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_marked_dimension_is_read_whole_or_queried"
+ },
+ {
+  "id": "editing-53",
+  "file": "plan2cad/marks/mean.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Multiple actions were treated as a single definite correction.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_mark_does_not_act_on_only_the_first_number"
+ },
+ {
+  "id": "editing-54",
+  "file": "plan2cad/marks/mean.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Signed or ranged marks lost part of their length.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_marked_length_cannot_be_truncated"
+ },
+ {
+  "id": "editing-55",
+  "file": "plan2cad/marks/mean.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Limits, percentages, conditions and heights became definite plan lengths.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_mark_does_not_act_on_only_the_first_number"
+ },
+ {
+  "id": "editing-56",
+  "file": "plan2cad/marks/mean.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "A prior width was used as the target.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_mark_does_not_act_on_only_the_first_number"
+ },
+ {
+  "id": "editing-57",
+  "file": "plan2cad/marks/mean.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "The first room dimension started at its last digit.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_marked_room_pair_keeps_leading_digits"
+ },
+ {
+  "id": "editing-58",
+  "file": "plan2cad/marks/mean.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Slanted wall projections depended on the origin and overshot the size.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_dimension_uses_intersections_on_its_own_line"
+ },
+ {
+  "id": "editing-59",
+  "file": "plan2cad/marks/place.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "crash",
+  "what": "Bad control point arity leaked an array error.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_invalid_control_points"
+ },
+ {
+  "id": "editing-60",
+  "file": "plan2cad/edit/marked.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "A collinear loop passed as a selection.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_mark_with_no_area_is_rejected_before_interpretation"
+ },
+ {
+  "id": "editing-61",
+  "file": "plan2cad/edit/marked.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Truncating text could change its meaning.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_do_not_truncate_a_correction"
+ },
+ {
+  "id": "editing-62",
+  "file": "plan2cad/edit/marked.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Invalid confidence was silently clamped.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_mark_read_confidence_cannot_be_clamped_to_certainty"
+ },
+ {
+  "id": "editing-63",
+  "file": "plan2cad/edit/options.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Malformed wishes silently altered constraints or selected another flat.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_invalid_wishes_do_not_relax_constraints"
+ },
+ {
+  "id": "editing-64",
+  "file": "plan2cad/options/place.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "A displaced window could cover the entrance.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_relocated_window_does_not_cover_the_front_door"
+ },
+ {
+  "id": "editing-65",
+  "file": "plan2cad/options/place.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "A faraway point picked the wrong side of a concave room.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_leaf_opens_into_its_local_arm_of_an_l"
+ },
+ {
+  "id": "editing-66",
+  "file": "plan2cad/options/search.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Two rooms could pass the final check while overlapping.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_overlapping_rooms_are_not_a_sound_layout"
+ },
+ {
+  "id": "editing-67",
+  "file": "plan2cad/options/propose.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Equal area passed even at another location.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_read_back_checks_location_not_just_equal_area"
+ },
+ {
+  "id": "editing-68",
+  "file": "plan2cad/options/propose.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Coordinate conversion filled interior rings.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_read_back_preserves_a_hole"
+ },
+ {
+  "id": "editing-69",
+  "file": "plan2cad/options/propose.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Room matching did not verify new doors.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_read_back_requires_the_new_door"
+ },
+ {
+  "id": "editing-70",
+  "file": "plan2cad/options/propose.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "An open passage was skipped in read-back.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_open_way_must_not_be_walled_up_on_read_back"
+ },
+ {
+  "id": "editing-71",
+  "file": "plan2cad/options/propose.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "A missing window did not disqualify a proposal.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_no_window_can_be_lost_on_read_back"
+ },
+ {
+  "id": "editing-72",
+  "file": "plan2cad/options/propose.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "misleading text",
+  "what": "The note asserted load capacity from thickness.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_wall_thickness_cannot_establish_capacity"
+ },
+ {
+  "id": "editing-73",
+  "file": "plan2cad/edit/mean.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "A millimetre room resize was treated as unchanged.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_a_room_can_be_resized_by_one_millimetre"
+ },
+ {
+  "id": "editing-74",
+  "file": "plan2cad/options/search.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Rounding contour coordinates changed the area table.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_room_area_does_not_depend_on_submillimetre_grid_origin"
+ },
+ {
+  "id": "editing-75",
+  "file": "plan2cad/options/search.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "crash",
+  "what": "An empty outline reached grid indexing.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_empty_shell_is_refused"
+ },
+ {
+  "id": "editing-76",
+  "file": "plan2cad/options/search.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "A zero or negative wall thickness reached the area calculation.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_wall_thickness_must_be_positive_in_a_brief"
+ },
+ {
+  "id": "editing-77",
+  "file": "plan2cad/options/search.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "crash",
+  "what": "Malformed thickness escaped as geometry or arithmetic errors.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_wall_thickness_must_be_positive_in_a_brief"
+ },
+ {
+  "id": "editing-78",
+  "file": "plan2cad/options/place.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "A reversed or partially intersecting passage left overlapping or uncut wall pieces.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_open_gate_cuts_only_the_wall_it_meets"
+ },
+ {
+  "id": "editing-79",
+  "file": "plan2cad/edit/api.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "A stale selection silently dropped missing targets.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_a_missing_selection_cannot_leave_half_the_edit"
+ },
+ {
+  "id": "editing-80",
+  "file": "plan2cad/edit/api.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Boolean undo IDs matched integer line IDs.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_restore_cannot_delete_line_one_using_true"
+ },
+ {
+  "id": "editing-81",
+  "file": "plan2cad/options/search.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "The reuse estimate credited the same wall twice.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_cost_of_reused_wall_is_counted_only_once"
+ },
+ {
+  "id": "editing-82",
+  "file": "plan2cad/edit/things.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "crash",
+  "what": "A numeric dimension label reached a text operation.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_custom_dimension_requires_a_short_text"
+ },
+ {
+  "id": "editing-83",
+  "file": "plan2cad/edit/things.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Custom dimensions bypassed text limits.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_custom_dimension_requires_a_short_text"
+ },
+ {
+  "id": "editing-84",
+  "file": "plan2cad/edit/mean.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "A requested millimetre increase was treated as no change.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_one_millimetre_door_change"
+ },
+ {
+  "id": "editing-85",
+  "file": "plan2cad/options/search.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "crash",
+  "what": "A zero or text area reached arithmetic in the scorer.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_bad_requested_area_cannot_reach_scoring"
+ },
+ {
+  "id": "editing-86",
+  "file": "plan2cad/options/search.py",
+  "found_by": "audit by Astra, checked by Claude",
+  "severity": "wrong result",
+  "what": "Negative and non-finite target areas reached scoring.",
+  "status": "fixed",
+  "owner": "astra",
+  "test": "tests/test_audit_edit.py::test_bad_requested_area_cannot_reach_scoring"
+ },
+ {
+  "id": "marks-33",
+  "file": "plan2cad/marks/mean.py",
+  "found_by": "practice on real plans",
+  "severity": "wrong result",
+  "what": "A size that is rarely built, such as 1010 or 730, was taken as read by the machine; now it is asked with the usual sizes that differ by one figure",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_an_odd_size_read_by_the_machine_is_asked"
+ },
+ {
+  "id": "marks-34",
+  "file": "plan2cad/marks/mean.py",
+  "found_by": "practice on real plans",
+  "severity": "wrong result",
+  "what": "A wall was taken out when an arrow only pointed at it; now this is asked",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_a_wall_that_is_only_pointed_at_does_not_go_by_itself"
+ },
+ {
+  "id": "marks-35",
+  "file": "plan2cad/marks/find.py",
+  "found_by": "practice on real plans",
+  "severity": "needless refusal",
+  "what": "“Take” alone beside a crossed thing was not understood as take out",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_take_alone_is_take_out"
+ },
+ {
+  "id": "marks-36",
+  "file": "plan2cad/marks/mean.py",
+  "found_by": "practice on real plans",
+  "severity": "wrong result",
+  "what": "A word read in place of a figure was written down without a question",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_a_word_in_place_of_a_figure_is_looked_at"
  }
 ]

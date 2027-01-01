@@ -34,7 +34,8 @@ def _model():
     return onnxruntime.InferenceSession(str(MODEL), options, providers=["CPUExecutionProvider"])
 
 
-def _look(picture: np.ndarray, scale: float, least: float) -> tuple[np.ndarray, np.ndarray]:
+def _look(picture: np.ndarray, scale: float, least: float,
+          kinds: slice = slice(len(KINDS))) -> tuple[np.ndarray, np.ndarray]:
     """Boxes by middle and size in pixels of ``picture``, and a score for each kind."""
     high, wide = picture.shape[:2]
     w, h = (max(BLOCK, round(v * scale)) for v in (wide, high))
@@ -43,6 +44,7 @@ def _look(picture: np.ndarray, scale: float, least: float) -> tuple[np.ndarray, 
     small = cv2.copyMakeBorder(small, 0, -h % BLOCK, 0, -w % BLOCK, cv2.BORDER_REPLICATE)
     ready = np.ascontiguousarray(small.transpose(2, 0, 1)[None].astype(np.float32) / 255)
     heat, size = (part[0] for part in _model().run(None, {"picture": ready}))
+    heat = heat[kinds]  # people come after the vehicles
     top = heat.max(0)
     y, x = np.nonzero((top >= least) & (top >= cv2.dilate(top, np.ones((3, 3), np.uint8))))
     scores = heat[:, y, x].T
@@ -107,3 +109,11 @@ def detect(picture: np.ndarray, long: float, least: float = 0.12) -> tuple[np.nd
     looks = [_look(picture, min(size / long, MOST / longest), least) for size in (NEAR, FAR)]
     boxes, scores = (np.concatenate(part) for part in zip(*looks))
     return count.once(boxes, scores, 0.5)
+
+
+def people(picture: np.ndarray, long: float, least: float = 0.12) -> tuple[np.ndarray, np.ndarray]:
+    """People on foot in a picture where a car is ``long`` pixels long: boxes by middle and size,
+    and how sure each is. Only the near look: in the far one somebody is two or three pixels."""
+    boxes, scores = _look(picture, min(NEAR / long, MOST / max(picture.shape[:2])), least,
+                          slice(len(KINDS), None))
+    return boxes, scores[:, 0]

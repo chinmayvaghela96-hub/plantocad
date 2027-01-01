@@ -247,9 +247,10 @@ def _counts(place: Place, given: list[Traffic]) -> list[dict]:
     if len(given) != len(place.arms):
         raise HTTPException(422, "Give the traffic of every road.")
     counts = [c.model_dump() for c in given]
-    for arm, one in zip(place.arms, counts):
-        if not arm.lanes_in:
-            one.update(dict.fromkeys(traffic.KINDS, 0))
+    for n, (arm, one) in enumerate(zip(place.arms, counts)):
+        if not arm.lanes_in and any(one[k] for k in traffic.KINDS):
+            raise HTTPException(422, f"Road {chr(65 + n)} has no lane coming in, so no traffic can "
+                                     "come from it. Set its traffic to 0 or give it a lane.")
     if not any(c[k] for c in counts for k in traffic.KINDS):
         raise HTTPException(422, "Enter some traffic first.")
     return counts
@@ -266,7 +267,8 @@ def compare(body: Compare) -> dict:
     def run(tell) -> dict:
         results = traffic.simulate(work, progress=tell, driver=_driver(known))
         _worded(results)
-        return {"results": results, "verdict": traffic.verdict(results), "fit": known,
+        return {"asked": _asked(body.place, body.options, counts),
+                "results": results, "verdict": traffic.verdict(results), "fit": known,
                 "watched": seen and seen["watched"]}
 
     return _start(run)
@@ -292,7 +294,7 @@ def better(body: Improve) -> dict:
         def plain(tell) -> dict:
             found = improve.find(place, today, counts, tell)
             _worded(found["results"])
-            return found
+            return found | {"asked": _asked(body.place, found["options"], counts)}
 
         return _start(plain)
     now = _counts(body.place, body.counted or body.counts)
@@ -309,7 +311,8 @@ def better(body: Improve) -> dict:
         found = improve.find(place, got["option"], counts, lambda p: tell(0.25 + 0.75 * p),
                              _driver(got), walking)
         _worded(found["results"])
-        return found | {"fit": got, "watched": watched}
+        return found | {"fit": got, "watched": watched,
+                        "asked": _asked(body.place, found["options"], counts)}
 
     return _start(run)
 
@@ -319,6 +322,35 @@ def _worded(results: list[dict]) -> None:
     for result in results:
         for row in result.get("walking") or []:
             row["words"] = access.words(row, "signal" if result["signal"] else "none")
+
+
+def _asked(place: Place, options: list, counts: list[dict]) -> dict:
+    """What a simulation was run for, to know its results again. Names do not count."""
+    shown = []
+    for option in options:
+        one = (option if isinstance(option, Option) else Option(**option)).model_dump()
+        one["arms"] = one["arms"] or [Change().model_dump() for _ in place.arms]
+        shown.append({k: v for k, v in one.items() if k != "name"})
+    return {"arms": [a.model_dump() for a in place.arms], "options": shown,
+            "counts": [{k: float(v) for k, v in c.items()} for c in counts]}
+
+
+def _results(name: str | None, place: Place, options: list, counts: list[dict],
+             only: int | None = None) -> dict:
+    """A finished simulation of exactly these designs with this traffic; empty without a name.
+    ``only``: the one design that ``options`` holds."""
+    if not name:
+        return {}
+    done = _JOBS.get(name) or {}
+    if not done.get("results"):
+        raise HTTPException(409, "Run the test first. These results are not here any more.")
+    known = done.get("asked")
+    if known and only is not None:
+        known = known | {"options": known["options"][only:only + 1]}
+    if not known or known != _asked(place, options, counts):
+        raise HTTPException(409, "The junction or the traffic changed after the test. Run the test "
+                                 "again.")
+    return done
 
 
 def _watched(name: str | None, place: Place) -> dict | None:
@@ -367,7 +399,7 @@ def progress(name: str) -> dict:
     job = _JOBS.get(name)
     if job is None:
         raise HTTPException(404, "This comparison is gone. Run it again.")
-    return job
+    return {k: v for k, v in job.items() if k != "asked"}
 
 
 # --------------------------------------------------------------------------- #
@@ -628,10 +660,10 @@ class Report(Strict):
 @router.post("/report")
 def client_report(body: Report) -> Response:
     """A PDF for the client: today, what is wrong, the new design, the proof, the amounts."""
-    done = _JOBS.get(body.job) or {}
-    results = done.get("results")
     counts = _counts(body.place, body.counts)
-    if not results or len(results) != len(body.options) or body.chosen >= len(results):
+    done = _results(body.job, body.place, body.options, counts)
+    results = done.get("results")
+    if not results or body.chosen >= len(results):
         raise HTTPException(409, "Run the test first. The report needs its results.")
     for option in body.options:
         _layout(body.place, option)
@@ -656,7 +688,7 @@ def _source(sample: bool, watched: dict | None, years: int, growth: float) -> st
     """Where the traffic comes from, in a sentence that goes on every sheet."""
     if sample:
         return "SAMPLE TRAFFIC: invented, not counted on site."
-    text = (f"Traffic counted in {watched['seconds'] / 60:.0f} minutes of video."
+    text = (f"Traffic counted in {observe.length(watched['seconds'])} of video."
             if watched else "Traffic typed in by hand.")
     return text + (f" Grown {growth:g}% a year for {years} years." if years else "")
 
@@ -694,18 +726,16 @@ class Figures(Strict):
 @router.post("/workbook")
 def workbook(body: Figures) -> Response:
     """Every figure in Excel: what was seen, what was simulated, and how close they are."""
-    done = _JOBS.get(body.job or "") or {}
+    counts = _counts(body.place, body.counts)
+    done = _results(body.job, body.place, body.options, counts)
     results = done.get("results") or []
-    if not results or not isinstance(results, list) or len(results) != len(body.options):
-        results = []
     watched = done.get("watched") if results else None
     watched = watched or (_FILMS.get(body.video or "") or {}).get("watched")
     if watched and max(watched["arms"]) >= len(body.place.arms):
         raise HTTPException(422, "The video was counted for another junction.")
     content = flow.workbook(
         body.place.model_dump(), [_option(body.place, o) for o in body.options], results,
-        _counts(body.place, body.counts),
-        _source(body.sample, watched, body.years, body.growth), watched,
+        counts, _source(body.sample, watched, body.years, body.growth), watched,
         done.get("fit") if results else None, body.date.strip())
     return Response(content, media_type=boq.XLSX)
 
@@ -746,13 +776,11 @@ def model(body: View, kind: Literal["dae", "kmz"] = "dae") -> Response:
 @router.post("/export")
 def export(body: Sheet) -> Response:
     plan = _layout(body.place, body.option)
-    counts = [c.model_dump() for c in body.counts] if body.counts else None
-    if counts and len(counts) != len(body.place.arms):
-        raise HTTPException(422, "Give the traffic of every road.")
-    results = (_JOBS.get(body.job or "") or {}).get("results")
-    result = results[body.index] if results and body.index < len(results) else None
-    if result and len(result["arms"]) > len(body.place.arms):
-        result = None
+    counts = _counts(body.place, body.counts) if body.counts else None
+    result = None
+    if body.job and counts:
+        result = _results(body.job, body.place, [body.option], counts,
+                          body.index)["results"][body.index]
     content = drawing.build(body.place.model_dump(), _option(body.place, body.option), plan,
                             result, counts, body.sample)
     return Response(content, media_type="application/dxf")

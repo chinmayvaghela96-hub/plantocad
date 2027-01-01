@@ -19,7 +19,7 @@ from torch import nn
 from plan2cad.marks import ink
 
 KINDS = ink.KINDS
-MANY = 60_000
+MANY = 180_000
 
 
 def _wavy(points, rng, much):
@@ -161,7 +161,24 @@ def write(m, c, size, rng, letters, fonts):
         at += g.shape[1] * rng.uniform(0.8, 1.0)
 
 
-def sample(rng, letters, fonts):
+def hide(on, size, rng):
+    """A thick printed wall, a filled column or dark words lie over the mark: the pen is seen on
+    both sides of it and not between."""
+    h, w = on.shape
+    print_ = np.zeros((h, w), np.uint8)
+    for _ in range(rng.integers(1, 4)):
+        a = rng.choice([0, 90, rng.uniform(0, 180)]) + rng.normal(0, 4)
+        way = np.array([np.cos(np.radians(a)), np.sin(np.radians(a))])
+        at = np.array([w, h]) / 2 + rng.normal(0, 0.28 * size, 2)
+        ends = [np.round(at + s * way * 2 * size).astype(int).tolist() for s in (1, -1)]
+        if rng.random() < 0.25:
+            ends = [np.round(at + s * way * 0.12 * size).astype(int).tolist() for s in (1, -1)]
+        cv2.line(print_, *ends, 1, max(1, round(size * rng.uniform(0.03, 0.26))))
+    some = rng.random((h, w)) < rng.choice([0.0, 0.0, 0.1, 0.25])  # the pen shines through
+    return on & ((print_ == 0) | some)
+
+
+def sample(rng, letters, fonts, hidden=0.35):
     """One piece of ink as the finder would cut it out, and what it is."""
     size = float(np.exp(rng.uniform(np.log(16), np.log(260))))
     side = int(size * 1.7) + 24
@@ -181,18 +198,32 @@ def sample(rng, letters, fonts):
         at, wide = rng.integers(0, side), rng.integers(1, 3)
         cut = (slice(at, at + wide),) if rng.random() < 0.5 else (slice(None), slice(at, at + wide))
         on[cut] &= rng.random(on[cut].shape) < 0.6
+    full = int(on.sum())
+    covered = rng.random() < hidden
+    if covered:
+        on = hide(on, size, rng)
     if rng.random() < 0.3:
         on = cv2.dilate(on.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
-    n, label, stats, _ = cv2.connectedComponentsWithStats(on.astype(np.uint8), connectivity=8)
+    # What stands close together is one piece, as the finder joins it across a gap.
+    near = on.astype(np.uint8)
+    if covered:
+        gap = int(rng.integers(3, 24))
+        near = cv2.morphologyEx(near, cv2.MORPH_CLOSE, np.ones((gap, gap), np.uint8)) | near
+    n, label, stats, _ = cv2.connectedComponentsWithStats(near, connectivity=8)
     if n < 2:
         return None
     k = 1 + int(stats[1:, 4].argmax())
-    x, y, w, h, much = stats[k]
-    if much < 25 or max(w, h) < 0.7 * size and kind != "letter":
+    part = (label == k) & on
+    much = int(part.sum())
+    if much < 25 or covered and much < 0.4 * full:
+        return None
+    ys, xs = np.nonzero(part)
+    x, y, w, h = xs.min(), ys.min(), np.ptp(xs) + 1, np.ptp(ys) + 1
+    if max(w, h) < (0.55 if covered else 0.7) * size and kind != "letter":
         return None  # too little is left to say what it was
     name = {"ring": "loop", "scribble": "other", "bent": "other", "letter": "other"}.get(
         str(kind), str(kind))
-    return ink.small(label[y:y + h, x:x + w] == k), KINDS.index(name)
+    return ink.small(part[y:y + h, x:x + w]), KINDS.index(name)
 
 
 class Net(nn.Module):

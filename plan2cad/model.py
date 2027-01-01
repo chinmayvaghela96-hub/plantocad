@@ -7,6 +7,8 @@ to export; ``mm_per_unit`` converts them. Nothing is rounded or moved on the way
 import math
 from dataclasses import dataclass, field
 
+from . import mend  # noqa: F401  its guard has to stand before any shape is cut
+
 Pt = tuple[float, float]
 
 WALL, DOOR, WINDOW = "A-WALL", "A-DOOR", "A-GLAZ"
@@ -106,6 +108,18 @@ def flaw(item: Item) -> str:
     if corners < 2:
         return "a line without length"
     return "a closed outline with fewer than three corners" if item.closed and corners < 3 else ""
+
+
+def usable(items: list[Item]) -> list[Item]:
+    """What a reader found, without the shapes that nothing can be done with. An outline that is
+    flat, such as a window of no depth, stays as the line that it is."""
+    out = []
+    for item in items:
+        if item.kind == "poly" and item.closed and len(ends := sorted(set(item.pts))) == 2:
+            item.pts, item.closed, item.filled = ends, False, False
+        if not flaw(item):
+            out.append(item)
+    return out
 
 
 def item_from_dict(data: dict) -> Item:

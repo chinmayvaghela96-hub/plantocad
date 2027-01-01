@@ -10,7 +10,7 @@ from dataclasses import replace
 
 import numpy as np
 
-from ..model import DIMS, TEXT, Item
+from ..model import DIMS, TEXT, Item, flaw
 from .change import Refused
 from .elements import Model
 
@@ -29,10 +29,8 @@ class Lines:
         self.next = max(items, default=0) + 1
 
     def get(self, number) -> Item:
-        try:
-            number = int(number)
-        except (TypeError, ValueError):
-            raise Refused("It is not clear which line or word is meant.") from None
+        if type(number) is not int:
+            raise Refused("It is not clear which line or word is meant.")
         item = self.new.get(number) or (None if number in self.gone else self.items.get(number))
         if item is None:
             raise Refused("This line or word is not on the drawing any more.")
@@ -45,6 +43,8 @@ class Lines:
             self.gone.append(item.id)
 
     def add(self, item: Item) -> Item:
+        if wrong := flaw(item):
+            raise Refused(f"This would leave {wrong}.")
         item = replace(item, id=self.next, made=True, handle="")
         self.new[item.id] = item
         self.next += 1
@@ -70,8 +70,11 @@ def _text(change: dict) -> str:
 
 def _place(m: Model, change: dict, name: str) -> tuple[float, float]:
     try:
+        if not isinstance(change[name], (list, tuple, np.ndarray)) or any(
+                isinstance(v, bool) for v in change[name]):
+            raise ValueError
         x, y = (float(v) for v in change[name])
-    except (KeyError, TypeError, ValueError):
+    except (KeyError, TypeError, ValueError, OverflowError):
         raise Refused(f"The place for '{name}' is missing.") from None
     if not (abs(x) < 1e5 and abs(y) < 1e5):
         raise Refused("This place is not on the drawing.")
@@ -96,6 +99,12 @@ def apply(items: dict[int, Item], changes: list[dict], m: Model) -> Lines:
 
 def _do(page: Lines, change: dict) -> None:
     op, m = change.get("op"), page.m
+    if op in ("erase", "carry", "stretch"):
+        numbers = change.get("items")
+        if not isinstance(numbers, list) or not numbers or len(numbers) > 5000 or not all(
+                type(n) is int for n in numbers):
+            raise Refused("It is not clear which lines are meant.")
+        selected = [page.get(n) for n in dict.fromkeys(numbers)]
     if op == "write":
         item = page.get(change.get("item"))
         if item.kind != "text":
@@ -104,20 +113,17 @@ def _do(page: Lines, change: dict) -> None:
         if text != item.text:
             page.swap(item, text=text, w=item.w * len(text) / max(len(item.text), 1))
     elif op == "erase":
-        numbers = change.get("items")
-        if not isinstance(numbers, list) or not numbers or len(numbers) > 5000:
-            raise Refused("It is not clear which lines are meant.")
-        for item in [page.get(n) for n in dict.fromkeys(numbers)]:
+        for item in selected:
             page.drop(item)
     elif op == "carry":
         dx, dy = (v * m.per for v in _place(m, change, "by"))
-        for item in [page.get(n) for n in dict.fromkeys(change.get("items") or [])]:
+        for item in selected:
             page.swap(item, pts=[(x + dx, y + dy) for x, y in item.pts],
                       c=(item.c[0] + dx, item.c[1] + dy) if item.c else None)
     elif op == "join":  # one end of a line to another place
         item = page.get(change.get("item"))
         end = change.get("end")
-        if item.kind != "poly" or len(item.pts) < 2 or end not in (0, -1):
+        if item.kind != "poly" or len(item.pts) < 2 or type(end) is not int or end not in (0, -1):
             raise Refused("Only the end of a line can be moved.")
         pts = list(item.pts)
         pts[end] = tuple(float(v) for v in m.to_drawing(_place(m, change, "to")))
@@ -128,7 +134,7 @@ def _do(page: Lines, change: dict) -> None:
             raise Refused("It is not clear which corners are meant.")
         spots = [m.to_drawing(_place(m, {"near": p}, "near")) for p in near]
         dx, dy = (v * m.per for v in _place(m, change, "by"))
-        for item in [page.get(n) for n in dict.fromkeys(change.get("items") or [])]:
+        for item in selected:
             if item.kind == "poly":
                 page.swap(item, pts=[
                     (p[0] + dx, p[1] + dy) if any(math.dist(p, q) < 0.003 * m.per for q in spots)
@@ -156,7 +162,7 @@ def _size(page: Lines, change: dict) -> None:
     a, b = (np.array(_place(m, change, n)) for n in "ab")
     try:
         off = float(change.get("off", 0.6))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         raise Refused("How far away the size stands is not clear.") from None
     run = float(np.hypot(*(b - a)))
     if run < 0.02 or not abs(off) < 100:
@@ -181,7 +187,9 @@ def _size(page: Lines, change: dict) -> None:
             line(foot + n * side * 0.4 * high, end + n * side * 0.4 * high)
         tick = (d + n) * 0.35 * high
         line(end - tick, end + tick)
-    text = change.get("text") or _number(run, every)
+    if change.get("text") is not None and not isinstance(change["text"], str):
+        raise Refused("Type the words for this dimension.")
+    text = _text(change) if change.get("text") else _number(run, every)
     wide = WIDE * high * len(text)
     start = (p + q) / 2 - d * wide / 2 + n * 0.35 * high
     page.add(replace(like, text=text, w=wide * m.per, layer=DIMS, src=like.src,

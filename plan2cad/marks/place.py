@@ -390,8 +390,12 @@ def place(gray: np.ndarray, items: list[Item]) -> Placed | None:
 def by_points(gray: np.ndarray, items: list[Item], picture: list, drawing: list) -> Placed:
     """Placed by hand: the same corners shown on the picture and on the plan, two or more. The
     lines round them then bring it to the pixel, if they agree with what was shown."""
-    a, b = np.asarray(drawing, float).reshape(-1, 2), np.asarray(picture, float).reshape(-1, 2)
-    if len(a) != len(b) or len(a) < 2:
+    try:
+        a, b = np.asarray(drawing, float), np.asarray(picture, float)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise DrawingError("Show the same corners on the picture and the plan.") from exc
+    if a.ndim != 2 or a.shape[1] != 2 or a.shape != b.shape or len(a) < 2 or not (
+            np.isfinite(a).all() and np.isfinite(b).all()):
         raise DrawingError("Show at least two corners on the picture and the same on the plan.")
     apart = min(np.hypot(*(p - q)) for n, p in enumerate(b) for q in b[:n])
     if apart < 0.03 * max(gray.shape) or min(np.hypot(*(p - q)) for n, p in enumerate(a)

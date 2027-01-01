@@ -7,6 +7,7 @@
 and nothing is made of it. Lengths are in millimetres.
 """
 
+import math
 import re
 from dataclasses import dataclass, field
 
@@ -181,6 +182,8 @@ _OTHER = re.compile(r"\b(?:finish(?:es)?|flooring|tiles?|tiling|marble|granite|k
 WHAT = {"WALL": "wall", "DOOR": "door", "WINDOW": "window"}
 _NUMBERS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
             "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "fifteen": 15, "twenty": 20}
+_TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70,
+         "eighty": 80, "ninety": 90}
 _ORDER = {"first": "1", "second": "2", "third": "3", "fourth": "4", "1st": "1", "2nd": "2",
           "3rd": "3", "4th": "4"}
 _UNIT = {"mm": 1, "millimetre": 1, "millimeter": 1, "mil": 1, "cm": 10, "centimetre": 10,
@@ -188,7 +191,7 @@ _UNIT = {"mm": 1, "millimetre": 1, "millimeter": 1, "mil": 1, "cm": 10, "centime
          "ft": 304.8, "foot": 304.8, "feet": 304.8, "'": 304.8, "in": 25.4, "inch": 25.4,
          "inche": 25.4, '"': 25.4}
 _N = r"\d+(?:\.\d+)?|\.\d+"
-_FEET = re.compile(rf"(?P<f>{_N}) ?(?:'|ft\b|feet\b|foot\b)[ -]*(?:(?P<i>{_N})"
+_FEET = re.compile(rf"(?P<f>{_N}) ?(?:'|(?:ft|feet|foot)(?=\b|\d))[ -]*(?:(?P<i>{_N})"
                    r"(?: (?P<a>\d)/(?P<b>\d+))? ?(?:\"|in\b|inch(?:es)?\b)|(?P<j>\d{1,2})(?![\d'.x]))?")
 _ONE = re.compile(rf"(?P<n>{_N}) ?(?P<u>mm|millimet(?:re|er)s?|cms?|centimet(?:re|er)s?|mtrs?|mts?|"
                   r"met(?:re|er)s?|m|inch(?:es)?|"
@@ -223,8 +226,18 @@ LIKE = {"pooja": "puja prayer mandir", "puja": "pooja prayer mandir", "mandir": 
         "verandah": "veranda", "lounge": "loungue"}
 
 
+_DIGITS = str.maketrans("૦૧૨૩૪૫૬૭૮૯०१२३४५६७८९", "01234567890123456789")
+
+
+def fractions(text: str) -> str:
+    """Keep a printed fraction together with the whole number before it."""
+    text = re.sub(r"(\d)\s+(?=[¼½¾])", r"\1", text)
+    return text.replace("¼", ".25").replace("½", ".5").replace("¾", ".75")
+
+
 def _words(text: str) -> str:
-    return " ".join(re.sub(r"[^a-z0-9]+", " ", text.lower()).split())
+    return " ".join(re.sub(r"[^a-z0-9\u0900-\u097f\u0a80-\u0aff]+", " ",
+                           text.lower().translate(_DIGITS)).split())
 
 
 def apart(a: str, b: str, most: int = 2) -> int:
@@ -266,6 +279,8 @@ class Names:
             self.kinds.setdefault(kind, []).append(n)
             number = (re.search(r"\d+$", plain) or [""])[0]
             stem = plain[:len(plain) - len(number)].strip()
+            if not stem:
+                continue
             stems = {stem, stem.replace(" ", "")}
             if stem.endswith(" room"):
                 stems.add(stem[:-5])
@@ -333,6 +348,8 @@ class Names:
         """Every room in the text becomes <rN>; ``found`` holds (rooms, plural, word) for each."""
         plural = {self._many(c): c for c in self.long if self._many(c)}
         every = sorted([*self.long, *plural], key=lambda c: (-len(c.split()), -len(c)))
+        if not every:
+            return text
         pattern = re.compile(r"(?<![\w<])(" + "|".join(re.escape(c) for c in every)
                              + r")(?![\w>])(?! (?:plan|floor|building|layout|level)\b)")
 
@@ -393,15 +410,16 @@ class _Parser:
         self.wall: dict = {}  # the wall that the last change of a room has moved
         self.skipped: list[str] = []
         self.doubts: list[str] = []  # what the user has to confirm
-        self.known = set(_CANON) | _PLAIN | self.names.vocab | {
+        self.known = set(_CANON) | _PLAIN | self.names.vocab | set(_NUMBERS) | set(_TENS) | {
             w for p in _OF_LONG for w in p.split()}
 
     # ---- words -------------------------------------------------------------
 
     @staticmethod
     def plain(text: str, quotes: list) -> str:
+        text = fractions(text)
         for a, b in (("’", "'"), ("‘", "'"), ("′", "'"), ("″", '"'), ("”", '"'), ("“", '"'),
-                     ("''", '"'), ("×", " x "), ("–", "-"), ("—", " , "), ("½", ".5"),
+                     ("''", '"'), ("×", " x "), ("–", "-"), ("—", " , "),
                      ("&", " and "), ("→", " to "), ("->", " to "), ("<", " "), (">", " "), ("w/", " with ")):
             text = text.replace(a, b)
 
@@ -473,18 +491,41 @@ class _Parser:
 
     def measure(self, text: str, lengths: list) -> str:
         def keep(mm: float) -> str:
+            if not math.isfinite(mm):
+                raise _Ask("This length is too large. Check the number and unit.")
             lengths.append(round(mm))
             return f" <l{len(lengths) - 1}> "
 
+        # A dash between feet and inches is a separator. Never discard a minus sign.
+        text = re.sub(r"(\d *(?:'|ft|feet|foot)) *- *(?=\d)", r"\1 ", text)
+        if re.search(r"\d[eE][+-]?\d|\bpoint (?:one|two|three|four|five|six|seven|eight|nine|zero)\b", text):
+            raise _Ask("Write the length in decimal form with its unit.")
+        if re.search(r"[-−] *(?=\.?\d)", text):
+            raise _Ask("Give a positive length and say which way to move.")
+        text = re.sub(r"(\d),(\d{1,2})(?= *(?:(?:wide|deep|long|thick|by)\b|x *\d))", r"\1.\2", text)
+
+        def fraction(m):
+            a, b = int(m[2]), int(m[3])
+            if not b or a >= b:
+                raise _Ask("Check the fraction and write the length as a decimal.")
+            return str(float(m[1] or 0) + a / b)
+
+        text = re.sub(r"(?<![\d.])(?:(\d+) )?(\d+)/(\d+)(?= *(?:[\"']|mm|cm|m|ft|feet|foot|in))",
+                      fraction, text)
         name = r"(mm|cm|m|metre|meter|foot|feet|ft|inch|inches)"
-        text = re.sub(rf"\b(?:a )?half (?:a |an )?{name}\b",
-                      lambda m: keep(self.unit(m[1]) / 2), text)
+        if re.search(r"\b(?:hundred|thousand|quarters?)\b.*\b(?:mm|cm|m|met(?:re|er)s?|feet|foot|ft|inch(?:es)?)\b", text):
+            raise _Ask("Write the full length in digits with its unit.")
+        before_unit = r"(?= (?:and a half )?(?:mm|cm|m|met(?:re|er)s?|feet|foot|ft|inch(?:es)?)\b)"
+        text = re.sub(r"\b(" + "|".join(_TENS) + r")(?: (one|two|three|four|five|six|seven|eight|nine))?"
+                      + before_unit, lambda m: str(_TENS[m[1]] + _NUMBERS.get(m[2], 0)), text)
         text = re.sub(rf"\b(?:a|an|one) {name}(?: and a half)\b",
                       lambda m: keep(self.unit(m[1]) * 1.5), text)
-        text = re.sub(rf"\b(?:a|an) {name}\b(?! ?\d)", lambda m: keep(self.unit(m[1])), text)
-        text = re.sub(r"\b(" + "|".join(_NUMBERS) + r")(?= (?:and a half )?(?:mm|cm|m|met(?:re|er)s?|"
-                      r"feet|foot|ft|inch(?:es)?)\b)", lambda m: str(_NUMBERS[m[1]]), text)
+        text = re.sub(r"\b(" + "|".join(_NUMBERS) + r")" + before_unit,
+                      lambda m: str(_NUMBERS[m[1]]), text)
         text = re.sub(r"\b(\d+) and a half\b", r"\1.5", text)
+        text = re.sub(rf"\b(?:a )?half (?:a |an )?{name}\b",
+                      lambda m: keep(self.unit(m[1]) / 2), text)
+        text = re.sub(rf"\b(?:a|an) {name}\b(?! ?\d)", lambda m: keep(self.unit(m[1])), text)
         # "3 x 4 m": the unit counts for both
         unit = r"(mm|cm|mtrs?|met(?:re|er)s?|m|ft|feet|')"
         text = re.sub(rf"(?<![\d.])({_N}) ?(?:x|by|\*) ?({_N}) ?{unit}(?![a-z0-9])", r"\1 \3 x \2 \3",
@@ -493,6 +534,8 @@ class _Parser:
         text = re.sub(rf"\bfrom {_N} ?(?:mm|cm|m|ft|')? (?=to \d)", "", text)
 
         def feet(m):
+            if m["b"] and not int(m["b"]):
+                raise _Ask("Check the fraction and write the length as a decimal.")
             inches = float(m["i"] or m["j"] or 0) + (int(m["a"]) / int(m["b"]) if m["a"] else 0)
             return keep(float(m["f"]) * 304.8 + inches * 25.4)
 
@@ -535,7 +578,7 @@ class _Parser:
         for name in sorted(self.names.rooms, key=len, reverse=True):
             if re.search(r"[^\w ]", name):  # "Living / Dining", "Bedroom - 3": as on the drawing
                 text = re.sub(rf"(?<!\w){re.escape(name)}(?!\w)", f" {_words(name)} ", text, flags=re.I)
-        text = self.plain(text, quotes)
+        text = self.plain(text, quotes).translate(_DIGITS)
         numbered = "|".join(sorted({re.escape(c) for c in self.names.calls if not c[-1].isdigit()
                                     and any(f"{c} {k}" in self.names.calls for k in range(1, 30))},
                                    key=len, reverse=True))
@@ -550,6 +593,10 @@ class _Parser:
             text = re.sub(rf"\b({numbered}) (one|two|three|four)\b(?! (?:MORE|x|by|mm|cm|m|ft|feet|door|"
                           r"window|wall|and a half))", lambda m: f"{m[1]} {_NUMBERS[m[2]]}", text)
         text = self.names.tag(text, rooms)
+        for m in re.finditer(r"<r(\d+)> (\d{1,2})(?= (?:doors?|windows?|walls?)\b|$)", text):
+            _, _, call = rooms[int(m[1])]
+            if numbered and re.fullmatch(numbered, call):
+                raise _Ask(f"Which room is meant? There is no {call} {m[2]} on the plan.")
         text = re.sub(r"\bwhere (?:the )?(<r\d+>) (?:meets|joins|touches) (?:the )?(<r\d+>)",
                       r"between \1 and \2", text)
         text = self.renamed(text, rooms, quotes)
@@ -857,10 +904,10 @@ class _Parser:
             raise _Ask("Between which two rooms?")
         if side and (out.get("rooms") or out.get("kind")) and not line.has("BETWEEN"):
             out["side"] = side
-        if line.has("OUTER") and not out:
-            out = {"outer": True}
-        elif line.has("INNER") and not out:
-            out = {"inner": True}
+        if line.has("OUTER"):
+            out["outer"] = True
+        elif line.has("INNER"):
+            out["inner"] = True
         elif not out and line.has("ALL"):
             out = {"all": True}
         if out.get("rooms") and (re.search(r"\bALL (?:[\w<>]+ ){0,4}(?:WALL|DOOR|WINDOW)", text)
@@ -1712,7 +1759,10 @@ class _Parser:
         out = self.done
         soft: list[dict] = []
         prior = now = ""
-        lines = self.lines(text)
+        try:
+            lines = self.lines(text)
+        except _Ask as why:
+            return [{"do": "ask", "why": str(why)}]
         for n, line in enumerate(lines):
             self.after = lines[n + 1].text if n + 1 < len(lines) else ""
             prior, now = now, line.text

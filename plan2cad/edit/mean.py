@@ -5,6 +5,7 @@ a question with the possible answers comes back instead of a change. Instruction
 the second one sees the plan as the first one leaves it.
 """
 
+import functools
 import math
 from dataclasses import dataclass, field
 
@@ -79,6 +80,14 @@ def named(rooms: list[Polygon], labels: list[tuple[str, tuple]]) -> list[_Room]:
             name = f"{name} {seen[name.casefold()]}"
         out.append(_Room(name, shape, at))
     return out
+
+
+@functools.lru_cache(6)
+def _outline(shapes: tuple[bytes, ...]):
+    """All that the building covers, from its rooms and walls. The same plan is asked about many
+    times: every mark of a hand and every sentence starts from it."""
+    solid = safe.union_all(shapely.from_wkb(list(shapes)), 0.0005).buffer(0.01)
+    return safe.union_all([Polygon(p.exterior) for p in shapely.get_parts(solid)], 0.0005)
 
 
 class _Reader:
@@ -170,9 +179,7 @@ class _Reader:
         if getattr(self, "_of", None) is not self.shapes:
             self._of = self.shapes
             self._tree = shapely.STRtree(self.shapes) if self.shapes else shapely.STRtree([])
-            solid = safe.union_all([*self.shapes, self.m.filled()], 0.0005).buffer(0.01)
-            self._whole = safe.union_all(
-                [Polygon(p.exterior) for p in shapely.get_parts(solid)], 0.0005)
+            self._whole = _outline(tuple(shapely.to_wkb([*self.shapes, self.m.filled()]).tolist()))
         return self._tree
 
     def index(self, room: _Room) -> int:
@@ -253,6 +260,9 @@ class _Reader:
         both = len(ids) == 2 and not where.get("all")
         found = []
         for e in every:
+            if (where.get("outer") or where.get("inner")) and (
+                    self.outside(e) is not None) != bool(where.get("outer")):
+                continue
             low, high = self.sides(e)
             if both:
                 a, b = ids
@@ -271,8 +281,6 @@ class _Reader:
                     # The room lies on this side, so the wall is on the other side of the room.
                     out = _normal(e) * (1 if k == 0 else -1)
                     if where.get("side") and out @ WAYS[where["side"]] < 0.7:
-                        continue
-                    if where.get("outer") and self.outside(e) is None:
                         continue
                     found.append((e, side[i][:2]))
         if not found:
@@ -316,9 +324,11 @@ class _Reader:
             return out
         rooms = self.among(where)
         if where.get("outer") or where.get("inner"):
-            return [e for e in every if (self.outside(e) is not None) == bool(where.get("outer"))]
+            every = [e for e in every if (self.outside(e) is not None) == bool(where.get("outer"))]
+        if not every:
+            raise Refused(f"No matching {kind} was found on the plan.")
         if not rooms:
-            if where.get("all"):
+            if where.get("all") or where.get("outer") or where.get("inner"):
                 return every
             raise Refused(f"Which {kind}? Say the room.")
         ids = [self.index(r) for r in rooms]
@@ -374,11 +384,7 @@ class _Reader:
                 middle = n * float(n @ e.a)
                 part = {"op": "cut", **self.ref(e), "a": list(map(float, d * t[0] + middle)),
                         "b": list(map(float, d * t[1] + middle))}
-                try:
-                    changes.apply(self.m, [part], self.shapes)
-                    step = part
-                except Refused:
-                    pass
+                step = part
             steps.append(step)
         text = " and ".join(dict.fromkeys(self.about(e) for e, _ in found))
         self.do(steps, f"Take out the {text}")
@@ -425,7 +431,7 @@ class _Reader:
         found = list({e.id: e for e, _ in found}.values())
         steps = []
         for e in found:
-            if abs(e.thick - thick) < 0.002 or e.locked and many:
+            if abs(e.thick - thick) < changes.FINE:
                 continue
             step = {"op": "thick", **self.ref(e), "thick": thick}
             k = self.outside(e)
@@ -445,7 +451,7 @@ class _Reader:
             width = o["width"] / 1000 if "width" in o else e.long + o["by"] / 1000
             if not 0.3 <= width <= 12:
                 raise Refused(f"A {o['what']} of {_mm(width)} is not possible.")
-            if abs(width - e.long) > 0.001:
+            if abs(width - e.long) > changes.FINE:
                 steps.append({"op": "width", **self.ref(e), "width": width})
         if not steps:
             raise Refused(f"This {o['what']} is {_mm(width)} wide already.")
@@ -617,7 +623,7 @@ class _Reader:
         want = size if size is not None else now + by
         if want < 0.3:
             raise Refused(f"{room.name} is only {_mm(now)} here.")
-        if abs(want - now) < 0.0015:
+        if abs(want - now) < changes.FINE:
             raise Refused(f"{room.name} is {_mm(now)} here already.")
         names = ("right", "left") if axis == "wide" else ("top", "bottom")
         base = {"op": "room", "at": list(map(float, at)), "way": list(map(float, way)),
@@ -687,13 +693,14 @@ class _Reader:
 
     # new things
 
-    def _usual(self, kind: str, room: _Room) -> float:
+    def _usual(self, kind: str, room: _Room | None) -> float:
         """The width most openings like this one have on the plan."""
-        same = [round(e.long, 3) for e in self.m.of(kind) if any(
+        same = [round(e.long, 3) for e in self.m.of(kind) if room and any(
             kind_of(self.called(i)) == kind_of(room.name) for s in self.sides(e) for i in s)]
         every = same or [round(e.long, 3) for e in self.m.of(kind)]
         if not every:
-            return 0.75 if kind == "door" and kind_of(room.name) == "toilet" else USUAL[kind]
+            toilet = room and kind_of(room.name) == "toilet"
+            return 0.75 if kind == "door" and toilet else USUAL[kind]
         return max(sorted(set(every)), key=every.count)
 
     def _add(self, o):
@@ -719,7 +726,7 @@ class _Reader:
                 stretch = self.pick(f"In which wall of {room.name} should the {kind} be?", [
                     (f"The {self.about(e)}{self.at_side(e, where)}", self._middle(e, t), (e, t))
                     for e, t in fits])
-        width = given / 1000 if given else self._usual(kind, room or self.rooms[0])
+        width = given / 1000 if given else self._usual(kind, room)
         e, t = stretch
         d, n = e.way, _normal(e)
         if start := o.get("from"):
@@ -859,6 +866,8 @@ def understand(text: str, m: Model, rooms: list[Polygon], items: dict[int, Item]
                     {"text": t, "at": [round(float(v), 3) for v in at]} for t, at in why.choices]}
             except Refused as why:
                 reader.out.refused = changes.plain(str(why))
+        reader.out.steps.clear()
+        reader.out.said.clear()
         break
     return reader.out
 
