@@ -370,6 +370,7 @@ def roads_page() -> FileResponse:
 @app.get("/noise")
 @app.get("/accidents")
 @app.get("/signals")
+@app.get("/streets")
 @app.get("/solar")
 @app.get("/schedule")
 @app.get("/highway")

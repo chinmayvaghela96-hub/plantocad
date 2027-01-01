@@ -2,7 +2,7 @@
 
 Made by `docs/features.py` from `docs/issues.json`.
 
-211 fixed, 4 open.
+212 fixed, 4 open.
 
 | | Status | Kind | Where | What | Found by | Owner | Test |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -221,3 +221,4 @@ Made by `docs/features.py` from `docs/issues.json`.
 | marks-15 | fixed | wrong result | plan2cad/marks/mean.py | A ring round the middle of a long window with a width was taken for the wall | own test | claude | tests/test_marks.py::test_a_width_has_no_way |
 | marks-16 | fixed | wrong result | plan2cad/marks/mean.py | “500 deeper Office”, two notes read as one on a struck name, changed the room without a word | closed exam of 1 January 2027 | claude | tests/test_marks.py::test_an_order_and_a_name_over_struck_words_are_asked_about |
 | cost-9 | fixed | wrong result | plan2cad/cost/estimate.py | Ceilings with washable distemper left out the extra of item 18025 | own check against the rate book | claude | tests/test_cost_options.py::test_ceilings_take_their_extra_in_every_paint |
+| sheet-1 | fixed | misleading text | plan2cad/site/drawing.py | In a table with many columns the numbers ran into each other on the PDF | own look at a printed sheet | claude | tests/test_studies.py::test_numbers_of_a_narrow_table_do_not_run_into_each_other |

@@ -440,7 +440,12 @@ def _columns(t: dict, wide: float) -> list[float]:
     rows = [*([t["head"]] if t["head"] else []), *t["rows"]]
     need = [max(min(text_width(_cell(r[i], t), 1.9), 60) for r in rows if i < len(r)) + 3
             for i in range(max(map(len, rows), default=1))]
-    return [n * wide / sum(need) for n in need]
+    fixed = [i for i in range(len(need)) if any(isinstance(r[i], (int, float)) for r in t["rows"]
+                                                if i < len(r))]
+    solid, words = sum(need[i] for i in fixed), sum(need) - sum(need[i] for i in fixed)
+    if sum(need) > wide and words and wide - solid >= 0.3 * wide:
+        return [n if i in fixed else n * (wide - solid) / words for i, n in enumerate(need)]
+    return [n * wide / sum(need) for n in need]  # a number does not break, words do
 
 
 def _long(pages: list[Page], t: dict, title: str, date: str) -> None:

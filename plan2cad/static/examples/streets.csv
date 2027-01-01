@@ -1,0 +1,7 @@
+Street,Width m,Length m,Trucks a day,Paving
+Main road,30,1200,900,asphalt
+School street,18,640,120,asphalt
+Market street,18,380,60,asphalt
+Park lane,9,410,10,blocks
+Temple lane,9,265,10,blocks
+Back lane,12,300,30,concrete

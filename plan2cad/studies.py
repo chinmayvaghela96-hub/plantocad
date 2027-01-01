@@ -15,12 +15,14 @@ import shapely
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from shapely.geometry import LineString, Polygon, box
 
+from .cost import book as rate_book
+from .cost import infra, infra_sheet
 from .energy import envelope
 from .light import air, day
 from .model import DrawingError
 from .noise import road as noise
 from .roads import accidents, corner, signals, swept
-from .site import complete, demand, land, lists, rooms
+from .site import complete, demand, land, lists, rooms, street
 from .site.api import _File, _kept, _pick, _read, answer, once
 from .site.drawing import Drawing
 from .sun import solar
@@ -677,6 +679,49 @@ def signals_tool(
 
 def _signals(content: bytes, name: str, wish: signals.Wish) -> signals.Found:
     return signals.solve(*signals.read(content, name), wish)
+
+
+# -- what streets cost -- #
+
+@router.get("/streets/choices")
+def streets_choices() -> dict:
+    pipes = [["0", "None"], *([str(b), f"{b} mm"] for b in infra.PIPES)]
+    return {"books": [[k, v[0]] for k, v in infra.BOOKS.items()], "drain": pipes, "sewer": pipes,
+            "paving": [[k, v] for k, v in infra.PAVINGS.items()]}
+
+
+@router.post("/streets")
+@router.post("/streets/export")
+def streets_tool(
+    file: UploadFile | None = File(None), rows: str = Form("", max_length=20000),
+    books: str = Form("ahmedabad"), trucks: float = Form(50, ge=0, le=1e5),
+    paving: str = Form("asphalt"), cbr: float = Form(5, ge=1, le=100),
+    growth: float = Form(5, ge=0, le=20), years: int = Form(15, ge=5, le=40),
+    hills: str = Form("no"), damage: float = Form(0, ge=0, le=20), use: str = Form("homes"),
+    drain: int = Form(0), sewer: int = Form(0), deep: float = Form(1.5, ge=0.5, le=1.5),
+    apart: float = Form(30, ge=5, le=200), bitumen: float = Form(0, ge=0, le=1e7),
+    emulsion: float = Form(0, ge=0, le=1e7), gst: float = Form(18, ge=0, le=50),
+    sheet: int = Form(1, ge=1, le=60), kind: str = Form(""), title: str = _WORDS["title"],
+    date: str = _WORDS["date"],
+):
+    if books not in infra.BOOKS or paving not in infra.PAVINGS or use not in street.FOOT \
+            or hills not in ("yes", "no"):
+        raise HTTPException(422, "Choose from the lists.")
+    wish = infra.Wish(cbr, growth, years, hills == "yes", damage or None, use, drain, sewer, deep,
+                      apart, bitumen or None, emulsion or None, gst)
+
+    def make() -> Drawing:
+        streets, notes = once(file, infra_sheet.read, trucks, paving) if file else (
+            infra_sheet.typed(rows, trucks, paving), [])
+        found = infra.solve(streets, wish, [rate_book.load(b) for b in infra.BOOKS[books][1]])
+        out = _pick(_flat(infra_sheet.draw(found, notes)), sheet, kind)
+        # A sum that lacks the bitumen is no cost that other tools may use.
+        facts = {"streets.long": round(sum(s.long for s in streets), 2)}
+        if not found.missing:
+            facts["streets.cost"] = found.net
+        return replace(out, more=out.more | {"facts": facts}) if not kind else out
+
+    return answer(make, kind, title, date)
 
 
 def _day(text: str) -> dt.date:

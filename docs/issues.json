@@ -2148,5 +2148,15 @@
   "status": "fixed",
   "owner": "claude",
   "test": "tests/test_cost_options.py::test_ceilings_take_their_extra_in_every_paint"
+ },
+ {
+  "id": "sheet-1",
+  "file": "plan2cad/site/drawing.py",
+  "found_by": "own look at a printed sheet",
+  "severity": "misleading text",
+  "what": "In a table with many columns the numbers ran into each other on the PDF",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_studies.py::test_numbers_of_a_narrow_table_do_not_run_into_each_other"
  }
 ]

@@ -4,9 +4,9 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 
 | Status | Features |
 | --- | --- |
-| Missing | 21 |
+| Missing | 20 |
 | Partial | 16 |
-| Works, with limits | 29 |
+| Works, with limits | 30 |
 | Works, tested | 1 |
 | Waits for somebody outside | 0 |
 
@@ -83,7 +83,7 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 | 45 | Live cost | Partial | Partial | Claude | 2 | 44 | Cost of a change with typed rates. Missing: whole project, always on. |
 | 46 | Material cost optimisation | Works, with limits | Missing | Claude | 3 | 44, 51 | The answer equals the cheapest of all 200 mixes worked out one by one, for two rate books and 12 sets of limits; differences agree with hand calculations from the printed rates; U of the worked example of Eco-Niwas Samhita reproduced Limits: Walls, plaster, floors and paint only: no concrete, steel, doors, windows or pipes. Savings in the frame from lighter walls are not counted. Labour time and upkeep are told in words, not in money For review by: Structural engineer before the material of a wall changes. |
 | 47 | Budget-based design | Missing | Missing | Claude | 5 | 1, 44 | Nothing. |
-| 48 | Infrastructure cost | Missing | Missing | Claude | 3 | 19, 44 | Road earthwork and marking amounts only. |
+| 48 | Infrastructure cost | Works, with limits | Missing | Claude | 3 | 19, 44 | Axles of the worked example of IRC 37:2012 (131 million) reproduced; one street worked out by hand; every width, paving and ground priced with two books Limits: IRC 37 of 2012, not 2018. Blocks of 60 mm only, concrete up to 150 trucks a day, one manhole size, trenches up to 1.5 m. No lamps, trees, water or power lines, no bridges. No real tender compared yet For review by: Highway engineer and quantity surveyor. Needs from outside: Price of bitumen (in no rate book), soil test, truck count. |
 | 49 | Construction schedule | Works, with limits | Missing | Astra | 2 | 44 | Hand networks and a slow second method Limits: The list of works comes from the user; durations are not yet derived from the cost estimate. Levelling gives a good plan, not the best one. Not opened in MS Project itself. For review by: Site or project engineer. |
 | 50 | Phasing and cash flow | Works, with limits | Missing | Astra | 3 | 49 | Sums balance to the paisa, hand cases Limits: Bills equal cost: no margin, tax or interest. No phases of several buildings yet. For review by: Accountant or contract administrator. |
 | 51 | Material wastage | Works, with limits | Missing | Claude | 2 | 44 | Cement is the official consumption for each item of the rate book. Mortar share of a wall from cement (0.24) agrees with that from the brick size (0.23). Tile counts equal counts done by hand. Limits: No paint, stone slabs, timber, steel or concrete. Site losses are usual allowances, not measured. For review by: A quantity surveyor. |

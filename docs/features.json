@@ -1051,7 +1051,7 @@
   "group": "Construction and cost",
   "name": "Infrastructure cost",
   "before": "missing",
-  "status": "missing",
+  "status": "limited",
   "owner": "claude",
   "stage": 3,
   "scale": "city",
@@ -1059,13 +1059,19 @@
    19,
    44
   ],
-  "today": "Road earthwork and marking amounts only",
-  "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "today": "Cost of every street of a plan from width, length, trucks and soil: cross-section, pavement layers, quantities, rates of two official books, storm pipe and sewer, tax; list, Excel or drawing in, PDF, CAD and Excel out",
+  "outside": "Price of bitumen (in no rate book), soil test, truck count",
+  "code": [
+   "plan2cad/cost/infra.py",
+   "plan2cad/cost/infra_sheet.py"
+  ],
+  "tests": [
+   "tests/test_streets_cost.py",
+   "tests/test_studies.py"
+  ],
+  "proof": "Axles of the worked example of IRC 37:2012 (131 million) reproduced; one street worked out by hand; every width, paving and ground priced with two books",
+  "limits": "IRC 37 of 2012, not 2018. Blocks of 60 mm only, concrete up to 150 trucks a day, one manhole size, trenches up to 1.5 m. No lamps, trees, water or power lines, no bridges. No real tender compared yet",
+  "review": "Highway engineer and quantity surveyor"
  },
  {
   "n": 49,

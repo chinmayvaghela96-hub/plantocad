@@ -23,6 +23,8 @@ The drawing work of an architect's or road designer's office, from first sketch 
 * **Studies**, each one page with a drawing, checks, tables and a file to take away:
   * City: people (`/people`), the schools, beds and water they need (`/needs`), town planning scheme
     (`/scheme`), map files (`/gis`), noise of a road (`/noise`), accidents (`/accidents`).
+  * Money: what the streets of a plan cost, with layers by the Indian road codes, quantities and
+    official rates (`/streets`).
   * Traffic: signal timings and green waves (`/signals`), swept paths (`/swept`), shared parking
     (`/spaces`), storm water (`/storm`).
   * Building: water and tanks (`/water`), heat through walls and windows by Eco-Niwas Samhita 2018

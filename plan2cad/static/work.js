@@ -42,6 +42,7 @@ const Work = (() => {
     daylight: { label: "Daylight", name: "Daylight in a room", page: "/daylight", icon: "daylight", text: "Where a room is bright and dark, and which window helps most.", words: "daylight factor lux window sky light" },
     noise: { label: "Noise", name: "Road noise map", page: "/noise", icon: "noise", text: "How loud it is at every building, and what a wall would change.", words: "noise sound decibel barrier traffic acoustic" },
     energy: { label: "Heat", name: "Heat through walls and windows", page: "/energy", icon: "heat", text: "How much heat the outside lets in, by India's energy code for homes, and what would help most.", words: "energy eco niwas samhita ens retv ecbc u value insulation glass shgc cooling roof" },
+    streets: { label: "Cost of streets", name: "What the streets cost", page: "/streets", icon: "street", text: "Layers, quantities and money for every street of a plan.", words: "infrastructure road cost estimate pavement asphalt bitumen concrete paver drain sewer kerb rate" },
     signals: { label: "Signals", name: "Signal timings and green wave", page: "/signals", icon: "signal", text: "Greens for each part of the day, and signals along a road that work together.", words: "signal timing cycle green wave offset coordination webster traffic light phase" },
     accidents: { label: "Accidents", name: "Road accidents and black spots", page: "/accidents", icon: "crash", text: "Where accidents happen, and whether it is more than chance.", words: "accident crash black spot hotspot safety police fatal traffic" },
     solar: { label: "Solar", name: "Solar panels on the roof", page: "/solar", icon: "solar", text: "Panels, shadows, units a month and pay back.", words: "solar pv photovoltaic rooftop energy electricity" },
@@ -70,9 +71,9 @@ const Work = (() => {
   // From the city to the room: seven scales, and at each one the tools that belong to it. The first ones
   // stand in the bar; all of them are in the list of the scale. ratio: where the scale begins on the rule.
   const SCALES = [
-    { id: "city", name: "City", line: "Who owns what, and which street goes where", ratio: 60000, tools: ["scheme", "landuse", "people", "needs", "highway", "accidents", "gis"] },
+    { id: "city", name: "City", line: "Who owns what, and which street goes where", ratio: 60000, tools: ["scheme", "landuse", "people", "needs", "highway", "streets", "accidents", "gis"] },
     { id: "near", name: "Neighbourhood", line: "Sun, wind, ground and what stands round the plot", ratio: 4000, tools: ["site", "landuse", "layout", "survey", "noise", "people", "needs", "scheme", "gis"] },
-    { id: "site", name: "Site", line: "Junctions, streets and the lines on them", ratio: 600, tools: ["junction", "count", "report", "street", "swept", "highway", "signals", "marking", "storm", "noise", "accidents", "survey"] },
+    { id: "site", name: "Site", line: "Junctions, streets and the lines on them", ratio: 600, tools: ["junction", "count", "report", "street", "streets", "swept", "highway", "signals", "marking", "storm", "noise", "accidents", "survey"] },
     { id: "plot", name: "Plot", line: "What the rules allow, and where the building stands", ratio: 220, tools: ["plot", "parking", "spaces", "storm", "swept", "layout", "approval", "complete", "survey"] },
     { id: "building", name: "Building", line: "All floors, one over the other", ratio: 140, tools: ["three", "floors", "lift", "cut", "model", "sheets", "amounts", "schedule", "water", "energy", "solar", "compare", "update", "approval"] },
     { id: "floor", name: "Floor", line: "Drawn to the millimetre", ratio: 90, tools: ["open", "select", "wall", "door", "window", "check", "options", "sizes", "marks", "letter", "type", "doubts", "figures", "size", "lines", "versions", "rules", "mistakes", "vastu", "air", "cad", "details", "recent"] },
@@ -95,7 +96,7 @@ const Work = (() => {
     fit: "M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6", plus: "M5 12h14M12 5v14", minus: "M5 12h14", layers: "M2 7l10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5",
     history: "M3 4v6h6M3 10a9 9 0 1 1 2 8M12 7v5l4 2", file: "M5 2h9l5 5v15H5ZM14 2v6h5M9 13h6m-6 4h4", bring: "M12 2v13m-5-5 5 5 5-5M3 15v6h18v-6",
     play: "M6 4l14 8-14 8Z", pause: "M8 4v16M16 4v16", site: "M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3zm7-3v15m6-12v15", road: "M8 2 3 22M16 2l5 20M12 3v4m0 4v3m0 4v4",
-    cut: "M2 12h20M5 9V4h14v5M5 15v5h14v-5", pen: "M4 16 17 3l4 4L8 20l-5 1zm10-10 4 4", letter: "M2 5h20v14H2zM2 6l10 8 10-8", areas: "M3 3h18v18H3zM3 9h18M9 9v12M14 16l3-3m-2 6 4-4",
+    street: "M3 9h18M3 13h18M3 18h18M7 9l2-6h6l2 6M12 3v2M12 7v2", cut: "M2 12h20M5 9V4h14v5M5 15v5h14v-5", pen: "M4 16 17 3l4 4L8 20l-5 1zm10-10 4 4", letter: "M2 5h20v14H2zM2 6l10 8 10-8", areas: "M3 3h18v18H3zM3 9h18M9 9v12M14 16l3-3m-2 6 4-4",
     rules: "M6 3h12v18H6zM9 7h6m-6 4h6m-6 4h3", parking: "M8 20V4h5a5 5 0 0 1 0 10H8", spare: "M3 5h18M3 12h18M3 19h18M8 3v4m8 3v4M10 17v4", ruler: "M2 8h20v8H2zM6 8v3m4-3v5m4-5v3m4-3v5",
     floors: "M4 4h16v4H4zM4 10h16v4H4zM4 16h16v4H4z", wall: "M2 7h20v10H2zM8 7v5M15 7v5M5 12v5M12 12v5M18 12v5", door: "M5 21V4M5 4a17 17 0 0 1 14 17M2 21h20", window: "M2 9h20v6H2zM2 12h20M12 9v6",
     ask: "M8 9a4 4 0 1 1 5.5 3.7c-1 .5-1.5 1.200-1.500 2.300M12 19v.5", layouts: "M3 3h8v11H3zM13 3h8v6h-8zM13 11h8v10h-8zM3 16h8v5H3z", cloud: "M6 18a4 4 0 0 1-1-8 5 5 0 0 1 9-3 5 5 0 0 1 6 6 3 3 0 0 1-2 5Z",

@@ -76,6 +76,8 @@ FACTS = [
     Fact("signal.junctions", "Junctions with signals", "junctions"),
     Fact("signal.wait", "Lost by a driver at a signal, worst period", "s", digits=1),
     Fact("signal.wave", "Green wave in every period, at least", "s"),
+    Fact("streets.long", "Streets to build", "m", scale="city"),
+    Fact("streets.cost", "Cost of the streets without tax", "Rs", scale="city"),
     Fact("schedule.days", "Days to build, by the calendar", "days", low=1, high=100_000),
 ]
 

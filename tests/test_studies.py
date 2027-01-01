@@ -345,3 +345,30 @@ def test_files_open_again(tool, name, kinds):
             assert reply.content.startswith(b"BEGIN:VCALENDAR")
         elif kind == "xml":
             assert b"schemas.microsoft.com/project" in reply.content
+
+
+def test_streets_page():
+    made = good("streets", "streets.csv", bitumen=50000, emulsion=45000, drain=450)
+    assert made["checks"][0]["ok"] and made["facts"]["streets.long"] == 3195
+    assert made["facts"]["streets.cost"] == table(made, "What it costs")[-3][1]
+    assert len(made["sheets"]) == 5  # the sum, and a section for each of the four kinds
+    short = good("streets", rows="Main road, 18, 640")
+    assert not short["checks"][0]["ok"] and "streets.cost" not in short["facts"]
+    north = good("streets", rows="Main road, 18, 640", books="mahesana", paving="concrete")
+    assert "Mahesana" in str(table(north, "Where the rates come from"))
+    assert "at least one" in bad("streets", rows="")
+    assert "headings" in bad("streets", "accidents.csv")
+    assert ask("streets", rows="A, 9, 10", books="paris").status_code == 422
+
+
+def test_numbers_of_a_narrow_table_do_not_run_into_each_other():
+    from plan2cad.pdf_writer import text_width
+    from plan2cad.site import drawing
+
+    rows = [["A long name of an item that has to break into lines " * 2, "cu m", 123456789.12,
+             12345.67, 987654321.5, "where it comes from, in many words, page after page"]]
+    t = {"head": ["Item", "Unit", "Amount", "Rate", "Cost", "From"], "rows": rows}
+    wide = drawing._columns(t, 110)
+    assert sum(wide) == pytest.approx(110)
+    for i in (2, 3, 4):
+        assert wide[i] >= text_width(drawing._cell(rows[0][i], t), 1.9) + 2

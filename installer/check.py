@@ -182,7 +182,7 @@ def main():
              "street", "highway", "scheme", "details", "audit", "update", "approval", "rules",
              "site", "marking", "water", "gis", "people", "swept", "storm", "daylight", "noise",
              "vastu", "solar", "schedule", "needs", "spaces", "air", "complete", "accidents",
-             "signals", "energy")
+             "signals", "streets", "energy")
     for _ in range(60):  # it may just be starting
         try:
             call("/", limit=2)
@@ -213,6 +213,8 @@ def main():
     step("services for the people", lambda: tool("/api/needs", [], ("pdf", "xlsx"),
                                                  people=150000))
     step("signals", lambda: tool("/api/signals", [(file, "signals.csv")], ("pdf", "dxf", "xlsx")))
+    step("cost of streets", lambda: tool("/api/streets", [(file, "streets.csv")],
+                                         ("pdf", "dxf", "xlsx"), bitumen=50000, emulsion=45000))
     step("accidents", lambda: tool("/api/accidents", [(file, "accidents.csv"),
          ("plan", "accident-roads.dxf")], ("pdf", "dxf", "xlsx")))
     step("shared parking", lambda: tool("/api/spaces", [], ("pdf", "xlsx"),
