@@ -341,8 +341,51 @@ def take_apart(plan: cad.Layout, origin, per: float, box=None) -> Model:
             continue
         seen.add(key)
         ways.append(way(made, gap))
+    walls, openings = _house(made, walls, openings, whole)
     made.elements = {e.id: e for e in (*walls, *openings, *blocks, *ways)}
     return made
+
+
+def _house(made: Model, walls: list[Element], openings: list[Element], whole
+           ) -> tuple[list[Element], list[Element]]:
+    """Gives a door that fills the way from the end of a wall to the next corner a wall of its own.
+    The reader sees no wall on its far side, but it stands in the one that runs on to it."""
+    for i, o in enumerate(openings):
+        if o.host or o.long < 0.3 or not 0.03 < o.thick < 0.6:
+            continue
+        d, middle = o.way, np.array([-o.way[1], o.way[0]])
+        lo, hi = sorted((float(d @ o.a), float(d @ o.b)))
+        level = float(middle @ o.a)
+        beside = []
+        for k, w in enumerate(walls):
+            if abs(w.thick - o.thick) > 0.02 or abs(float(w.way @ d)) < 0.9998 or max(
+                    abs(float(middle @ w.a) - level), abs(float(middle @ w.b) - level)) > 0.02:
+                continue
+            s, t = sorted((float(d @ w.a), float(d @ w.b)))
+            if s < hi + 0.05 and t > lo - 0.05:
+                beside.append((t - s, k))
+        beside.sort(reverse=True)
+        if beside:
+            first = walls[beside[0][1]]
+        else:
+            first = Element(made.fresh("wall"), "wall", o.shape, o.a, o.b, o.thick)
+        way, n = first.way, np.array([-first.way[1], first.way[0]])
+        at = float(n @ first.a)
+        parts = [first, o, *(walls[k] for _, k in beside[1:])]
+        ends = [float(way @ p) for e in parts for p in (e.a, e.b)]
+        line = _Line(_pt(way), at - first.thick / 2, at + first.thick / 2, min(ends), max(ends))
+        start, end = _to_corners(line, whole, way, n, at, first.thick)
+        a, b = way * start + n * at, way * end + n * at
+        strip = bar(a, b, first.thick)
+        found = safe.union_all([*(e.shape for e in parts), strip.intersection(whole)], GRID)
+        wall = replace(first, a=_pt(a), b=_pt(b), shape=_one(found, strip))
+        gone = {walls[k].id for _, k in beside[1:]}
+        walls = [wall if w.id == first.id else w for w in walls if w.id not in gone]
+        if not beside:
+            walls.append(wall)
+        openings = [replace(q, host=first.id) if j == i or q.host in gone else q
+                    for j, q in enumerate(openings)]
+    return walls, openings
 
 
 def way(made: Model, gap: cad._Gap) -> Element:

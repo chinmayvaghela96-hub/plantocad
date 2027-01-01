@@ -82,12 +82,15 @@ class Rules:
         return STOP_TOWN if self.kind.town else STOP
 
     def stop(self, speed: int) -> int:
+        if not isinstance(speed, (int, float, np.number)) or not 0 < speed <= max(self.stops):
+            raise DrawingError("Choose a speed within the stopping distance table for this road.")
         return next(d for v, d in self.stops.items() if v >= speed)
 
     def tight(self, speed: int) -> float:
         """The smallest radius for a speed."""
         k = self.kind
         if k.town and not self.steep:
+            self.stop(speed)
             return TIGHT_TOWN[min(v for v in TIGHT_TOWN if v >= speed)]
         for v, r in zip(k.speed[self.land], k.radius.get(self.land, ())):
             if v == speed:
@@ -102,7 +105,7 @@ class Rules:
 
     def speed_for(self, radius: float) -> int:
         """The design speed, or the highest lower one that this radius allows."""
-        for v in sorted(self.stops, reverse=True):
+        for v in sorted({self.speed, *self.stops}, reverse=True):
             if v <= self.speed and radius >= self.tight(v) - 1e-6:
                 return v
         return min(self.stops)
@@ -288,23 +291,46 @@ def _step(r: float) -> float:
     return _by(r) * math.floor(r / _by(r) + 1e-6)
 
 
+def _alignment(way) -> np.ndarray:
+    message = "Give at least two distinct road points with finite eastings and northings."
+    try:
+        way = np.asarray(way, float)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise DrawingError(message) from exc
+    if way.ndim != 2 or way.shape[1] != 2 or len(way) < 2 or not np.isfinite(way).all():
+        raise DrawingError(message)
+    with np.errstate(over="ignore"):
+        legs = np.hypot(*np.diff(way, axis=0).T)
+    if not np.isfinite(legs).all() or (legs <= 1e-9).any():
+        raise DrawingError(message)
+    return way
+
+
 def plan(way: np.ndarray, rules: Rules, radii: dict[int, float] | None = None,
          near: float = 5.0) -> tuple[Line, list[str]]:
     """Curves at the corners of a line: as wide as the straights and the place allow."""
     radii, notes = radii or {}, []
-    way = np.asarray(way, float)
+    way = _alignment(way)
+    if any(not isinstance(r, (float, int, np.number)) or not math.isfinite(r) or r < 0
+           for r in radii.values()):
+        raise DrawingError("Give each radius in metres, or use zero for an automatic radius.")
     angle, legs = _angles(way), np.hypot(*np.diff(way, axis=0).T)
     curves = [Curve(way[i + 1], float(a), given=bool(radii.get(i))) for i, a in enumerate(angle)]
-    bends = [i for i, a in enumerate(angle) if abs(a) > math.radians(1)]  # less needs no curve
+    bends = [i for i, a in enumerate(angle) if abs(a) > math.radians(1) or radii.get(i)]
+    if any(abs(angle[i]) < 1e-12 for i in bends):
+        raise DrawingError("Remove the bend radius at a point on a straight.")
     if any(abs(angle[i]) > math.radians(165) for i in bends):
         raise DrawingError("The line of the road turns back on itself. Check the order of its "
                            "points.")
     for i in bends:
+        if radii.get(i):
+            _size(curves[i], radii[i], rules)
+            continue
         half = math.tan(abs(angle[i]) / 2)
         want = rules.tight(rules.speed)
         # A flat bend stays near the drawn corner, so the road keeps to its land.
         wide = near / (1 / math.cos(angle[i] / 2) - 1)
-        _size(curves[i], radii.get(i) or _least(
+        _size(curves[i], _least(
             angle[i], rules, max(want, _step(min(wide, 20 * want, 0.45 * min(
                 legs[i], legs[i + 1]) / half)))), rules)
 
@@ -331,6 +357,10 @@ def plan(way: np.ndarray, rules: Rules, radii: dict[int, float] | None = None,
         raise DrawingError("Two bends are too close together for any curve between them. Give "
                            "fewer corner points, or a smaller radius.")
     for c in curves:
+        if c.radius and c.radius < rules.tight(c.speed) - 1e-6:
+            raise DrawingError("Increase the bend radius to meet the lowest design speed.")
+        if c.round < -1e-9:
+            raise DrawingError("Increase the radius so both transitions fit within the turn.")
         c.given = False
     return join(way[[0, -1]], curves), notes
 
@@ -453,7 +483,9 @@ def corners(line: np.ndarray, rules: Rules, table: np.ndarray, close=0.3) -> np.
 
 def follow(line: np.ndarray, rules: Rules) -> tuple[Line, float]:
     """The proper road nearest to a measured line, and the largest distance between them."""
-    line, table = np.asarray(line, float), _table(rules)
+    line, table = _alignment(line), _table(rules)
+    if not LineString(line).is_simple or np.array_equal(line[0], line[-1]):
+        raise DrawingError("Split a crossing or closed alignment into open road sections.")
     return _nearest(line, corners(line, rules, table), rules, table)
 
 
@@ -543,7 +575,8 @@ def _nearest(line, way, rules: Rules, table) -> tuple[Line, float]:
 
 def falls(road: Line, s: np.ndarray, camber: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Slope of the left and the right half away from the middle, and the share of the bend."""
-    left, right = np.full(len(s), -camber), np.full(len(s), -camber)
+    left, right = np.zeros(len(s)), np.zeros(len(s))
+    inner_left, inner_right = np.zeros(len(s)), np.zeros(len(s))
     wider = np.zeros(len(s))
     for c in road.curves:
         if not c.radius:
@@ -561,14 +594,19 @@ def falls(road: Line, s: np.ndarray, camber: float) -> tuple[np.ndarray, np.ndar
         out = np.clip(c.lift * np.minimum(share, 1) + camber, 0, None)
         inn = -np.clip(c.lift * full - camber, 0, None)
         if c.angle > 0:
-            left, right = left + inn, right + out
+            inner_left, right = np.minimum(inner_left, inn), np.maximum(right, out)
         else:
-            left, right = left + out, right + inn
-    return left, right, wider
+            left, inner_right = np.maximum(left, out), np.minimum(inner_right, inn)
+    # Overlapping runouts remove the adverse camber only once.
+    return left + inner_left - camber, right + inner_right - camber, wider
 
 
 def setback(radius: float, length: float, stop: float, lane: float) -> float:
     """Free width inside a bend, from the middle of the road. IRC 73 equations 6.7 and 6.8."""
+    if not all(isinstance(x, (float, int, np.number)) and math.isfinite(x)
+               for x in (radius, length, stop, lane)) or not (
+            0 <= lane < radius and length >= 0 and stop > 0):
+        raise DrawingError("Check the sight distance and keep the lane offset below the radius.")
     r = radius - lane
     if length >= stop:
         return radius - r * math.cos(stop / (2 * r))
@@ -661,7 +699,15 @@ def _levels(at, level, speeds: Callable, rules: Rules) -> tuple[Levels, float]:
 
 def climb(s: np.ndarray, ground: np.ndarray, target: np.ndarray, ends: tuple[float, float],
           speeds, rules: Rules) -> tuple[Levels, float]:
-    """The road level with the least earthwork that keeps every rule. Also the gradient used."""
+    """Fit gradients and curves to target levels by weighted squared error."""
+    try:
+        s, ground, target, ends = (np.asarray(a, float) for a in (s, ground, target, ends))
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise DrawingError("Give numeric chainages and levels along the road.") from exc
+    if (s.ndim != 1 or len(s) < 2 or ground.shape != s.shape or target.shape != s.shape
+            or ends.shape != (2,) or not np.isfinite(np.r_[s, ground, target, ends]).all()
+            or s[0] != 0 or (np.diff(s) <= 0).any()):
+        raise DrawingError("Give increasing chainages from zero and a level at each one.")
     length = float(s[-1])
     least = 0.003 if rules.kind.town else 0.0  # kerbed roads must drain along the kerb
     apart = 75 if rules.steep else 60 if rules.kind.town else 150
@@ -681,6 +727,9 @@ def climb(s: np.ndarray, ground: np.ndarray, target: np.ndarray, ends: tuple[flo
             space *= 1.35
     if last is None:
         need = abs(ends[1] - ends[0]) / length * 100
+        if need < 100 * least:
+            raise DrawingError("The end levels leave too little room for the minimum drainage "
+                               "gradient. Check the end levels or lengthen the road.")
         raise DrawingError(
             f"The ground climbs too steeply for this road. Between the ends alone it is "
             f"{need:.1f}%, and {rules.kind.grade[rules.land][1]:g}% is allowed. Choose a longer "

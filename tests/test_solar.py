@@ -1,12 +1,17 @@
 """Hand calculations and independent checks of rooftop solar potential."""
 
+import io
 import math
 import random
 from dataclasses import replace
 from functools import lru_cache
 from time import perf_counter
 
+import ezdxf
+import pypdfium2 as pdfium
 import pytest
+from openpyxl import load_workbook
+from shapely import union_all
 from shapely.geometry import Polygon, box
 
 from plan2cad.model import DrawingError
@@ -202,9 +207,23 @@ def test_drawings_and_exports():
     assert sum(a["kind"] == "area" for a in bars.art) == 12
     assert any(a["layer"] == "HORIZON" for a in path.art)
     assert any("assumed" in str(t["head"]) for t in bars.tables)
-    assert d.to_pdf().startswith(b"%PDF")
-    assert d.to_dxf().startswith(b"  0")
-    assert d.to_xlsx().startswith(b"PK")
+    with pdfium.PdfDocument(d.to_pdf()) as pdf:
+        assert len(pdf) == 3
+    doc = ezdxf.read(io.StringIO(d.to_dxf().decode()))
+    assert doc.units == ezdxf.units.M
+    panels = doc.modelspace().query('LWPOLYLINE[layer=="PV"]')
+    assert len([p for p in panels if p.closed]) == 36
+    for p in panels:
+        if p.closed:
+            # A 1 by 2 metre panel at 20 degrees projects to 1.8794 square metres.
+            assert Polygon(p.get_points("xy")).area == pytest.approx(1.8794, abs=0.0003)
+    book = load_workbook(io.BytesIO(d.to_xlsx()))
+    monthly = next(s for s in book if s.title.startswith("Daily light"))
+    assert [c.value for c in monthly["A"][3:15]] == list(solar.MONTHS)
+    assert sum(c.value for c in monthly["E"][3:15]) == pytest.approx(study.kwh)
+    money = next(s for s in book if s.title.startswith("Value over"))
+    values = {k: v for k, v in money.values}
+    assert values["Net present value, Rs"] == pytest.approx(study.money.npv)
 
 
 @pytest.mark.parametrize("changes", [
@@ -310,3 +329,55 @@ def test_fully_obscured_roof():
     assert study.money.payback is None
     assert study.money.npv == -100000
     assert solar.draw(study).to_pdf().startswith(b"%PDF")
+
+
+def test_sky_between_sample_bearings():
+    field = solar.layout(box(0, 0, 1, 2), PANEL, OPEN, 0)
+    # A triangular skyline covers 10 degrees of azimuth. Its elevation varies linearly
+    # from 0 to 90 and back. The mean of sin² over that range is exactly one half.
+    for centre in (0, 5, 48.5):
+        profile = [((centre-5) % 360, 0), (centre, 90), (centre+5, 0)]
+        shade = solar.shading(field, [Sun(40, centre)], profile)
+        assert shade.sky_view == pytest.approx(1-5/360, abs=1e-5)
+        assert shade.shares == (1,)
+    # Repeated peaks at the old patch centres must not hide the entire hemisphere.
+    profile = [(a, 90 if a % 10 else 0) for a in range(0, 360, 5)]
+    assert solar.shading(field, [], profile).sky_view == pytest.approx(0.5)
+
+
+def test_oblique_row_shade_against_overlapping_projections():
+    module = replace(PANEL, azimuth=155, tilt=35)
+    plan = solar.layout(box(0, 0, 8, 9), module, Sun(55, 155), 0,
+                        [box(2, 1, 3, 8)])
+    rng = random.Random(47)
+    directions = [Sun(rng.uniform(6, 45), rng.uniform(90, 220)) for _ in range(12)]
+    shade = solar.shading(plan, directions, samples=24)
+    # All modules are parallel. Project along the rays onto the roof. The area scale
+    # is common, and only one module per ray receives direct light, even at triple overlaps.
+    a = math.radians(module.azimuth)
+    for s, share in zip(directions, shade.shares):
+        az = math.radians(s.azimuth)
+        projections = []
+        for panel in plan.panels:
+            corners = list(panel.exterior.coords)[:4]
+            front = max(x*math.sin(a)+y*math.cos(a) for x, y in corners)
+            points = []
+            for x, y in corners:
+                inset = front - x*math.sin(a) - y*math.cos(a)
+                rise = inset*math.tan(math.radians(module.tilt))
+                length = rise/math.tan(math.radians(s.elevation))
+                points.append((x-length*math.sin(az), y-length*math.cos(az)))
+            projections.append(Polygon(points))
+        # Snap coincident edges after rotating and projecting adjacent panels.
+        lit = union_all(projections, grid_size=1e-8).area / sum(p.area for p in projections)
+        assert share == pytest.approx(1-lit, abs=0.02)
+
+
+@pytest.mark.parametrize("changes", [
+    {"hour": 24}, {"hour": 0.5}, {"duration": 0}, {"duration": float("nan")},
+    {"diffuse_h": 0.7}, {"extra_h": 0}, {"sun": Sun(-1, 180)},
+])
+def test_invalid_radiation_hour(changes):
+    h = solar.Hour(12, OPEN, 1, 0.6, 0.2, 0.8)
+    with pytest.raises(DrawingError):
+        solar.tilted(replace(h, **changes), 30, 180, 0.2)

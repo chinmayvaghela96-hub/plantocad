@@ -331,21 +331,55 @@ def _rival(e, none, b: _Book, w: int) -> tuple[float, str]:
     return float(much[mine] / much.sum()), b.words[some[int(rest.argmax())]]
 
 
+def level(p: np.ndarray) -> np.ndarray:
+    """A line of writing that climbs or falls, made level: the reader loses the end of it."""
+    h, w = p.shape
+    dark = (255 - p.astype(np.float32)) / 255
+    if w < 2.2 * h or dark.sum() < 20:
+        return p
+    ys, xs = np.nonzero(dark > 0.4)
+    if len(xs) < 20:
+        return p
+    much = dark[ys, xs]
+    unit = max(h / 40, 1.0)
+
+    def sharp(turn):
+        rows = np.floor((ys - np.tan(np.radians(turn)) * xs) / unit).astype(int)
+        return float((np.bincount(rows - rows.min(), much) ** 2).sum())
+
+    turns = np.arange(-12, 12.1, 1.0)
+    most = [sharp(t) for t in turns]
+    k = int(np.argmax(most))
+    if abs(turns[k]) < 1.5 or most[k] < 1.06 * sharp(0.0):
+        return p
+    fall = float(np.tan(np.radians(turns[k])))
+    more = int(np.ceil(abs(fall) * w / 2)) + 1
+    big = cv2.copyMakeBorder(p, more, more, 0, 0, cv2.BORDER_CONSTANT, value=255)
+    out = cv2.warpAffine(big, np.array([[1, 0, 0], [-fall, 1, fall * w / 2]], np.float32),
+                         (w, h + 2 * more), flags=cv2.INTER_LINEAR, borderValue=255)
+    rows = np.flatnonzero((out < 160).any(1))
+    if not len(rows):
+        return p
+    edge = max(4, int(0.12 * (rows[-1] - rows[0] + 1)))
+    return out[max(0, rows[0] - edge):rows[-1] + edge + 1]
+
+
 def read(pieces: list[np.ndarray], names: tuple[str, ...] = ()) -> list[tuple[str, float, str]]:
     """What stands on each picture of one line, how sure it is, and what else it may say if one of
     its sizes was misread. Each one is looked at in three ways. A size or a word that says what to
     do and is not the same in all of them is not sure."""
     looks = []
-    for p in pieces:
+    for p in map(level, pieces):
         low = int(np.clip(cv2.threshold(p, 0, 255, cv2.THRESH_OTSU)[0], 90, 200))
         looks += [p, np.where(p < low, 0, 255).astype(np.uint8),
                   cv2.resize(p, None, fx=1.2, fy=0.92, interpolation=cv2.INTER_AREA)]
-    found = [decode(q, names)[0] for q in words.chances(looks, SIGNS)]
+    both = [decode(q, names) for q in words.chances(looks, SIGNS)]
+    found, miss = [q[0] for q in both], [q[1] if q[0] else np.inf for q in both]
     out = []
     for n in range(len(pieces)):
         ways = found[3 * n:3 * n + 3]
         said = [" ".join(t.text for t in w) for w in ways]
-        best = max(range(3), key=lambda i: (said.count(said[i]), -i))
+        best = max(range(3), key=lambda i: (said.count(said[i]), -miss[3 * n + i], -i))
         tokens = ways[best]
         sure = min((t.sure for t in tokens), default=0.0)
         # Only what would change the plan counts: the sizes, the ways and what to do.

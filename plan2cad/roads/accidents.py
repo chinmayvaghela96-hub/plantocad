@@ -16,6 +16,7 @@ from datetime import date, datetime, time, timedelta
 from difflib import get_close_matches
 from zipfile import ZipFile
 
+import numpy as np
 import shapely
 from openpyxl import load_workbook
 from shapely.geometry import LineString, Point
@@ -63,7 +64,8 @@ class Wish:
     killed: float = 1
     grievous: float = 1
     minor: float = 1
-    # MoRTH screening figures supplied in TASK.md, verify the circular before use.
+    # MoRTH, protocol for black spots on National Highways of 28 October 2015. It counts three
+    # calendar years: set the end to a 31 December for them.
     stretch: float = 500
     years: int = 3
     serious_crashes: int = 5
@@ -245,14 +247,15 @@ def _number(value: str, label: str, low: float = 0, high: float = 1e8) -> float:
 
 
 def _when(day: str, clock: str) -> tuple[date, time]:
-    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%Y-%m-%d %H:%M:%S"):
+    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%d.%m.%Y", "%d %b %Y", "%d %B %Y",
+                "%d-%b-%Y", "%Y-%m-%d %H:%M:%S"):
         try:
-            d = datetime.strptime(day, fmt).date()
+            d = datetime.strptime(day.strip(), fmt).date()
             break
         except ValueError:
             continue
     else:
-        raise ValueError("Give the date as YYYY-MM-DD or DD/MM/YYYY.")
+        raise ValueError("Give the date as DD/MM/YYYY, DD.MM.YYYY or YYYY-MM-DD.")
     for fmt in ("%H:%M", "%H:%M:%S", "%I:%M %p", "%H"):
         try:
             return d, datetime.strptime(clock, fmt).time()
@@ -649,7 +652,35 @@ def _stretches(events: list[Accident], lines: dict[str, LineString], w: Wish) ->
     return sorted(result, key=lambda s: (-s.flagged, -s.score, -s.deaths, s.road, s.start))
 
 
+def places(stretches: list[Stretch]) -> list[Stretch]:
+    """The ranked stretches without those that overlap a worse one: each bad place one time."""
+    out: list[Stretch] = []
+    for s in stretches:
+        if not any(s.road == p.road and s.start < p.end and s.end > p.start for p in out):
+            out.append(s)
+    return out
+
+
 # Analysis -------------------------------------------------------------------
+
+
+def centre_lines(content: bytes, name: str) -> dict[str, LineString]:
+    """The roads of a CAD drawing by their layers, at the coordinates of the file."""
+    from ..site import lists
+
+    layers: dict[str, list] = {}
+    for layer, line in lists.drawn(content, name, True)[1]:
+        layers.setdefault(layer or "0", []).append(line)
+    out = {}
+    for layer, lines in layers.items():
+        whole = shapely.line_merge(shapely.MultiLineString(lines))
+        parts = sorted(shapely.get_parts(whole), key=lambda g: -g.length)
+        for n, line in enumerate(parts, 1):
+            out[layer if len(parts) == 1 else f"{layer} {n}"] = line
+    if not out:
+        raise DrawingError("Draw the middle of each road as one open line, on a layer with the "
+                           "name of the road.")
+    return out
 
 
 def _validate(w: Wish) -> None:
@@ -817,13 +848,20 @@ def draw(found: Found, comparison: Comparison | None = None) -> Drawing:
     margin = max(1, 0.06 * max(max(xs) - min(xs), max(ys) - min(ys)))
     box = min(xs) - margin, min(ys) - margin, max(xs) + margin, max(ys) + margin
     out = Drawing(box, "Road accidents and places to inspect", signs=["Traffic engineer"])
+    worst = places(found.stretches)
+    if worst:
+        bad = [s for s in worst if s.flagged]
+        out.check(None if bad else True, f"{len(bad)} {'place' if len(bad) == 1 else 'places'} "
+                  "that would count as a black spot", "; ".join(
+                      f"{s.road or 'the road'} from {s.start:.0f} to {s.end:.0f} m: {s.serious} "
+                      f"fatal or grievous crashes, {s.deaths} deaths" for s in bad[:5]))
     out.check(None, f"{len(found.events)} crashes used, {len(found.omitted)} rows left out",
               "Check duplicates and completeness of reporting before a site visit.")
     out.check(None, f"{sum(e.killed for e in found.events)} killed, "
               f"{sum(e.grievous for e in found.events)} grievous injuries, "
               f"{sum(e.minor for e in found.events)} minor injuries")
     if found.period:
-        out.check(None, f"{found.period[0]} through {found.period[1]} inclusive",
+        out.check(None, f"From {found.period[0]:%d.%m.%Y} to {found.period[1]:%d.%m.%Y}",
                   "End supplied by user" if w.end else "Ends on the last usable crash date")
     out.notes.extend(found.notes)
     out.notes += [
@@ -842,6 +880,10 @@ def draw(found: Found, comparison: Comparison | None = None) -> Drawing:
             band = math.ceil(3 * (s.density / top)) if top else 0
             name, colour, _ = colours[band]
             out.line(s.line.coords, f"DENSITY-{name}", colour, 1.2)
+        r = out.mm(0.7)
+        for x, y in points:
+            out.line([(x - r, y), (x, y + r), (x + r, y), (x, y - r)], "CRASH", "#16202a", 0.2,
+                     closed=True)
         labels = []
         for rank, s in enumerate(pieces, 1):
             if len(labels) == 12:
@@ -852,6 +894,21 @@ def draw(found: Found, comparison: Comparison | None = None) -> Drawing:
             if all(mid.distance(q) > out.mm(12) for q in labels):
                 out.text((mid.x, mid.y + out.mm(3)), str(rank), "RANK", bold=True, halo=True)
                 labels.append(mid)
+        longest: dict[str, Piece] = {}
+        for s in pieces:
+            if s.road not in longest or s.start < longest[s.road].start:
+                longest[s.road] = s
+        for road, s in longest.items():
+            a, b = (np.array(s.line.coords[i], float) for i in (0, -1))
+            turn = math.degrees(math.atan2(*(b - a)[::-1]))
+            n = np.array([-(b - a)[1], (b - a)[0]]) / max(float(np.hypot(*(b - a))), 1e-9)
+            n = n if n[1] < 0 or n[1] == 0 and n[0] > 0 else -n
+            whole = [p for q in pieces if q.road == road for p in q.line.coords]
+            mid = np.mean(whole, axis=0)
+            near = min((q for q in pieces if q.road == road), key=lambda q: math.dist(
+                q.line.interpolate(0.5, normalized=True).coords[0], mid))
+            at = np.array(near.line.interpolate(0.5, normalized=True).coords[0]) + n * out.mm(5)
+            out.text(tuple(at), road, "ROAD-NAME", 2.6, turn=turn, halo=True)
         out.notes += [
             f"Crashes/km, grey zero, blue to {1000 * top / 3:.3g}, amber to "
             f"{2000 * top / 3:.3g}, red above. Labels give selected piece ranks.",
@@ -883,16 +940,17 @@ def draw(found: Found, comparison: Comparison | None = None) -> Drawing:
             out.text((0, 0), "No mapped coordinates", "NOTE")
     if found.stretches:
         out.notes += [
-            f"MoRTH black spot screening inputs from the brief, {w.stretch:g} m over "
+            f"Black spot by the MoRTH protocol for National Highways of 2015, {w.stretch:g} m over "
             f"{w.years} years, {w.serious_crashes} fatal or grievous crashes or "
-            f"{w.deaths} deaths. Verify the circular, road class and full reporting period.",
-            "Windows can overlap. Each row covers a maximal group along one named route. "
+            f"{w.deaths} deaths. It counts calendar years: end on a 31 December for them. Other "
+            "roads may have other limits.",
+            "Each row is the worst stretch of its place; stretches that overlap it are left out. "
             "Short routes stop at their ends. A flag is a suggestion for inspection only.",
         ]
         out.table("Ranked stretches", ["Rank", "Road", "From m", "To m", "Crashes",
                                         "Fatal or grievous", "Deaths", "Score", "Inspect"],
                   [[i, s.road, s.start, s.end, s.count, s.serious, s.deaths, s.score,
-                    "Yes" if s.flagged else "No"] for i, s in enumerate(found.stretches, 1)],
+                    "Yes" if s.flagged else "No"] for i, s in enumerate(worst, 1)],
                   digits=4)
         out.tables[-1]["wide"] = True
     if comparison:

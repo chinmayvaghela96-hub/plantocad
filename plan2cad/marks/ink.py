@@ -1,6 +1,9 @@
 """Tell the pen from the print, and the strokes of the pen from each other."""
 
+import math
 from dataclasses import dataclass, field
+from functools import lru_cache
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -248,6 +251,68 @@ def _filled(p, a, b, near) -> float:
     return len(hit) / bins
 
 
+KINDS = ("other", "cross", "arrow", "loop", "line")  # what the small network tells apart
+
+
+def small(part: np.ndarray, side: int = 40) -> np.ndarray:
+    """One piece of ink in a square of a fixed size, 0 to 1."""
+    h, w = part.shape
+    k = (side - 4) / max(h, w)
+    wide, high = max(1, round(w * k)), max(1, round(h * k))
+    fit = cv2.resize(part.astype(np.uint8) * 255, (wide, high),
+                     interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_LINEAR)
+    out = np.zeros((side, side), np.float32)
+    y, x = (side - high) // 2, (side - wide) // 2
+    out[y:y + high, x:x + wide] = fit / 255
+    return out
+
+
+@lru_cache(maxsize=1)
+def _net():
+    import onnxruntime
+
+    options = onnxruntime.SessionOptions()
+    options.intra_op_num_threads = 1
+    return onnxruntime.InferenceSession(str(Path(__file__).with_name("shapes.onnx")), options,
+                                        providers=["CPUExecutionProvider"])
+
+
+def looks(parts: list[np.ndarray]) -> np.ndarray:
+    """How likely each piece of ink is each of KINDS."""
+    if not parts:
+        return np.zeros((0, len(KINDS)), np.float32)
+    return _net().run(None, {"ink": np.stack([small(p) for p in parts])[:, None]})[0]
+
+
+def crossed(shapes: list[Mark]) -> list[Mark]:
+    """The same shapes, with the crosses that are too small or too thick for ``_cross``, and
+    without the letters it takes for one and the lines that are a word that ran together."""
+    doubt = [n for n, s in enumerate(shapes) if s.size < 260
+             and s.box[2] - s.box[0] > 8 and s.box[3] - s.box[1] > 8]
+    out = list(shapes)
+    # How wide the pen writes, from the long strokes.
+    wide = [s.ink.sum() / s.size for s in shapes if s.kind in ("line", "arrow") and s.size > 60]
+    pen = float(np.quantile(wide, 0.3)) if len(wide) > 3 else 0.0
+    for n, p in zip(doubt, looks([shapes[n].ink for n in doubt])):
+        much = float(p[KINDS.index("cross")])
+        s = shapes[n]
+        thick = s.ink.sum() / max(s.size, 1)
+        if s.kind == "cross":
+            if much < 0.02 and p[KINDS.index("other")] > 0.97:  # a K has two strokes that meet
+                out[n] = Mark("other", s.box, s.ink, 0.3)
+        elif much > 0.9:
+            out[n] = Mark("cross", s.box, s.ink, much)
+        elif s.kind in ("line", "arrow"):
+            letters = float(p[KINDS.index("other")])
+            stroke = max(float(p[KINDS.index(k)]) for k in ("line", "arrow"))
+            # A word that ran together is a wide bar. The surer the picture, the less it takes.
+            bar = pen and thick > 0.07 * s.size and thick > pen * (
+                1.3 if letters > 0.7 else 1.65 if stroke < 0.8 else math.inf)
+            if bar or s.kind == "line" and thick > 0.12 * s.size and letters > 0.6:
+                out[n] = Mark("other", s.box, s.ink, 0.3)
+    return out
+
+
 def shape_of(box, part: np.ndarray) -> Mark:
     """What one piece of ink is."""
     h, w = part.shape
@@ -285,6 +350,11 @@ def shape_of(box, part: np.ndarray) -> Mark:
         arrow = None
     if arrow and off.max() < 0.12 * long:
         return Mark("arrow", box, part, arrow[2], [back(arrow[0]), back(arrow[1])])
+    # Twice as much stroke as length, and room between: a flat ring round a window.
+    if off.max() < 0.12 * long and len(p) > 1.6 * long and off.max() > 0.02 * long + 1.5:
+        ring = _loop(small, bone, tips, size)
+        if ring is not None:
+            return Mark("loop", box, part, ring[1], ring=(ring[0] - 2) / k + o)
     # A line drawn over the same way more than once is still a line.
     if off.max() < 0.075 * long and len(p) < 2.6 * long:
         return Mark("line", box, part, 1 - 4 * float(off.max()) / long, [back(a), back(b)])
@@ -305,10 +375,70 @@ def shape_of(box, part: np.ndarray) -> Mark:
     return Mark("other", box, part, 0.3)
 
 
+def ring_of(s: Mark) -> Mark | None:
+    """A ring of which a part is gone, because it ran through words: the ellipse that the rest
+    lies on, if there is one."""
+    if s.kind == "loop" or min(s.ink.shape) < 12:
+        return s if s.kind == "loop" else None
+    ys, xs = np.nonzero(thin(cv2.morphologyEx(np.pad(s.ink.astype(np.uint8), 2),
+                                              cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))))
+    if len(xs) < 30:
+        return None
+    p = np.column_stack([xs, ys]).astype(np.float32)
+    (cx, cy), (wide, high), turn = cv2.fitEllipse(p)
+    if not (min(wide, high) > 0.04 * max(wide, high) > 0 and max(wide, high) < 2.2 * s.size):
+        return None
+    a = np.radians(turn)
+    q = (p - (cx, cy)) @ np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]]) / (
+        wide / 2, high / 2)
+    off = np.abs(np.hypot(*q.T) - 1) * min(wide, high) / 2
+    seen = len(np.unique((np.degrees(np.arctan2(*q.T[::-1])) // 15).astype(int)))
+    if np.quantile(off, 0.9) > 0.05 * max(wide, high) + 1.5 or seen < 14:  # of 24
+        return None
+    t = np.linspace(0, 2 * np.pi, 48, endpoint=False)
+    ring = np.column_stack([np.cos(t) * wide / 2, np.sin(t) * high / 2]) @ np.array(
+        [[np.cos(a), np.sin(a)], [-np.sin(a), np.cos(a)]]) + (cx, cy)
+    return Mark("loop", s.box, s.ink, 0.8, ring=ring - 2 + np.array(s.box[:2], float))
+
+
+def _both(s: Mark, t: Mark) -> tuple[tuple[int, int, int, int], np.ndarray]:
+    x0, y0 = min(s.box[0], t.box[0]), min(s.box[1], t.box[1])
+    x1, y1 = max(s.box[2], t.box[2]), max(s.box[3], t.box[3])
+    both = np.zeros((y1 - y0, x1 - x0), bool)
+    for m in (s, t):
+        a, b, c, d = m.box
+        both[b - y0:d - y0, a - x0:c - x0] |= m.ink > 0
+    return (x0, y0, x1, y1), both
+
+
+def _halves(shapes: list[Mark]) -> list[Mark]:
+    """Two long strokes side by side that are the two halves of one flat ring."""
+    out = list(shapes)
+    lines = sorted((s for s in shapes if s.kind in ("line", "arrow") and s.size > 40),
+                   key=lambda s: -s.size)
+    for i, s in enumerate(lines):
+        for t in lines[i + 1:]:
+            if not (any(s is o for o in out) and any(t is o for o in out)) or \
+                    t.size < 0.4 * s.size:
+                continue
+            a, b = np.array(s.ends)
+            way = (b - a) / max(np.hypot(*(b - a)), 1e-9)
+            c, d = np.array(t.ends) - a
+            along = sorted((float(c @ way), float(d @ way)))
+            aside = abs(c[0] * way[1] - c[1] * way[0]), abs(d[0] * way[1] - d[1] * way[0])
+            if max(aside) > 0.3 * s.size or along[0] < -0.35 * s.size or \
+                    along[1] > 1.35 * s.size or along[1] - along[0] < 0.9 * t.size:
+                continue
+            ring = ring_of(Mark("other", *_both(s, t), 0.5))
+            if ring is not None:
+                out = [m for m in out if m is not s and m is not t] + [ring]
+    return out
+
+
 def lengthened(shapes: list[Mark], under: np.ndarray, most: float) -> list[Mark]:
     """Pieces of one straight stroke that the print cut in two are one stroke again. ``under``:
     the lines of the print. ``most``: the widest gap, in pixels."""
-    out, apart = list(shapes), set()  # strokes that were tried and are two
+    out, apart = _halves(shapes), set()  # strokes that were tried and are two
     while True:
         lines = [s for s in out if s.kind in ("line", "arrow") and len(s.ends) == 2]
         best = None
@@ -345,13 +475,7 @@ def lengthened(shapes: list[Mark], under: np.ndarray, most: float) -> list[Mark]
         if best is None:
             return out
         _, s, t = best
-        x0, y0 = min(s.box[0], t.box[0]), min(s.box[1], t.box[1])
-        x1, y1 = max(s.box[2], t.box[2]), max(s.box[3], t.box[3])
-        both = np.zeros((y1 - y0, x1 - x0), bool)
-        for m in (s, t):
-            a, b, c, d = m.box
-            both[b - y0:d - y0, a - x0:c - x0] |= m.ink > 0
-        one = shape_of((x0, y0, x1, y1), both)
+        one = shape_of(*_both(s, t))
         if one.kind not in ("line", "arrow"):
             apart |= {(id(s), id(t)), (id(t), id(s))}
             continue

@@ -198,6 +198,47 @@ def test_daylight_page():
     assert "sill" in bad("daylight", sill=2.5)
 
 
+def test_accidents_page():
+    roads = {"plan": ("roads.dxf", (EXAMPLES / "accident-roads.dxf").read_bytes())}
+    text = (EXAMPLES / "accidents.csv").read_bytes()
+
+    def ask_(status=200, content=text, files=roads, **values):
+        got = client.post("/api/accidents", files={"file": ("a.csv", content), **files},
+                          data=values)
+        assert got.status_code == status, got.text[:300]
+        return got.json()
+
+    made = ask_()
+    rows = text.decode().splitlines()[1:]
+    assert made["facts"]["safety.accidents"] == len(rows)
+    assert made["facts"]["safety.killed"] == sum(int(r.split(",")[2]) for r in rows)
+    worst = table(made, "Ranked stretches")
+    assert worst[0][1] == "RING-ROAD" and worst[0][-1] == "Yes"  # where the example puts them
+    assert float(worst[0][2]) < 1900 < float(worst[0][3])
+    ring = sorted((float(r[2]), float(r[3])) for r in worst if r[1] == "RING-ROAD")
+    assert all(a[1] <= b[0] for a, b in zip(ring, ring[1:]))  # every bad place one time
+    assert ask_(last="31.12.2025")["facts"] == made["facts"]
+    assert table(ask_(changed="01.07.2024"), "Before and after")
+    assert "Type at least" in ask_(422, traffic="RING-ROAD, 20000")["detail"]
+    assert "is no date" in ask_(422, last="soon")["detail"]
+    assert "Open the drawing" in ask_(422, files={}, traffic="A, 1\nB, 2")["detail"]
+    dotted = b"Date,Time,Killed,Grievous,Minor,Vehicles,Kind,X,Y\n"
+    for day in ("09.01.2023", "09/01/2023", "09-01-2023", "2023-01-09", "9 Jan 2023"):
+        got = ask_(content=dotted + f"{day},12:47,1,0,0,Car,Head on,64.9,-0.5".encode())
+        assert got["facts"]["safety.accidents"] == 1 and "09.01.2023" in str(got["checks"]), day
+
+
+def test_signals_page():
+    made = good("signals", "signals.csv")
+    assert made["sheet"] == 1 and made["facts"]["signal.junctions"] == 3
+    assert made["facts"]["signal.wave"] > 20
+    assert made["sheets"][1:] == [f"Green wave, {p}" for p in ("Morning", "Midday", "Evening")]
+    one_way = good("signals", "signals.csv", favour="out", sheet=2)
+    assert one_way["sheet"] == 2 and table(one_way, "Offsets")
+    assert "steps of 5" in bad("signals", "signals.csv", cycle=33)
+    assert "headings" in bad("signals", "accidents.csv")
+
+
 def test_noise_page():
     now = good("noise")
     assert now["sheets"] == ["Now"]

@@ -350,3 +350,50 @@ def test_the_quick_join_gives_the_same_shapes(seed):
     slow, quick = safe.union_all(walls, 0.001), safe.union_apart(walls, 0.001)
     assert quick.is_valid and len(quick.geoms) == len(shapely.get_parts(slow))
     assert quick.hausdorff_distance(slow) < 0.0015
+
+
+def corner_door(beyond=False):
+    """The two rooms, with the door of the middle wall right at the outer wall: the reader ends the
+    middle wall at the door, which then stands in no wall."""
+    m = make([((0, 0.1), (8.4, 0.1), 0.2), ((0, 4.3), (8.4, 4.3), 0.2),
+              ((0.1, 0), (0.1, 4.4), 0.2), ((8.3, 0), (8.3, 4.4), 0.2),
+              ((4.2, 0 if beyond else 1.1), (4.2, 0.2 if beyond else 4.4), 0.1)])
+    if beyond:
+        i = m.fresh("wall")
+        m.elements[i] = Element(i, "wall", bar((4.2, 1.1), (4.2, 4.4), 0.1), (4.2, 1.1),
+                                (4.2, 4.4), 0.1)
+    door = Element(m.fresh("door"), "door", bar((4.2, 0.2), (4.2, 1.1), 0.1), (4.2, 0.2),
+                   (4.2, 1.1), 0.1)
+    walls = list(m.elements.values())
+    whole = shapely.union_all([e.shape for e in (*walls, door)])
+    walls, openings = elements._house(m, walls, [door], whole)
+    m.elements = {e.id: e for e in (*walls, *openings)}
+    return m, door.id, whole
+
+
+@pytest.mark.parametrize("beyond", [False, True])
+def test_a_door_in_a_corner_stands_in_the_wall_that_runs_on(beyond):
+    m, door, whole = corner_door(beyond)
+    host = m.elements[m.elements[door].host]
+    assert host.long == pytest.approx(4.4) and len(m.of("wall")) == 5  # one wall, not two pieces
+    assert shapely.union_all([e.shape for e in m.elements.values()]).symmetric_difference(
+        whole).area < 1e-6
+    # Wider away from the corner, never into the outer wall.
+    got = change.apply(m, [{"op": "width", "id": door, "width": 1.0}])
+    assert got.ok
+    ys = sorted((got.model.elements[door].a[1], got.model.elements[door].b[1]))
+    assert ys == pytest.approx([0.2, 1.2])
+    assert change.apply(m, [{"op": "slide", "id": door, "to": [4.2, 2.0]}]).ok
+    moved = change.apply(m, [{"op": "move", "id": host.id, "by": 0.5}])  # takes its door along
+    assert abs(moved.model.elements[door].a[0] - 4.2) == pytest.approx(0.5)
+
+
+def test_a_window_that_fills_the_way_between_two_walls_gets_a_wall_of_its_own():
+    m = make([((0, 0), (0, 3), 0.2), ((1.6, 0), (1.6, 3), 0.2)])
+    o = Element(m.fresh("window"), "window", bar((0.1, 1), (1.5, 1), 0.2), (0.1, 1), (1.5, 1), 0.2)
+    whole = shapely.union_all([e.shape for e in (*m.elements.values(), o)])
+    walls, openings = elements._house(m, list(m.elements.values()), [o], whole)
+    m.elements = {e.id: e for e in (*walls, *openings)}
+    assert len(walls) == 3 and openings[0].host == walls[2].id
+    got = change.apply(m, [{"op": "width", "id": o.id, "width": 1.0}])
+    assert got.ok and got.model.elements[o.id].long == pytest.approx(1.0)

@@ -7,7 +7,7 @@ always add up to its overall size.
 
 import math
 import re
-from collections import Counter, defaultdict
+from collections import defaultdict
 from dataclasses import asdict, dataclass
 
 import numpy as np
@@ -86,8 +86,8 @@ def _main_angle(runs) -> float:
         (math.degrees(math.atan2(r.direction[1], r.direction[0])) + 45) % 90 - 45
         for r in runs
     ]
-    near = [a for a in exact if abs((a - best + 45) % 90 - 45) < 0.2]
-    return sum(near) / len(near) if near else best
+    near = [(a - best + 45) % 90 - 45 for a in exact if abs((a - best + 45) % 90 - 45) < 0.2]
+    return (best + sum(near) / len(near) + 45) % 90 - 45 if near else best
 
 
 def _rooms(plan: cad.Layout) -> tuple[list[Polygon], int]:
@@ -134,12 +134,12 @@ def _rooms(plan: cad.Layout) -> tuple[list[Polygon], int]:
                  if i in found and room.intersection(found[i]).area > 0.9 * found[i].area]
         if any(r.area > 0.9 * room.area for r in inner):
             continue
-        if inner:
-            if parts is None:
-                parts = cad._polygons(closed, 0)
-                walls = shapely.STRtree(parts)
-            built = [Polygon(parts[i].exterior)
-                     for i in sorted(walls.query(room, predicate="contains"))]
+        if parts is None:
+            parts = cad._polygons(closed, 0)
+            walls = shapely.STRtree(parts)
+        built = [Polygon(parts[i].exterior)
+                 for i in sorted(walls.query(room, predicate="contains"))]
+        if inner or built:
             left = cad._polygons(room.difference(shapely.union_all([*inner, *built])), 0.8)
             if not left:
                 continue
@@ -358,7 +358,7 @@ def _numbered(plan, texts: list[tuple[Item, Point]]) -> list[tuple[cad.Opening, 
         for n, o in enumerate(plan.openings)
         for i, (item, p) in enumerate(texts)
         if _TAG.match(item.text.strip())
-        and (item.text.strip()[0].upper() in "DSF") == (o.kind == "door")
+        and bool(re.match(r"(?:D|SD|FD|MD)", item.text.strip(), re.I)) == (o.kind == "door")
     )
     used: set[int] = set()
     for distance, n, i in pairs:
@@ -405,15 +405,17 @@ def _numbered(plan, texts: list[tuple[Item, Point]]) -> list[tuple[cad.Opening, 
 
 
 def _schedule(tagged, units: str) -> tuple[list[dict], list[str]]:
-    groups: dict[str, list] = defaultdict(list)
+    groups: dict[tuple[str, str], list] = defaultdict(list)
+    kinds = defaultdict(set)
     for opening, tag, kind in tagged:
-        groups[tag].append((opening.width * 1000, kind))
-    rows, doubts = [], []
+        groups[tag, kind].append(opening.width * 1000)
+        kinds[tag].add(kind)
+    rows = []
+    doubts = [f"Tag {tag} is used for different kinds of openings."
+              for tag, found in kinds.items() if len(found) > 1]
     door_height, window_sill, window_head, vent_sill = _HEIGHTS[units]
     order = {"door": 0, "window": 1, "ventilator": 2}
-    for tag, found in groups.items():
-        widths = [w for w, _ in found]
-        kind = Counter(k for _, k in found).most_common(1)[0][0]
+    for (tag, kind), widths in groups.items():
         if max(widths) - min(widths) > 25:
             doubts.append(f"Tag {tag} is used for openings of different widths "
                           f"({min(widths):.0f} to {max(widths):.0f} mm).")
@@ -421,7 +423,7 @@ def _schedule(tagged, units: str) -> tuple[list[dict], list[str]]:
         head = door_height if kind == "door" else window_head
         rows.append({
             "tag": tag, "kind": kind, "width": round(sum(widths) / len(widths), 1),
-            "height": head - sill, "sill": sill, "count": len(found),
+            "height": head - sill, "sill": sill, "count": len(widths),
         })
     rows.sort(key=lambda r: (order[r["kind"]], len(r["tag"]), r["tag"]))
     return rows, doubts

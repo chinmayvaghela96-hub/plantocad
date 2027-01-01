@@ -41,6 +41,7 @@ packages = ["plan2cad", "plan2cad.cost", "plan2cad.edit", "plan2cad.gis", "plan2
 plan2cad = ["static/*", "static/*/*"]
 "plan2cad.cost" = ["*.json"]
 "plan2cad.paper" = ["*.onnx"]
+"plan2cad.marks" = ["*.onnx"]
 "plan2cad.roads" = ["*.json", "*.onnx"]
 "plan2cad.site" = ["*.json", "*.json.gz"]
 "plan2cad.sun" = ["*.json"]

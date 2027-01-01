@@ -1,0 +1,12 @@
+Junction,At m,Road,Phase,Width m,Slope %,People cross m,Way,Green now s,Morning,Midday,Evening
+Library,0,Main road from west,1,7,0,8,out,40,1180,620,860
+Library,0,Main road from east,1,7,0,8,in,40,760,580,1210
+Library,0,Library road from north,2,5.5,0,14,,30,420,250,380
+Library,0,Library road from south,2,5.5,0,14,,30,310,240,350
+Market,420,Main road from west,1,7,0,9,out,35,1090,560,800
+Market,420,Main road from east,1,7,0,9,in,35,720,560,1130
+Market,420,Market road,2,7,0,14,,35,690,540,820
+Lake,870,Main road from west,1,7,1,8,out,35,980,520,760
+Lake,870,Main road from east,1,7,-1,8,in,35,700,540,1080
+Lake,870,Lake road,2,5.5,0,14,,35,380,210,360
+Lake,870,Right turns from west,3,3.5,0,0,,15,210,120,180

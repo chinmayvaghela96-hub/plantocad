@@ -596,6 +596,7 @@ def layout(items: list[Item], mm_per_unit: float, box: list[float] | None = None
     _close_rooms(plan, near, rooms, (ox, oy), k)
     _finish_rooms(plan, near, rooms, (ox, oy), k)
     _put_back(plan, waiting)
+    plan.openings = cad_export._once(plan.openings)  # a door that closes a room may stand
     if key[0]:
         _remember(key, ((plan, bounds), (ox, oy)))
     return plan, (ox, oy), near

@@ -64,6 +64,12 @@ FACTS = [
     Fact("solar.yield", "Units a year for each kWp", "kWh", low=0, high=10_000),
     Fact("solar.kwp", "Solar power", "kWp", digits=2),
     Fact("solar.kwh", "Solar electricity in a year", "kWh"),
+    Fact("safety.accidents", "Accidents in the period", "accidents"),
+    Fact("safety.killed", "Killed in them", "people"),
+    Fact("safety.spots", "Places that would count as black spots", "places"),
+    Fact("signal.junctions", "Junctions with signals", "junctions"),
+    Fact("signal.wait", "Lost by a driver at a signal, worst period", "s", digits=1),
+    Fact("signal.wave", "Green wave in every period, at least", "s"),
     Fact("schedule.days", "Days to build, by the calendar", "days", low=1, high=100_000),
 ]
 

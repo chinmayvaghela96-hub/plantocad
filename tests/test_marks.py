@@ -115,6 +115,42 @@ def test_a_small_thick_cross(size, wide):
     assert ink.shape_of((0, 0, size + 8, size + 8), m > 0).kind == "cross"
 
 
+def _drawn(size, draw):
+    m = np.zeros((size, size), np.uint8)
+    draw(m)
+    ys, xs = np.nonzero(m)
+    box = (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1)
+    part = m[box[1]:box[3], box[0]:box[2]] > 0
+    return ink.shape_of(box, part)
+
+
+@pytest.mark.parametrize("size", [24, 32, 44, 70])
+@pytest.mark.parametrize("turn", [0, 20, 45, 70])
+def test_a_cross_of_a_thick_pen_is_told_from_an_arrow_and_letters(size, turn):
+    def cross(m):
+        for a in (turn, turn + 80):
+            d = np.array([math.cos(math.radians(a)), math.sin(math.radians(a))]) * size / 2
+            cv2.line(m, tuple(np.round(60 - d).astype(int).tolist()),
+                     tuple(np.round(60 + d).astype(int).tolist()), 1, max(4, size // 6))
+
+    def letter(sign):
+        return lambda m: cv2.putText(m, sign, (30, 90), 0, size / 24, 1, max(3, size // 9))
+
+    assert ink.crossed([_drawn(120, cross)])[0].kind == "cross"
+    for sign in "KYTL47":
+        assert ink.crossed([_drawn(150, letter(sign))])[0].kind != "cross", sign
+
+
+def test_a_word_that_ran_together_is_no_line():
+    pen = [_drawn(300, lambda m, y=y: cv2.line(m, (20, y), (260, y + 60), 1, 3))
+           for y in (20, 60, 100, 140)]
+    assert {s.kind for s in ink.crossed(pen)} == {"line"}
+    word = _drawn(300, lambda m: cv2.putText(m, "remove", (20, 150), 0, 0.9, 1, 9))
+    word.kind = "line"  # what the thinned middle of such a word looks like
+    said = ink.crossed([*pen, word])
+    assert [s.kind for s in said] == ["line"] * 4 + ["other"]
+
+
 def test_the_other_strokes():
     def kind(*lines):
         m = np.zeros((280, 280), np.uint8)

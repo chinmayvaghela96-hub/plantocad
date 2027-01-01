@@ -41,6 +41,8 @@ const Work = (() => {
     vastu: { label: "Vastu", name: "Vastu of the rooms", page: "/vastu", icon: "vastu", text: "Which direction every room lies in, and which rooms could change places.", words: "vastu vaastu direction north pooja shastra" },
     daylight: { label: "Daylight", name: "Daylight in a room", page: "/daylight", icon: "daylight", text: "Where a room is bright and dark, and which window helps most.", words: "daylight factor lux window sky light" },
     noise: { label: "Noise", name: "Road noise map", page: "/noise", icon: "noise", text: "How loud it is at every building, and what a wall would change.", words: "noise sound decibel barrier traffic acoustic" },
+    signals: { label: "Signals", name: "Signal timings and green wave", page: "/signals", icon: "signal", text: "Greens for each part of the day, and signals along a road that work together.", words: "signal timing cycle green wave offset coordination webster traffic light phase" },
+    accidents: { label: "Accidents", name: "Road accidents and black spots", page: "/accidents", icon: "crash", text: "Where accidents happen, and whether it is more than chance.", words: "accident crash black spot hotspot safety police fatal traffic" },
     solar: { label: "Solar", name: "Solar panels on the roof", page: "/solar", icon: "solar", text: "Panels, shadows, units a month and pay back.", words: "solar pv photovoltaic rooftop energy electricity" },
     schedule: { label: "Schedule", name: "Construction schedule and cash flow", page: "/schedule", icon: "bars", text: "Days, critical works, monsoon, crews and the money by month.", words: "gantt cpm programme critical path project planning cash flow bar chart" },
     approval: { label: "Approval", name: "Approval drawings with Form 6A", page: "/approval", icon: "stamp", pic: "approval", text: "The whole set for the building permission.", words: "permission submission municipal auda amc form" },
@@ -67,9 +69,9 @@ const Work = (() => {
   // From the city to the room: seven scales, and at each one the tools that belong to it. The first ones
   // stand in the bar; all of them are in the list of the scale. ratio: where the scale begins on the rule.
   const SCALES = [
-    { id: "city", name: "City", line: "Who owns what, and which street goes where", ratio: 60000, tools: ["scheme", "landuse", "people", "needs", "highway", "gis"] },
+    { id: "city", name: "City", line: "Who owns what, and which street goes where", ratio: 60000, tools: ["scheme", "landuse", "people", "needs", "highway", "accidents", "gis"] },
     { id: "near", name: "Neighbourhood", line: "Sun, wind, ground and what stands round the plot", ratio: 4000, tools: ["site", "landuse", "layout", "survey", "noise", "people", "needs", "scheme", "gis"] },
-    { id: "site", name: "Site", line: "Junctions, streets and the lines on them", ratio: 600, tools: ["junction", "count", "report", "street", "swept", "highway", "marking", "storm", "noise", "survey"] },
+    { id: "site", name: "Site", line: "Junctions, streets and the lines on them", ratio: 600, tools: ["junction", "count", "report", "street", "swept", "highway", "signals", "marking", "storm", "noise", "accidents", "survey"] },
     { id: "plot", name: "Plot", line: "What the rules allow, and where the building stands", ratio: 220, tools: ["plot", "parking", "spaces", "storm", "swept", "layout", "approval", "complete", "survey"] },
     { id: "building", name: "Building", line: "All floors, one over the other", ratio: 140, tools: ["three", "floors", "lift", "cut", "model", "sheets", "amounts", "schedule", "water", "solar", "compare", "update", "approval"] },
     { id: "floor", name: "Floor", line: "Drawn to the millimetre", ratio: 90, tools: ["open", "select", "wall", "door", "window", "check", "options", "sizes", "marks", "letter", "type", "doubts", "figures", "size", "lines", "versions", "rules", "mistakes", "vastu", "air", "cad", "details", "recent"] },
@@ -80,6 +82,8 @@ const Work = (() => {
     wind: "M2 8h12a3 3 0 1 0-3-3M2 12h17a3 3 0 1 1-3 3M2 16h8a3 3 0 1 1-3 3",
     school: "M12 3 23 8 12 13 1 8ZM5 10v6c0 2 3 4 7 4s7-2 7-4v-6M23 8v7",
     rain: "M7 14a5 5 0 0 1 0-10 6 6 0 0 1 11 2 4 4 0 0 1 0 8ZM8 17l-1 4m6-4-1 4m6-4-1 4", vastu: "M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18", daylight: "M3 3h8v18H3zM3 12h8M14 7l7-3M14 12h8M14 17l7 3", noise: "M3 9v6h4l5 5V4L7 9ZM16 9a4 4 0 0 1 0 6M19 6a9 9 0 0 1 0 12",
+    signal: "M8 3h8v18H8ZM12 7.500v.010M12 12v.010M12 16.500v.010M4 7h4M16 7h4M4 13h4M16 13h4",
+    crash: "M12 3 22 20H2ZM12 9v5M12 17v.500",
     solar: "M6 10h15l-3 11H3ZM11 10 8.500 21M16 10l-2.500 11M4.500 15.500h15M5 2v3M1 4l2 2M9 4 7 6", bars: "M3 5h8M7 12h9M12 19h9M3 2v20",
     water: "M12 2C8 8 5 11.500 5 15a7 7 0 0 0 14 0C19 11.500 16 8 12 2ZM9 16a3 3 0 0 0 3 3",
     down: "M6 9l6 6 6-6", next: "M9 5l7 7-7 7", close: "M5 5l14 14M19 5 5 19", search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6",

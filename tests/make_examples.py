@@ -280,6 +280,45 @@ def new_road() -> tuple[bytes, bytes]:
             "\n".join(["Point,Easting,Northing,Radius", *corners]).encode())
 
 
+def accident_list() -> tuple[bytes, bytes]:
+    """Three invented roads and three years of invented accidents: most of them anywhere, some
+    in one bad place on the ring road."""
+    import datetime as dt
+
+    ways = {"RING-ROAD": [(0, 0), (900, 60), (1900, 40), (2900, 180), (3800, 160)],
+            "STATION-ROAD": [(900, 60), (960, 700), (930, 1500)],
+            "MARKET-ROAD": [(2900, 180), (2860, 800), (3000, 1450)]}
+    doc = ezdxf.new()
+    doc.units = 6
+    for name, way in ways.items():
+        doc.layers.add(name)
+        doc.modelspace().add_lwpolyline(way, dxfattribs={"layer": name})
+    rng = np.random.default_rng(28)
+    lines = {n: LineString(w) for n, w in ways.items()}
+    spots = [("RING-ROAD", rng.uniform(0, lines["RING-ROAD"].length)) for _ in range(16)]
+    spots += [("RING-ROAD", 1900 + rng.normal(0, 70)) for _ in range(17)]
+    spots += [(n, rng.uniform(0, lines[n].length)) for n in ("STATION-ROAD", "MARKET-ROAD")
+              for _ in range(6)]
+    rows, busy = [], [1, 1, 1, 1, 1, 2, 3, 4, 6, 6, 5, 4, 4, 4, 4, 5, 6, 8, 10, 10, 9, 7, 4, 2]
+    for name, s in spots:
+        at = lines[name].interpolate(s)
+        x, y = at.x + rng.normal(0, 4), at.y + rng.normal(0, 4)
+        day = dt.date(2023, 1, 1) + dt.timedelta(days=int(rng.integers(0, 1096)))
+        hour = rng.choice(24, p=np.array(busy) / sum(busy))
+        kind = rng.choice(["Pedestrian", "Rear end", "Head on", "Side swipe", "Overturned"],
+                          p=[0.3, 0.25, 0.12, 0.23, 0.1])
+        who = "Two-wheeler" if kind == "Pedestrian" else rng.choice(
+            ["Two-wheeler+Car", "Two-wheeler+Truck", "Car+Auto", "Two-wheeler+Bus"])
+        killed = int(rng.random() < 0.22)
+        grievous = int(rng.random() < 0.45) if killed else int(rng.random() < 0.6)
+        rows.append((day, f"{day:%d.%m.%Y},{hour:02d}:{int(rng.integers(0, 60)):02d},{killed},"
+                          f"{grievous},{int(rng.integers(0, 3))},{who},{kind},{x:.1f},{y:.1f}"))
+    text = io.StringIO()
+    doc.write(text)
+    return ("\n".join(["Date,Time,Killed,Grievous,Minor,Vehicles,Kind,X,Y",
+                       *(r for _, r in sorted(rows))]).encode(), text.getvalue().encode())
+
+
 def tool_pictures() -> None:
     def save(name, drawing, view, skip=("DIMENSIONS",)):
         text = art_picture(drawing.outline()["art"], view, "#edf2f8", skip)
@@ -430,6 +469,8 @@ def main() -> None:
     for name, content in a_set().items():
         (OUT / name).write_bytes(content)
     for name, content in zip(("village.dxf", "owners.csv"), village()):
+        (OUT / name).write_bytes(content)
+    for name, content in zip(("accidents.csv", "accident-roads.dxf"), accident_list()):
         (OUT / name).write_bytes(content)
     for name, content in zip(("new-road.csv", "new-road-line.csv"), new_road()):
         (OUT / name).write_bytes(content)

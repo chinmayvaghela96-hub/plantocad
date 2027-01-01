@@ -113,8 +113,9 @@ def rows(cells: list[list[str]], heads: dict[str, str], need: tuple[str, ...]) -
     return out
 
 
-def drawn(content: bytes, name: str) -> tuple[list, list, list[str]]:
-    """Closed shapes and open lines of a CAD drawing with their layers, in metres."""
+def drawn(content: bytes, name: str, grid: bool = False) -> tuple[list, list, list[str]]:
+    """Closed shapes and open lines of a CAD drawing with their layers, in metres. ``grid``: they
+    stay at the coordinates of the file, else the lowest corner becomes 0, 0."""
     ending = name.rpartition(".")[2].lower()
     if ending not in ("dwg", "dxf"):
         raise DrawingError("Open a CAD drawing, DWG or DXF.")
@@ -137,8 +138,8 @@ def drawn(content: bytes, name: str) -> tuple[list, list, list[str]]:
         unit = 0.001 if size > 5000 else 1.0
         notes.append(f"The file does not say its unit. {'Millimetres' if unit < 1 else 'Metres'} "
                      "fit the size. Compare one side.")
-    x = min(g.bounds[0] for _, g in (*closed, *lines))
-    y = min(g.bounds[1] for _, g in (*closed, *lines))
+    x = 0.0 if grid else min(g.bounds[0] for _, g in (*closed, *lines))
+    y = 0.0 if grid else min(g.bounds[1] for _, g in (*closed, *lines))
 
     def moved(g):
         return scale(type(g)(np.asarray((g.exterior if isinstance(g, Polygon) else g).coords)[:, :2]

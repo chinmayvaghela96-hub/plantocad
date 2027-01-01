@@ -186,6 +186,8 @@ def of_marking(made: job.Job) -> dict:
         Row("Zebra crossing", "sq m", long(m.bars) * lanes.BAR, f"{len(m.bars)} bars"),
         Row("Stop line, 200 mm wide", "sq m", long(m.stops) * 0.2, f"{long(m.stops):.0f} m"),
         Row("Yellow box", "sq m", long(m.box) * lanes.WIDTH, f"{long(m.box):.0f} m of line"),
+        Row("Marks on the ramps of a raised crossing", "sq m", sum(g.area for g in m.humps),
+            f"{len(m.humps)} marks"),
     ]
     for kind, count in sorted(kinds.items()):
         paint.append(Row(f"Arrow, {kind.replace('-', ' ')}", "sq m",

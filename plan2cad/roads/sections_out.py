@@ -189,8 +189,8 @@ def body(made: Section, strip) -> Polygon:
 
 
 def _own_top(points: np.ndarray, strip) -> np.ndarray:
-    points = points[np.argsort(points[:, 0], kind="stable")] if points[0, 0] > points[-1, 0] \
-        else points
+    if points[0, 0] > points[-1, 0]:
+        points = points[::-1]
     first = np.flatnonzero(np.abs(points[:, 0] - strip.a) < 1e-6)
     last = np.flatnonzero(np.abs(points[:, 0] - strip.b) < 1e-6)
     start = first[-1] if len(first) else 0
@@ -274,8 +274,9 @@ def outline(found: list[Section]) -> list[dict]:
         out.append({"title": made.title, "proof": made.proof, "notes": made.notes,
                     "scale": print_scale(made), "wide": round(made.wide, 2), "art": art,
                     "strips": [{"name": s.name, "width": s.width, "off_mm": None if s.written is
-                                None else round(abs(s.b - s.a - s.written) * 1000)}
-                               for s in made.strips],
+                                None else round(abs(span - s.written) * 1000)}
+                               for s, span in zip(made.strips, np.diff(made.fit[0]) if made.fit
+                                                  else [s.b - s.a for s in made.strips])],
                     "total": made.total, "levels": [
                         {"name": v.name, "written": v.written, "drawn": v.drawn,
                          "ok": v.moved or abs(v.drawn - v.written) < CLOSE} for v in made.levels],
@@ -285,8 +286,10 @@ def outline(found: list[Section]) -> list[dict]:
 
 def _lake(made: Section, water) -> dict:
     wet = made.wet(water)
-    return {"level": round(made.level(water[2]), 3), "wide": round(water[1] - water[0], 2),
-            "deep": round(water[2] - wet.bounds[1], 2), "area": round(wet.area, 1)}
+    wide = sum(p.bounds[2] - p.bounds[0] for p in shapely.get_parts(wet) if not p.is_empty)
+    deep = water[2] - wet.bounds[1] if not wet.is_empty else 0.0
+    return {"level": round(made.level(water[2]), 3), "wide": round(wide, 2),
+            "deep": round(deep, 2), "area": wet.area}
 
 
 # --------------------------------------------------------------------------- #

@@ -78,5 +78,665 @@
   "status": "open",
   "owner": "claude",
   "test": ""
+ },
+ {
+  "id": "roads-1",
+  "file": "plan2cad/site/curves.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "A negative circular length silently drops the arc, so the spirals turn too far.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_transitions_must_fit_the_turn"
+ },
+ {
+  "id": "roads-2",
+  "file": "plan2cad/site/curves.py",
+  "found_by": "road accuracy audit",
+  "severity": "crash",
+  "what": "Invalid plan and measured lines escape validation.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_bad_alignment"
+ },
+ {
+  "id": "roads-3",
+  "file": "plan2cad/site/curves.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "Invalid fixed radii reach the curvature calculations.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_impossible_radius"
+ },
+ {
+  "id": "roads-4",
+  "file": "plan2cad/site/curves.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "A bend below every listed minimum gets the lowest listed speed anyway.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_impossible_radius"
+ },
+ {
+  "id": "roads-5",
+  "file": "plan2cad/site/curves.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "Adjacent outer camber runouts are added twice.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_two_banks_do_not_add_on_the_common_straight"
+ },
+ {
+  "id": "roads-6",
+  "file": "plan2cad/site/curves.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "The small angle shortcut discards a supplied bend.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_supplied_shallow_bend_keeps_its_radius"
+ },
+ {
+  "id": "roads-7",
+  "file": "plan2cad/site/curves.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "A requested speed between table keys is reduced even on a wide bend.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_table_speed_between_entries_is_not_reduced_on_a_wide_curve"
+ },
+ {
+  "id": "roads-8",
+  "file": "plan2cad/site/curves.py",
+  "found_by": "road accuracy audit",
+  "severity": "crash",
+  "what": "Speed outside the stopping distance table leaks an iterator exception.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_invalid_speed_is_explained"
+ },
+ {
+  "id": "roads-9",
+  "file": "plan2cad/site/curves.py",
+  "found_by": "road accuracy audit",
+  "severity": "crash",
+  "what": "Zero inside-lane radius reaches a division.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_bad_sight_radius"
+ },
+ {
+  "id": "roads-10",
+  "file": "plan2cad/site/curves.py",
+  "found_by": "road accuracy audit",
+  "severity": "crash",
+  "what": "Single-station profiles reach the grid solver.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_invalid_vertical_stations"
+ },
+ {
+  "id": "roads-11",
+  "file": "plan2cad/site/curves.py",
+  "found_by": "road accuracy audit",
+  "severity": "misleading text",
+  "what": "A flat short approach is described as too steep.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_short_flat_road_is_not_too_steep"
+ },
+ {
+  "id": "roads-12",
+  "file": "plan2cad/site/curves.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "Self-intersections make measured chainage ambiguous.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_closed_or_crossing_alignment_is_explained"
+ },
+ {
+  "id": "roads-13",
+  "file": "plan2cad/site/highway.py",
+  "found_by": "road accuracy audit",
+  "severity": "limit",
+  "what": "Headerless eastings 1 and 2 are mistaken for point IDs.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_two_coordinate_columns_are_never_point_numbers"
+ },
+ {
+  "id": "roads-14",
+  "file": "plan2cad/site/highway.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "Bad coordinates or radii are silently omitted or replaced.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_bad_corner_is_not_dropped_or_designed_automatically"
+ },
+ {
+  "id": "roads-15",
+  "file": "plan2cad/site/highway.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "Decimal commas can multiply coordinates by ten or be mistaken for separators.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_decimal_comma"
+ },
+ {
+  "id": "roads-16",
+  "file": "plan2cad/site/highway.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "Station sampling omits zero and rounds away part of the last interval.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_stations_cover_whole_length"
+ },
+ {
+  "id": "roads-17",
+  "file": "plan2cad/site/highway.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "A clipped slope end was marked as measured ground.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_toe_beyond_sample_window_is_not_an_intersection"
+ },
+ {
+  "id": "roads-18",
+  "file": "plan2cad/site/highway.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "Plan colouring uses centreline height for both slopes.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_hillside_cut_and_fill"
+ },
+ {
+  "id": "roads-19",
+  "file": "plan2cad/site/highway.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "Cross-section shading uses the finished surface and loses mixed cut and fill.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_hillside_section_shading"
+ },
+ {
+  "id": "roads-20",
+  "file": "plan2cad/site/highway.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "Descending stations give negative earthwork.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_reversed_stations_are_not_negative_volume"
+ },
+ {
+  "id": "roads-21",
+  "file": "plan2cad/site/highway.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "Width averaging extends widening onto straights without transitions.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_paved_area_is_independent_of_section_interval"
+ },
+ {
+  "id": "roads-22",
+  "file": "plan2cad/site/highway.py",
+  "found_by": "road accuracy audit",
+  "severity": "misleading text",
+  "what": "Tangent grades and curve lengths are presented as proof of drainage and unobstructed visibility.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_no_unqualified_safety_or_drainage_claim"
+ },
+ {
+  "id": "roads-23",
+  "file": "plan2cad/site/highway.py",
+  "found_by": "road accuracy audit",
+  "severity": "crash",
+  "what": "Invalid design options bypass the form when called directly.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_highway_rejects_bad_options"
+ },
+ {
+  "id": "roads-24",
+  "file": "plan2cad/site/highway.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "Invalid road dimensions and speed can yield a design.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_highway_rejects_bad_options"
+ },
+ {
+  "id": "roads-25",
+  "file": "plan2cad/site/street.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "Invalid widths or street choices produce unusable parts or raw errors.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_invalid_street_width"
+ },
+ {
+  "id": "roads-26",
+  "file": "plan2cad/site/street.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "The last lane dash runs outside the plan.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_paint_stays_in_street_plan"
+ },
+ {
+  "id": "roads-27",
+  "file": "plan2cad/roads/design.py",
+  "found_by": "road accuracy audit",
+  "severity": "crash",
+  "what": "Degenerate axes reach indexing, GEOS and division.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_invalid_axis"
+ },
+ {
+  "id": "roads-28",
+  "file": "plan2cad/roads/design.py",
+  "found_by": "road accuracy audit",
+  "severity": "crash",
+  "what": "An origin vertex is duplicated and breaks backward extension.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_axis_extends_through_junction"
+ },
+ {
+  "id": "roads-29",
+  "file": "plan2cad/roads/design.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "A short list of arm changes silently removes roads.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_changes_cannot_silently_drop_an_arm"
+ },
+ {
+  "id": "roads-30",
+  "file": "plan2cad/roads/design.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "An unclosed triangle is skipped in building conflicts.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_triangular_building_and_boundary_touch"
+ },
+ {
+  "id": "roads-31",
+  "file": "plan2cad/roads/design.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "Added lane line extends beyond the drawn arm.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_added_lane_ends_at_drawing_limit"
+ },
+ {
+  "id": "roads-32",
+  "file": "plan2cad/roads/design.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "An unused lane defaults to straight when only a right turn exists.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_no_straight_arrows_when_only_exit_is_right"
+ },
+ {
+  "id": "roads-33",
+  "file": "plan2cad/roads/sections.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "Prefix levels ignore the stated unit, and the numeric pattern can truncate digits.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_level_units_and_signs"
+ },
+ {
+  "id": "roads-34",
+  "file": "plan2cad/roads/sections.py",
+  "found_by": "road accuracy audit",
+  "severity": "limit",
+  "what": "Signed decimal-comma and feet-inch level labels are missed.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_level_units_and_signs"
+ },
+ {
+  "id": "roads-35",
+  "file": "plan2cad/roads/sections.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "Stripping commas and a four-digit limit distort or lose written widths.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_width_units"
+ },
+ {
+  "id": "roads-36",
+  "file": "plan2cad/roads/sections.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "The slope pattern reads just the final digit.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_slope_keeps_all_digits"
+ },
+ {
+  "id": "roads-37",
+  "file": "plan2cad/roads/sections.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "The fitted intercept is combined with a different scale at the drawing origin.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_level_datum_independent_of_sheet_origin"
+ },
+ {
+  "id": "roads-38",
+  "file": "plan2cad/roads/sections.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "Width correction collapses ground beyond the dimensioned strips.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_section_extension_beyond_written_strips"
+ },
+ {
+  "id": "roads-39",
+  "file": "plan2cad/roads/sections.py",
+  "found_by": "road accuracy audit",
+  "severity": "crash",
+  "what": "A printed zero scale divides by zero.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_zero_scale"
+ },
+ {
+  "id": "roads-40",
+  "file": "plan2cad/roads/sections.py",
+  "found_by": "road accuracy audit",
+  "severity": "crash",
+  "what": "A water interval with equal endpoints reaches an invalid clipping rectangle.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_zero_width_standing_water"
+ },
+ {
+  "id": "roads-41",
+  "file": "plan2cad/roads/sections_out.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "Sorting a reversed profile changes the order of the two kerb heights.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_reversing_ground_does_not_move_kerb_to_other_strip"
+ },
+ {
+  "id": "roads-42",
+  "file": "plan2cad/roads/sections_out.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "Water area is rounded before the spreadsheet multiplies by length.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_water_area_and_volume_use_unrounded_geometry"
+ },
+ {
+  "id": "roads-43",
+  "file": "plan2cad/roads/sections_out.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "An empty water intersection gives NaN depth and positive width.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_dry_section_is_finite"
+ },
+ {
+  "id": "roads-44",
+  "file": "plan2cad/roads/sections_out.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "The displayed width discrepancy compares corrected dimensions to themselves.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_no_unearned_precision_in_strip_agreement"
+ },
+ {
+  "id": "roads-45",
+  "file": "plan2cad/roads/job.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "Lane length counts gaps and ignores which dashes were actually drawn.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_lane_summary_measures_paint"
+ },
+ {
+  "id": "roads-46",
+  "file": "plan2cad/roads/job.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "Jobs on one cached drawing overwrite each other's old marking layer choices.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_cached_jobs_have_separate_old_layers"
+ },
+ {
+  "id": "roads-47",
+  "file": "plan2cad/roads/job.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "A hidden DXF block contributes visible kerbs.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_hidden_block_is_not_a_kerb"
+ },
+ {
+  "id": "roads-48",
+  "file": "plan2cad/roads/job.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "A longer ratio is mistaken for a 1:n plot scale.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_drawing_scale_is_not_the_tail_of_a_ratio"
+ },
+ {
+  "id": "roads-49",
+  "file": "plan2cad/roads/job.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "Modulo discards a full revolution in an ARC entity.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_full_circle_arc_keeps_circumference"
+ },
+ {
+  "id": "roads-50",
+  "file": "plan2cad/roads/job.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "A tie between PDF plot scales is silently resolved as certain.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_conflicting_pdf_scales_need_a_choice"
+ },
+ {
+  "id": "roads-51",
+  "file": "plan2cad/roads/lanes.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "Axis-aligned closing lines add triangles at the ends of a diagonal road.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_diagonal_kerbs_close_perpendicular_to_road"
+ },
+ {
+  "id": "roads-52",
+  "file": "plan2cad/roads/lanes.py",
+  "found_by": "road accuracy audit",
+  "severity": "crash",
+  "what": "Bad arrow spacing reaches division and rounding or is silently accepted.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_invalid_arrow_interval"
+ },
+ {
+  "id": "roads-53",
+  "file": "plan2cad/roads/lanes.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "An empty search on an explicit crossing layer falls back to unrelated lines.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_explicit_crossing_layer_prevents_guesses"
+ },
+ {
+  "id": "roads-54",
+  "file": "plan2cad/roads/lanes.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "The order of crossing strips decides a compulsory turn at a two-way T.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_dead_end_does_not_pick_first_of_two_directions"
+ },
+ {
+  "id": "roads-55",
+  "file": "plan2cad/marking.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "Averaging directions on opposite sides of the 45 degree wrap destroys the plan angle.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_angle_mean_wraps_at_diagonal"
+ },
+ {
+  "id": "roads-56",
+  "file": "plan2cad/marking.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "A freestanding wall is counted as floor area.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_free_standing_wall_is_not_floor"
+ },
+ {
+  "id": "roads-57",
+  "file": "plan2cad/marking.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "Tag matching uses the first letter of multi-letter prefixes.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_tag_type_uses_whole_prefix"
+ },
+ {
+  "id": "roads-58",
+  "file": "plan2cad/marking.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "A shared mark merges different opening types into the majority type.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_conflicting_tags_do_not_merge_door_and_window"
+ },
+ {
+  "id": "roads-59",
+  "file": "plan2cad/boq.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "Raised ramp paint geometry is omitted from the bill.",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_audit_roads.py::test_paint_on_the_ramps_is_in_the_quantities"
+ },
+ {
+  "id": "roads-62",
+  "file": "plan2cad/roads/design.py",
+  "found_by": "road accuracy audit",
+  "severity": "wrong result",
+  "what": "Zero-width buffering drops part of a crossed building outline.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_crossed_outline_keeps_both_lobes"
+ },
+ {
+  "id": "roads-63",
+  "file": "plan2cad/site/curves.py",
+  "found_by": "road accuracy audit",
+  "severity": "crash",
+  "what": "Automatic sizing divides by a rounded zero for a tiny supplied turn.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_tiny_fixed_turn_does_not_lose_precision"
+ },
+ {
+  "id": "roads-64",
+  "file": "plan2cad/site/street.py",
+  "found_by": "road accuracy audit",
+  "severity": "limit",
+  "what": "Extreme width bypasses the supported street range.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_extreme_street_width"
+ },
+ {
+  "id": "roads-65",
+  "file": "plan2cad/site/highway.py",
+  "found_by": "road accuracy audit",
+  "severity": "crash",
+  "what": "Extreme dimensions reach NumPy allocation before rejection.",
+  "status": "fixed",
+  "owner": "codex",
+  "test": "tests/test_audit_roads.py::test_extreme_highway_width"
+ },
+ {
+  "id": "edit-1",
+  "file": "plan2cad/edit/elements.py",
+  "found_by": "own check on real plans",
+  "severity": "wrong result",
+  "what": "A door or window beside a corner stood in no wall: it could not be resized or moved, and did not go along with its wall (52 of 216 openings on three real plans)",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_edit.py::test_a_door_in_a_corner_stands_in_the_wall_that_runs_on"
+ },
+ {
+  "id": "edit-2",
+  "file": "plan2cad/cad_export.py",
+  "found_by": "own check on real plans",
+  "severity": "wrong result",
+  "what": "A door that was found twice on one place was counted twice",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_a_door_that_was_found_twice_is_one_door"
+ },
+ {
+  "id": "accidents-1",
+  "file": "plan2cad/roads/accidents.py",
+  "found_by": "own check on real plans",
+  "severity": "limit",
+  "what": "Dates such as 09.01.2023 were refused",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_studies.py::test_accidents_page"
  }
 ]

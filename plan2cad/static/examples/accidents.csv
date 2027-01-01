@@ -1,0 +1,46 @@
+Date,Time,Killed,Grievous,Minor,Vehicles,Kind,X,Y
+06.01.2023,11:26,0,0,1,Two-wheeler+Bus,Rear end,3613.3,164.8
+16.02.2023,17:51,1,0,1,Two-wheeler,Pedestrian,1986.1,58.4
+18.02.2023,07:03,1,0,0,Two-wheeler+Car,Side swipe,2976.1,187.0
+20.03.2023,13:07,0,1,2,Two-wheeler+Car,Rear end,1830.2,41.5
+02.04.2023,17:59,1,1,1,Car+Auto,Head on,2989.8,1407.0
+13.04.2023,21:02,1,1,0,Two-wheeler,Pedestrian,1995.7,45.1
+17.05.2023,23:28,0,1,1,Two-wheeler+Bus,Rear end,3354.6,165.6
+29.06.2023,14:22,0,1,2,Two-wheeler,Pedestrian,1877.1,40.3
+18.09.2023,19:19,0,1,0,Two-wheeler+Bus,Rear end,1920.0,43.8
+05.11.2023,16:36,0,0,1,Two-wheeler+Truck,Side swipe,2035.0,47.0
+08.11.2023,17:56,0,0,2,Two-wheeler,Pedestrian,1936.5,45.1
+07.12.2023,08:38,0,1,0,Two-wheeler,Pedestrian,3097.7,176.8
+19.01.2024,20:54,0,1,2,Two-wheeler,Pedestrian,271.0,21.2
+28.02.2024,20:14,0,0,1,Two-wheeler,Pedestrian,925.6,1417.9
+25.03.2024,10:40,0,1,1,Two-wheeler+Bus,Side swipe,3102.6,178.9
+22.04.2024,15:00,0,1,1,Two-wheeler+Car,Head on,1743.8,39.8
+11.06.2024,19:04,0,1,1,Two-wheeler,Pedestrian,2060.5,63.6
+24.06.2024,18:58,0,1,0,Two-wheeler,Pedestrian,2911.2,1038.1
+30.06.2024,14:34,0,0,1,Two-wheeler+Car,Overturned,3655.7,160.5
+06.07.2024,15:35,0,1,0,Two-wheeler+Bus,Side swipe,1967.7,48.6
+06.08.2024,14:04,0,1,1,Two-wheeler+Car,Overturned,955.7,743.9
+12.08.2024,17:30,0,0,1,Two-wheeler+Truck,Side swipe,1260.3,52.1
+19.08.2024,20:44,0,0,1,Two-wheeler+Bus,Overturned,1305.3,47.8
+28.08.2024,18:09,0,1,2,Two-wheeler,Pedestrian,1840.0,36.2
+30.09.2024,07:35,0,1,1,Two-wheeler+Bus,Side swipe,1862.3,40.3
+02.10.2024,08:25,1,1,0,Two-wheeler+Bus,Overturned,192.6,14.3
+15.10.2024,00:26,0,1,1,Two-wheeler+Car,Overturned,2884.6,430.1
+16.10.2024,20:45,0,0,0,Two-wheeler+Bus,Head on,1918.8,43.9
+18.10.2024,19:25,1,1,2,Two-wheeler+Bus,Side swipe,2917.2,181.8
+30.01.2025,09:04,0,0,2,Two-wheeler+Car,Side swipe,122.2,7.7
+07.02.2025,23:01,0,0,1,Two-wheeler+Car,Side swipe,1251.7,49.1
+25.02.2025,19:52,0,0,0,Two-wheeler+Bus,Side swipe,1894.5,48.1
+30.03.2025,06:29,0,0,1,Two-wheeler+Bus,Side swipe,3240.4,166.2
+27.04.2025,01:56,0,1,1,Two-wheeler+Car,Side swipe,2885.0,347.6
+01.06.2025,19:03,0,0,0,Two-wheeler+Car,Side swipe,2899.7,1015.3
+10.06.2025,10:02,0,1,0,Two-wheeler+Car,Head on,934.0,1407.7
+04.07.2025,19:41,1,0,2,Two-wheeler+Bus,Rear end,2015.1,53.8
+31.07.2025,22:26,0,0,2,Two-wheeler+Truck,Rear end,1776.8,44.9
+04.08.2025,19:51,0,1,1,Two-wheeler+Car,Rear end,953.3,817.5
+22.08.2025,21:58,0,1,2,Two-wheeler+Bus,Rear end,1913.2,36.7
+28.08.2025,15:35,0,1,2,Two-wheeler+Car,Side swipe,3328.2,176.7
+26.09.2025,08:47,0,1,2,Two-wheeler+Bus,Overturned,949.4,544.0
+03.10.2025,20:32,0,1,2,Two-wheeler+Truck,Side swipe,2884.0,891.2
+22.11.2025,21:40,1,0,1,Two-wheeler,Pedestrian,913.8,271.0
+26.11.2025,19:37,1,0,2,Two-wheeler+Bus,Rear end,1877.2,35.7

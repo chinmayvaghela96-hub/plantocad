@@ -4,9 +4,9 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 
 | Status | Features |
 | --- | --- |
-| Missing | 24 |
-| Partial | 17 |
-| Works, with limits | 25 |
+| Missing | 23 |
+| Partial | 16 |
+| Works, with limits | 27 |
 | Works, tested | 1 |
 | Waits for somebody outside | 0 |
 
@@ -49,11 +49,11 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 | | Feature | Status | Before | Owner | Stage | Needs | What is there, proof and limits |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 23 | Junction redesign from footage | Works, tested | Works, tested | Claude | 0 |  | Video count, simulation, many designs, report. Being improved: small and far vehicles. |
-| 24 | Signal optimisation | Partial | Partial | Claude | 3 |  | Greens are tuned for one junction. Missing: own tool, time plans by hour, coordination along a road. |
+| 24 | Signal optimisation | Works, with limits | Partial | Claude | 3 |  | Greens against a search of every split; offsets against every pair of offsets with cars that drive; delay against simulated vehicles (7 to 25 % on the careful side) Limits: Fixed times from counts. Right turns through gaps and mixed traffic without lanes are not modelled. Not yet compared with a signal on the street. For review by: Traffic engineer. |
 | 25 | City traffic demand forecast | Missing | Missing | Astra | 3 | 13, 62 | Nothing. |
 | 26 | Pedestrian movement simulation | Partial | Partial | Claude | 4 |  | How long people wait to cross. Missing: people moving, crowding, level of service. |
 | 27 | Public transport network simulation | Missing | Missing | Astra | 4 | 25 | Nothing. |
-| 28 | Road safety and hotspots | Missing | Missing | Astra | 2 | 62 | Nothing. Needs the accident list of the user. |
+| 28 | Road safety and hotspots | Works, with limits | Missing | Astra | 2 | 62 | Density, Gi* and the negative binomial fit against independent sums in the tests; every sliding stretch against all whole-metre starts Limits: Shown on invented data only: no real Indian accident list was free to use. It shows where, not why. For review by: Traffic engineer. |
 | 29 | Swept path | Works, with limits | Missing | Astra | 1 |  | Swept ring of a steady turn against Pythagoras within 5 cm for three vehicles; mirror and limit cases Limits: Sizes of the vehicles are examples, not IRC design vehicles. Slow speed, flat ground, no slip. Trailers only in the method, not on the page. For review by: Traffic engineer, fire officer. |
 | 30 | Road alignment optimisation | Partial | Partial | Claude | 4 |  | Levels are optimised on a given line. Missing: the line itself. |
 | 31 | Multi-modal planning | Missing | Missing | Astra | 4 | 25, 27 | Nothing. |

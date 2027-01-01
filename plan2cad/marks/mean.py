@@ -592,7 +592,7 @@ def mean_of(group: dict, look: _Look) -> Fix:
     text = " ".join(str(group.get("text") or "").split())
     out = _mean(group, text, look)
     other = " ".join(str(group.get("other") or "").split())
-    if out.state == "stuck" and other and other != text:
+    if out.state == "stuck" and " already" not in out.why and other and other != text:
         # 100 for a door cannot be; 700, the next best reading of the same strokes, can.
         second = _mean(group, other, look)
         if second.state == "ready":
@@ -672,6 +672,7 @@ def _mean(group: dict, text: str, look: _Look) -> Fix:
             things = look.meant(look.at_tip(tail, tip))
             printed = [i for i in look.words_in(Point(tip).buffer(0.5 * look.reach))][:1]
             arrow = _way_word(np.subtract(tip, tail))
+        doubt = False
         fix.at = [float(v) for v in near]
         if not text:
             if ring_ is not None:
@@ -705,6 +706,15 @@ def _mean(group: dict, text: str, look: _Look) -> Fix:
             walls = [e for e in things if e.kind == "wall"]
             if ring_ is None and not walls:
                 walls = [e for _, e in look.at_tip(tail, tip) if e.kind == "wall"][:1]
+            if ring_ is None and len(walls) > 1:
+                # In a corner the hand is as near to one wall as to the other.
+                far = {e.id: d for d, e in look.at_tip(tail, tip)}
+                first = min(far[w.id] for w in walls)
+                tied = [w for w in walls if far[w.id] < first + 0.06 * look.reach]
+                got = look.one_of(fix, "In which wall?", [
+                    look.about(w, text, look._on(w, near), arrow) for w in tied])
+                if got.state == "ask":
+                    return got
             for n, wall in enumerate(walls):
                 got = look.about(wall, text, look._on(wall, near), arrow)
                 if got.state == "ready" or n == len(walls) - 1:
@@ -721,6 +731,12 @@ def _mean(group: dict, text: str, look: _Look) -> Fix:
                 fix.state, fix.why = "stuck", f"No {kind} was found here."
                 return fix
             things = same or things
+            if things and ring_ is None and not _MOVE.search(t) and _size_words(text):
+                near_ = look.at_tip(tail, tip, 2.0)
+                far = {e.id: d for d, e in near_}
+                least = min((d for d, e in near_ if e.kind == "wall"), default=math.inf)
+                doubt = things[0].kind != "wall" and far.get(
+                    things[0].id, 0) > least + 0.12 * look.reach
         elif _DELETE.search(t) and things and all(e.kind == "wall" for e in things):
             # Taking out a wall is much; perhaps the door or the window beside it is meant.
             beside = [e for _, e in (look.at_tip(near, near, 2.0) if ring_ is not None
@@ -736,8 +752,23 @@ def _mean(group: dict, text: str, look: _Look) -> Fix:
         if things and not (len(things) > 1 and room and _MORE.search(t)):
             if things[0].kind != "wall" and len(things) > 1:
                 things = [e for e in things if e.kind != "wall"]
-            return look.one_of(fix, "Which one is meant?", [
+            got = look.one_of(fix, "Which one is meant?", [
                 look.about(e, text, near, arrow) for e in things])
+            if doubt and got.state == "ready":
+                got.sure = min(got.sure, 0.6)
+                got.why = got.why or f"The arrow ends at a wall, and the {things[0].kind} is " \
+                                     "beside it. Is this one meant, or a new one?"
+            walls = [e for _, e in look.at_tip(tail, tip) if e.kind == "wall"] \
+                if ring_ is None and got.state == "stuck" and _size_words(text) else []
+            if walls and wanted and wanted[0] == things[0].kind and not _MOVE.search(t):
+                # The door there cannot be changed like this. Perhaps a new one is meant.
+                new = look.about(walls[0], text, look._on(walls[0], near), arrow)
+                if new.state == "ready":
+                    new.sure = 0.5
+                    new.why = f"The {things[0].kind} beside it cannot take this size. Is a new " \
+                              "one meant here?"
+                    return new
+            return got
         if room is not None:
             return look.in_room(room, text, fix)
         return look.say([text], [], fix)

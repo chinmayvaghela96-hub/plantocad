@@ -18,7 +18,7 @@ from shapely.geometry import LineString, Polygon, box
 from .light import air, day
 from .model import DrawingError
 from .noise import road as noise
-from .roads import corner, swept
+from .roads import accidents, corner, signals, swept
 from .site import complete, demand, land, lists, rooms
 from .site.api import _File, _kept, _pick, answer, once
 from .site.drawing import Drawing
@@ -538,6 +538,104 @@ def daylight_tool(
         return replace(made[0], pages=made[1:])
 
     return answer(on_plan if file else typed, kind, title, date)
+
+
+# -- accidents -- #
+
+@router.post("/accidents")
+@router.post("/accidents/export")
+def accidents_tool(
+    file: UploadFile = File(...), plan: UploadFile | None = File(None),
+    snap: float = Form(30, ge=0, le=1000), piece: float = Form(100, ge=10, le=5000),
+    band: float = Form(250, ge=10, le=10000), stretch: float = Form(500, ge=50, le=10000),
+    years: int = Form(3, ge=1, le=30), serious: int = Form(5, ge=1, le=1000),
+    deaths: int = Form(10, ge=1, le=1000), last: str = Form("", max_length=20),
+    traffic: str = Form("", max_length=5000), changed: str = Form("", max_length=20),
+    kind: str = Form(""), title: str = _WORDS["title"], date: str = _WORDS["date"],
+):
+    def make() -> Drawing:
+        records = once(file, accidents.read)
+        roads = once(plan, accidents.centre_lines) if plan else None
+        flows = {name.strip(): v for name, v in lists.typed(
+            traffic, ("=Road", "Vehicles a day"), 2, 500)} if traffic.strip() else None
+        if flows is not None and roads is None:
+            raise DrawingError("Open the drawing of the roads too, or leave the traffic out.")
+        if flows is not None and set(flows) != set(roads):
+            raise DrawingError("Give the traffic of every road, by the names of their layers: "
+                               + ", ".join(sorted(roads)[:12]) + ".")
+        wish = accidents.Wish(snap=snap, piece=piece, bandwidth=band, stretch=stretch, years=years,
+                              serious_crashes=serious, deaths=deaths,
+                              end=_day(last) if last.strip() else None)
+        found = accidents.solve(records, roads, flows, wish)
+        both = None
+        if changed.strip():
+            both = _before_after(found, records, _day(changed))
+        out = accidents.draw(found, both)
+        return replace(out, more=out.more | {"facts": {
+            "safety.accidents": len(found.events),
+            "safety.killed": sum(e.killed for e in found.events),
+            "safety.spots": sum(s.flagged for s in accidents.places(found.stretches))}})
+
+    return answer(make, kind, title, date)
+
+
+# -- signals -- #
+
+@router.get("/signals/choices")
+def signals_choices() -> dict:
+    return {"favour": [[k, name] for k, name in signals.WISHES.items()]}
+
+
+@router.post("/signals")
+@router.post("/signals/export")
+def signals_tool(
+    file: UploadFile = File(...), speed: float = Form(40, ge=5, le=100),
+    favour: str = Form("both"), cycle: int = Form(0, ge=0, le=240),
+    longest: int = Form(120, ge=30, le=240), amber: int = Form(3, ge=2, le=5),
+    red: int = Form(2, ge=0, le=10), lost: float = Form(2, ge=0, le=10),
+    minutes: float = Form(15, ge=1, le=120), give: float = Form(10, ge=0, le=100),
+    sheet: int = Form(1, ge=1, le=60), kind: str = Form(""), title: str = _WORDS["title"],
+    date: str = _WORDS["date"],
+):
+    if favour not in signals.WISHES:
+        raise HTTPException(422, "Choose from the lists.")
+    wish = signals.Wish(amber=amber, red=red, lost=lost, longest=longest, cycle=cycle, speed=speed,
+                        favour=favour, minutes=minutes, give=give)
+
+    def make() -> Drawing:
+        found = once(file, _signals, wish)
+        most = max(found.periods, key=lambda p: p.wait)
+        waves = [p.wave for p in found.periods if p.wave]
+        facts = {"signal.junctions": len(found.junctions), "signal.wait": round(most.wait, 1)}
+        if waves:
+            facts["signal.wave"] = min(min(v.out, v.back) for v in waves)
+        out = _pick(_flat(signals.draw(found)), sheet, kind)
+        return replace(out, more=out.more | {"facts": facts}) if not kind else out
+
+    return answer(make, kind, title, date)
+
+
+def _signals(content: bytes, name: str, wish: signals.Wish) -> signals.Found:
+    return signals.solve(*signals.read(content, name), wish)
+
+
+def _day(text: str) -> dt.date:
+    found = re.fullmatch(r"\s*(\d{1,4})[-/.](\d{1,2})[-/.](\d{1,4})\s*", text)
+    try:
+        a, b, c = map(int, found.groups())
+        return dt.date(a, b, c) if a > 31 else dt.date(c, b, a)
+    except (AttributeError, ValueError) as exc:
+        raise DrawingError(f"“{text.strip()[:20]}” is no date. Write it like 31.12.2025.") from exc
+
+
+def _before_after(found, records, day: dt.date):
+    """The crashes a day before and after a change of the road, over all that the list covers."""
+    left_out = {row for row, why in found.omitted if not why.startswith("Outside ")}
+    days = sorted(e.day for e in records.events if e.row not in left_out)
+    if not days or not days[0] < day <= days[-1]:
+        raise DrawingError("The change must lie between the first and the last accident.")
+    return accidents.before_after(sum(d < day for d in days), sum(d >= day for d in days),
+                                  (day - days[0]).days, (days[-1] - day).days + 1)
 
 
 # -- noise -- #

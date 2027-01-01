@@ -495,18 +495,25 @@
   "group": "Transportation and traffic engineering",
   "name": "Signal optimisation",
   "before": "partial",
-  "status": "partial",
+  "status": "limited",
   "owner": "claude",
   "stage": 3,
   "scale": "site",
   "needs": [],
-  "today": "Greens are tuned for one junction. Missing: own tool, time plans by hour, coordination along a road",
+  "today": "Own tool: cycle and greens for up to 24 periods from counts, people on foot kept, one cycle and offsets along a road with the widest green wave both ways, time and distance diagram, compared with the greens of today",
   "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "code": [
+   "plan2cad/roads/signals.py",
+   "plan2cad/studies.py",
+   "plan2cad/static/tools.js"
+  ],
+  "tests": [
+   "tests/test_signals.py",
+   "tests/test_studies.py"
+  ],
+  "proof": "Greens against a search of every split; offsets against every pair of offsets with cars that drive; delay against simulated vehicles (7 to 25 % on the careful side)",
+  "limits": "Fixed times from counts. Right turns through gaps and mixed traffic without lanes are not modelled. Not yet compared with a signal on the street.",
+  "review": "Traffic engineer"
  },
  {
   "n": 25,
@@ -572,20 +579,27 @@
   "group": "Transportation and traffic engineering",
   "name": "Road safety and hotspots",
   "before": "missing",
-  "status": "missing",
+  "status": "limited",
   "owner": "astra",
   "stage": 2,
   "scale": "site",
   "needs": [
    62
   ],
-  "today": "Nothing. Needs the accident list of the user",
+  "today": "Accident list of the police on the roads of a CAD drawing or by chainage: ranked places, black spots by the MoRTH protocol, before and after a change, expected numbers with traffic counts",
   "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "code": [
+   "plan2cad/roads/accidents.py",
+   "plan2cad/studies.py",
+   "plan2cad/static/tools.js"
+  ],
+  "tests": [
+   "tests/test_accidents.py",
+   "tests/test_studies.py"
+  ],
+  "proof": "Density, Gi* and the negative binomial fit against independent sums in the tests; every sliding stretch against all whole-metre starts",
+  "limits": "Shown on invented data only: no real Indian accident list was free to use. It shows where, not why.",
+  "review": "Traffic engineer"
  },
  {
   "n": 29,

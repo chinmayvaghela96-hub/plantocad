@@ -93,6 +93,15 @@ def read_line(content: bytes, name: str) -> tuple[np.ndarray, np.ndarray]:
     ending = name.rpartition(".")[2].lower()
     if ending in ("dwg", "dxf"):
         return _drawn(dwg.to_dxf(content) if ending == "dwg" else content)
+    # With no header, decimal commas can tie the actual separator in survey.rows.
+    if ending in ("csv", "txt", "asc", "xyz", "pnt"):
+        encoding = "utf-16" if b"\0" in content[:200] else "utf-8-sig"
+        raw = content.decode(encoding, "replace")
+        lines = [t for t in raw.splitlines() if t.strip() and not t.lstrip().startswith("#")]
+        separated = bool(lines) and any(all(mark in t for t in lines) for mark in (";", "\t"))
+        if separated:
+            raw = re.sub(r"(?<=\d),(?=\d{3}(?:,\d{3})*\.\d)", "", raw)
+            content = re.sub(r"(?<=\d),(?=\d)", ".", raw).encode()
     rows, where = survey.rows(content, name), {}
     for n, row in enumerate(rows[:10]):
         low = [c.lower() for c in row]
@@ -102,19 +111,31 @@ def read_line(content: bytes, name: str) -> tuple[np.ndarray, np.ndarray]:
         if found["x"] is not None and found["y"] is not None:
             where, rows = found, rows[n + 1:]
             break
-    values = [[survey._value(c) for c in r] for r in rows]
+
+    def number(c):
+        if re.fullmatch(r"[+-]?\d+,\d{1,2}|[+-]?\d+,\d{4,}", c):
+            return survey._value(c.replace(",", "."))
+        return survey._value(c)
+
+    values = [[number(c) for c in r] for r in rows]
     if not where:
-        values = [v for v in values if sum(x is not None for x in v) >= 2]
+        body = [(r, v) for r, v in zip(rows, values) if any(x is not None for x in v)]
+        rows, values = [r for r, v in body], [v for r, v in body]
         first = [v[0] for v in values]
         # 1, 2, 3 in front are the numbers of the points.
-        skip = int(first == list(range(1, len(first) + 1)) or None in first)
+        skip = int(all(len(v) >= 3 for v in values) and (
+            first == list(range(1, len(first) + 1)) or all(v is None for v in first)))
         where = {"x": skip, "y": skip + 1, "r": skip + 2}
     out = []
-    for v in values:
+    for row, v in zip(rows, values):
         x, y, r = (v[i] if i is not None and i < len(v) else None
                    for i in (where["x"], where["y"], where["r"]))
-        if x is not None and y is not None:
-            out.append((x, y, max(0.0, r or 0.0)))
+        if x is None or y is None:
+            raise DrawingError("Give a numeric easting and northing at each road point.")
+        col = where["r"]
+        if col is not None and col < len(row) and row[col] and (r is None or r < 0):
+            raise DrawingError("Give a non-negative radius in metres or leave the cell blank.")
+        out.append((x, y, r or 0.0))
     if len(out) < 2:
         raise DrawingError("The line of the road needs at least two points, each with easting and "
                            "northing. A third column may give the radius.")
@@ -197,6 +218,21 @@ def _clip(way, radii, g: survey.Ground):
 
 
 def design(points: survey.Points, wish: Wish, given=None) -> Road:
+    if wish.kind not in KINDS or wish.land not in ("auto", *LAND) or wish.apart not in (
+            "yes", "no", "auto"):
+        raise DrawingError("Choose the road type, terrain and carriageways from the lists.")
+    values = (wish.speed, wish.wide, wish.side, wish.every, wish.crust, wish.cut, wish.fill,
+              wish.camber, 0 if wish.lift is None else wish.lift)
+    if not all(isinstance(v, (int, float, np.number)) and math.isfinite(v) for v in values):
+        raise DrawingError("Give finite numbers for all road dimensions, slopes and speeds.")
+    if min(values[:4]) < 0 or min(values[4:8]) <= 0:
+        raise DrawingError("Use positive road dimensions, slopes and speeds or select automatic.")
+    # Keep cross-section arrays within the dimensions supported by site.api.highway_tool.
+    if (wish.wide > 20 or wish.side > 15 or wish.cut > 5 or wish.fill > 6
+            or wish.lift is not None and not -5 <= wish.lift <= 12 or 0 < wish.every < 5):
+        raise DrawingError("Check the widths, lift, slopes and section interval on the road form.")
+    if wish.speed > max(curves.STOP):
+        raise DrawingError("Choose a speed within the stopping distance table for this road.")
     strings = survey.strings(points)
     g, wrong = survey.ground(points, strings)
     notes = []
@@ -294,7 +330,7 @@ def stations(road: Road) -> np.ndarray:
     more = [p for c in road.line.curves if c.radius for p in c.points]
     more += [p for b in road.levels.bends if b.length
              for p in (b.at - b.length / 2, b.at, b.at + b.length / 2)]
-    return np.unique(np.clip(np.round([*n, *more, road.line.length], 3), 0, road.line.length))
+    return np.unique(np.clip([0.0, *n, *more, road.line.length], 0, road.line.length))
 
 
 def template(road: Road, s: np.ndarray) -> list[tuple[list, list]]:
@@ -327,7 +363,7 @@ def _sections(road: Road) -> None:
     s = stations(road)
     made = template(road, s)
     widest = max(p[-1][0] for pair in made for p in pair)
-    reach = widest + 6 * max(road.wish.fill, road.wish.cut) + 4
+    reach = widest + max(6, abs(road.wish.lift or 0)) * max(road.wish.fill, road.wish.cut) + 4
     n = math.ceil(reach / STEP)
     off = np.arange(-n, n + 1) * STEP
 
@@ -338,6 +374,7 @@ def _sections(road: Road) -> None:
         return survey.heights(road.ground, where.reshape(-1, 2)).reshape(len(s), -1)
 
     z = across(s)
+    borrowed = np.zeros(len(s), dtype=bool)
     core = np.abs(off) <= widest
     bare = ~np.isfinite(z[:, core]).all(1)
     if bare.any():
@@ -349,6 +386,7 @@ def _sections(road: Road) -> None:
                 other = across(near)
                 more = np.isfinite(other[:, core]).sum(1) > np.isfinite(z[look][:, core]).sum(1)
                 z[look[more]] = other[more]
+                borrowed[look[more]] = True
                 bare = ~np.isfinite(z[:, core]).all(1)
             if not bare.any():
                 break
@@ -361,7 +399,10 @@ def _sections(road: Road) -> None:
         sec = Section(float(at), off, ground, *made[i])
         ends = [_toe(sec, pts, sign, road.wish) for pts, sign in ((sec.left, 1), (sec.right, -1))]
         sec.toes = (ends[0], ends[1])
-        sec.known = off[good].max() >= ends[0][0] - STEP and off[good].min() <= ends[1][0] + STEP
+        needed = (off >= ends[1][0]) & (off <= ends[0][0])
+        sec.known = (not borrowed[i] and good[needed].all()
+                     and off[good].max() >= ends[0][0] and off[good].min() <= ends[1][0]
+                     and all(abs(np.interp(a, off, ground) - b) < 1e-6 for a, b in ends))
         sec.cut, sec.fill = _areas(sec, road)
         road.sections.append(sec)
     if len(road.sections) < 2:
@@ -387,9 +428,8 @@ def _toe(sec: Section, pts, sign: int, wish: Wish) -> tuple[float, float]:
     return sign * at, float(z0 + (at - x0) * rise)
 
 
-def _areas(sec: Section, road: Road) -> tuple[float, float]:
-    """Cut and fill between the ground and the earth below the road, exact between samples."""
-    cut = fill = 0.0
+def _formation(sec: Section, road: Road):
+    """Ground and formation over each strip, including the slopes to the toes."""
     for pts, sign, toe in ((sec.left, 1, sec.toes[0]), (sec.right, -1, sec.toes[1])):
         lines = []
         for a, b in zip(pts, pts[1:]):
@@ -403,14 +443,22 @@ def _areas(sec: Section, road: Road) -> tuple[float, float]:
                 continue
             x = np.r_[xa, np.sort(sign * sec.off[(sign * sec.off > xa) & (sign * sec.off < xb)]),
                       xb]
-            d = np.interp(sign * x, sec.off, sec.ground) - (za + (x - xa) * (zb - za) / (xb - xa))
-            p, q, w = d[:-1], d[1:], np.diff(x)
-            total = (p + q) / 2 * w
-            with np.errstate(divide="ignore", invalid="ignore"):
-                part = np.where(p * q < 0, np.maximum(p, q) ** 2 / (2 * np.abs(p - q)) * w,
-                                np.maximum(total, 0))
-            cut += float(part.sum())
-            fill += float((part - total).sum())
+            yield sign * x, np.interp(sign * x, sec.off, sec.ground), (
+                za + (x - xa) * (zb - za) / (xb - xa))
+
+
+def _areas(sec: Section, road: Road) -> tuple[float, float]:
+    """Cut and fill between the ground and the earth below the road, exact between samples."""
+    cut = fill = 0.0
+    for x, ground, formation in _formation(sec, road):
+        d = ground - formation
+        p, q, w = d[:-1], d[1:], np.abs(np.diff(x))
+        total = (p + q) / 2 * w
+        with np.errstate(divide="ignore", invalid="ignore"):
+            part = np.where(p * q < 0, np.maximum(p, q) ** 2 / (2 * np.abs(p - q)) * w,
+                            np.maximum(total, 0))
+        cut += float(part.sum())
+        fill += float((part - total).sum())
     return cut, fill
 
 
@@ -418,6 +466,9 @@ def volumes(road: Road) -> np.ndarray:
     """Between the sections, by the mean of their areas: cut and fill."""
     s = np.array([x.s for x in road.sections])
     a = np.array([(x.cut, x.fill) for x in road.sections])
+    if (len(s) < 2 or not np.isfinite(s).all() or (np.diff(s) <= 0).any()
+            or not np.isfinite(a).all() or (a < 0).any()):
+        raise DrawingError("Give sections in increasing chainage with non-negative cut and fill.")
     return (a[1:] + a[:-1]) / 2 * np.diff(s)[:, None]
 
 
@@ -506,16 +557,15 @@ def _plan(m: _Map, begin: float, end: float, every: float) -> None:
     # Existing things first, so the road lies over them.
     for _, _, close, run in road.strings:
         m.line(road.points.xyz[run, :2], "EXISTING", "#8d97a3", 0.18, close)
-    level = road.levels(s)
-    ground = np.interp(s, [x.s for x in road.sections], [
-        np.interp(0, x.off, x.ground) for x in road.sections])
-    high = level > ground
-    runs = np.split(np.arange(len(s)), np.flatnonzero(np.diff(high.astype(int))) + 1)
-    for name in ("left", "right"):
+    for n, name in enumerate(("left", "right")):
+        high = np.interp(s, [x.s for x in road.sections], [
+            getattr(x, name)[-1][1] - x.toes[n][1] for x in road.sections]) > 0
+        runs = np.split(np.arange(len(s)), np.flatnonzero(np.diff(high.astype(int))) + 1)
+        side, toe = edge(name + " side"), edge(name + " toe")
         for run in runs:
             run = np.r_[run, min(run[-1] + 1, len(s) - 1)]
-            ring = np.vstack([edge(name + " side")[run], edge(name + " toe")[run][::-1]])
-            if len(run) > 2 and Polygon(ring).area > 0.05:
+            ring = np.vstack([side[run], toe[run][::-1]])
+            if Polygon(ring).area > 0.05:
                 up = bool(high[run[0]])
                 m.area(ring, "FILL" if up else "CUT", "#9dbfe8" if up else "#e8a08f", 0.55)
     m.area(np.vstack([edge("left side"), edge("right side")[::-1]]), "SIDE",
@@ -786,11 +836,13 @@ def _cross(page: Drawing, road: Road, x: Section, middle, foot, half, mm) -> Non
     keep = (x.off >= -half) & (x.off <= half)
     ground = [at(a, b) for a, b in zip(x.off[keep], x.ground[keep])]
     surface = [x.toes[1], *[(-a, b) for a, b in reversed(x.right)], *x.left[1:], x.toes[0]]
-    earth = Polygon([at(a, b) for a, b in surface] + [
-        at(a, b) for a, b in zip(x.off, x.ground) if x.toes[1][0] < a < x.toes[0][0]][::-1])
-    if earth.is_valid and earth.area > 1e-3:
-        page.area(earth, "FILL" if x.fill > x.cut else "CUT",
-                  "#cfe0f5" if x.fill > x.cut else "#f6d5cd")
+    for offsets, ground_z, formation in _formation(x, road):
+        base = min(ground_z.min(), formation.min()) - 1
+        bottom = [at(offsets[-1], base), at(offsets[0], base)]
+        land, bank = [Polygon([at(a, b) for a, b in zip(offsets, heights)] + bottom)
+                      for heights in (ground_z, formation)]
+        page.area(bank.difference(land), "FILL", "#cfe0f5")
+        page.area(land.difference(bank), "CUT", "#f6d5cd")
     edge = [p[-1][0] - road.side for p in (x.left, x.right)]
     for pts, sign in ((x.left, 1), (x.right, -1)):
         top = [p for p in pts if road.median / 2 - 1e-9 <= p[0] <= edge[sign < 0] + 1e-9]
@@ -848,9 +900,9 @@ def _judge(out: Drawing, road: Road) -> None:
                   f"{code}, minimum radius")
     for n in slow:
         c = bends[n - 1]
-        out.check(None, f"Bend {n} has only {c.radius:g} m: safe for {c.speed} km/h. Put a speed "
-                  "sign, or give it more room", f"{code}: {rules.tight(rules.speed):g} m for "
-                  f"{rules.speed} km/h")
+        out.check(None, f"Bend {n} has only {c.radius:g} m. Check the reduced design speed of "
+                  f"{c.speed} km/h or increase the radius",
+                  f"{code}: {rules.tight(rules.speed):g} m for {rules.speed} km/h")
         _spot(spots, f"Slow bend {n}", f"{c.speed} km/h", *c.at, max(c.tangent, 15))
     slopes = np.abs(np.diff(road.levels.level) / np.diff(road.levels.at)) * 100
     ruling = rules.kind.grade[rules.land][0]
@@ -860,33 +912,34 @@ def _judge(out: Drawing, road: Road) -> None:
     tops = [b for b in road.levels.bends if b.length]
     if tops:
         dim = [b for b in tops if b.lamps]
-        out.check(not dim or None, "Over every rise and dip a driver sees far enough to stop"
+        out.check(not dim or None, "Vertical curves meet the calculated stopping sight lengths"
                   if not dim else "Dips at " + ", ".join(at_text(b.at) for b in dim)
                   + " are short: they need street lights",
                   f"{rules.stop(rules.speed)} m at {rules.speed} km/h, {code}")
     if rules.kind.town:
-        out.check(slopes.min() >= 0.3 - 1e-6, f"Water runs along the kerb: at least "
-                  f"{slopes.min():.2f}%", "IRC 86 table 9.1: 0.3%")
+        out.check(slopes.min() >= 0.3 - 1e-6, f"Minimum tangent grade {slopes.min():.2f}%. "
+                  "Check kerb drainage through curves", "IRC 86 table 9.1: 0.3%")
     if road.gap is not None:
-        out.check(road.gap <= 1.0 or None, f"The road stays within {road.gap:.2f} m of the "
-                  "measured line")
+        out.check(road.gap <= 1.0 or None, f"Largest sampled lateral offset from the fitted "
+                  f"road is {road.gap:.2f} m")
     _obstacles(out, road, spots)
     lost = [x.s for x in road.sections if not x.known]
     if lost:
-        out.check(None, f"At {len(lost)} of {len(road.sections)} sections the survey is too "
-                  "narrow. The ground was taken as level there",
-                  "First at " + at_text(lost[0]) + ". Measure further to both sides")
+        out.check(None, f"At {len(lost)} of {len(road.sections)} sections the ground or toe "
+                  "is estimated. Cut and fill may be incomplete",
+                  "First at " + at_text(lost[0]) + ". Check the survey and slope intersections")
     if road.wrong:
         out.check(None, _many(len(road.wrong), "survey level looks wrong and is",
                                     "survey levels look wrong and are") + " not used")
     out.notes += road.notes
     out.notes += [
         f"Curves by {'IRC 86 (2018)' if rules.kind.town else 'IRC 73 (2023)'} and IRC SP 23. "
-        "The road turns about its middle line. The first and last level are those of the ground.",
+        + ("Each carriageway turns about its inner edge. " if road.rules.apart else
+           "The road turns about its middle line. ") + "End levels follow the ground.",
         f"Earthwork: {road.wish.crust:g} m of road layers, {SIDE_CRUST:g} m under the sides, "
         f"slopes 1 in {road.wish.fill:g} in fill and 1 in {road.wish.cut:g} in cut. Volumes by the "
         "mean of the section areas, natural ground.",
-        "Pavement layers, drains, culverts, junctions and the soil still need an engineer."]
+        "A highway engineer must check geometry, visibility, drainage, pavement and soil."]
 
 
 def _many(n: int, one: str, more: str) -> str:
@@ -951,9 +1004,9 @@ def _tables(out: Drawing, road: Road) -> None:
     line, levels = road.line, road.levels
     v = volumes(road)
     cut, fill = (float(x) for x in v.sum(0))
-    paved = sum((a.left[-1][0] + a.right[-1][0] + b.left[-1][0] + b.right[-1][0]
-                 - 4 * road.side - 2 * road.median) / 2 * (b.s - a.s)
-                for a, b in zip(road.sections, road.sections[1:]))
+    # Each linear widening ramp contributes half its length at full extra width.
+    paved = (2 if road.rules.apart else 1) * (line.length * road.rules.wide + sum(
+        c.wider * (c.round + c.ease) for c in line.curves if c.radius))
     out.table("The road", None, [
         ["Length", f"{line.length:,.2f} m"], ["Design speed", f"{road.rules.speed} km/h"],
         ["Carriageway", f"{'2 x ' if road.rules.apart else ''}{road.rules.wide:g} m"],

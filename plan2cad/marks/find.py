@@ -18,6 +18,8 @@ from .ink import Mark
 
 LONGEST = 3400  # pixels; larger pictures are made smaller
 SURE = 0.75  # reading below this has to be confirmed
+_REMARK_ = re.compile(r"^(ok|okay|yes|no|good|fine|approved|noted|see|\?+|"
+                       r"(pls |please )?check)\W*$", re.I)
 _OUT = re.compile(r"delet|remov|omit|cancel|not req|no need|demol", re.I)
 _SINGLE = set("xXoO0+-/\\|lI1CcQ()<>vV~_.,'\"")
 
@@ -111,7 +113,7 @@ def _writing(soft: np.ndarray, shapes: list[Mark], names: tuple[str, ...] = (),
 
     whole = picture([])
     first = [w for w in read(whole) if _meaning(w)]
-    shapes = _cut_free(shapes, first)
+    shapes = ink.crossed(_cut_free(shapes, first))
     big = [s for s in shapes if s.kind != "other" and s.size > 0.02 * max(soft.shape)]
     # Joined letters look like a stroke. Each one is read alone as well.
     doubt = [s for s in big if s.kind != "loop" and s.box[3] - s.box[1] < 0.06 * max(soft.shape)]
@@ -139,13 +141,14 @@ def _writing(soft: np.ndarray, shapes: list[Mark], names: tuple[str, ...] = (),
             letters.append(s)
     second = read(picture(drawn)) if drawn else first
     good = [w for w in second if _meaning(w)]
-    _forgotten(picture(drawn), letters, good)
+    _forgotten(picture(drawn), [s for s in letters if not high or
+                                   s.box[3] - s.box[1] < 1.8 * high], good)
     _numbers(picture(drawn), good)
     lost = [s for s in letters if not any(_inside(s.box, _word_box(w)) > 0.5 for w in good)]
     drawn += [s for s in lost if s.kind in ("cross", "arrow", "loop")
               and s.size > (0.006 if s.kind == "cross" else 0.012) * max(soft.shape)
               or s.kind == "line" and s.size > max(0.8 * high, 0.006 * max(soft.shape))
-              and s.sure > 0.6 and (s.sure > 0.8 and s.size > 1.1 * high or not any(
+              and s.sure > 0.6 and (s.size > 1.1 * high or not any(
                   _between(s.box, _word_box(w)) < 0.15 * w.high for w in good))]
     notes = _notes(good)
     _again(picture(drawn), notes, names)
@@ -153,39 +156,78 @@ def _writing(soft: np.ndarray, shapes: list[Mark], names: tuple[str, ...] = (),
 
 
 def _cut_free(shapes: list[Mark], found: list) -> list[Mark]:
-    """An arrow that touches its words is one piece of ink with them. What lies well outside of the
-    line of words is a shape of its own again."""
+    """An arrow or a ring that touches its words is one piece of ink with them. What lies well
+    outside of the words is a shape of its own again."""
     out = []
     for s in shapes:
         near = [w for w in found if not w.upright and w.sure > 0.7 and _between(
             s.box, _word_box(w)) == 0 and sum(c.isalnum() for c in w.text) > 1]
         w = max(near, key=lambda w: _shared(s.box, _word_box(w)), default=None)
+        if w is None or s.kind != "other" and s.sure > 0.9 and _inside(
+                s.box, _word_box(w)) < 0.4 and not _swallowed(s, w):
+            out.append(s)
+            continue
         x0, y0, x1, y1 = s.box
-        if w is None or s.kind in ("cross", "loop") or max(
-                w.middle[1] - y0, y1 - w.middle[1]) < 1.6 * w.high:
+        more = 0.25 * w.high
+        rows, cols = np.arange(y0, y1), np.arange(x0, x1)
+        word = np.zeros(s.ink.shape, bool)
+        for q in found:  # the words beside it may hang together with it as well
+            if not q.upright and q.sure > 0.4 and any(ch.isalnum() for ch in q.text):
+                a, b, c, d = _word_box(q)
+                word |= ((rows >= b - more) & (rows <= d + more))[:, None] & (
+                    (cols >= a - more) & (cols <= c + more))[None]
+        # A straight stroke that is longer than a letter, above or below the word.
+        long = [p for p in _pieces_of(s, s.ink) if p.kind == "line" and p.sure > 0.7
+                and p.size > 1.3 * w.high and p.ink.sum() < 0.3 * w.high * p.size
+                and p.box[2] - p.box[0] > 2.5 * (p.box[3] - p.box[1])
+                and _far(_word_box(w), p.middle) < 0.8 * w.high]
+        free = s.ink.copy()
+        for p in long:
+            u, v = p.box[0] - x0, p.box[1] - y0
+            free[v:v + p.ink.shape[0], u:u + p.ink.shape[1]] &= ~p.ink.astype(bool)
+        beyond = _pieces_of(s, free & ~word, round(0.15 * w.high))
+        if not long and not any(p.size > 0.6 * w.high for p in beyond):
             out.append(s)
             continue
-        a, b = w.middle[1] - 0.62 * w.high, w.middle[1] + 0.62 * w.high
-        rows = np.arange(y0, y1)
-        level = (rows >= a) & (rows <= b)
-        word = _word_box(w)
-        cols = (np.arange(x0, x1) >= word[0] - 0.2 * w.high) & (
-            np.arange(x0, x1) <= word[2] + 0.2 * w.high)
-        inside = s.ink & level[:, None] & cols[None]
-        if inside.sum() < 0.12 * s.ink.sum():
-            out.append(s)
-            continue
-        parts = []
-        for ink_ in (inside, s.ink & ~inside):
-            n, label, stats, _ = cv2.connectedComponentsWithStats(ink_.astype(np.uint8),
-                                                                  connectivity=8)
-            for i in range(1, n):
-                u, v, wide, high, much = stats[i]
-                if much >= 12:
-                    parts.append(ink.shape_of(
-                        (int(x0 + u), int(y0 + v), int(x0 + u + wide), int(y0 + v + high)),
-                        label[v:v + high, u:u + wide] == i))
-        out += parts
+        out += long
+        within = free & word
+        for p in beyond:
+            if p.size > 0.6 * w.high:
+                out.append(p if p.kind in ("arrow", "line") else ink.ring_of(p) or p)
+            else:  # the tail of a letter
+                u, v = p.box[0] - x0, p.box[1] - y0
+                within[v:v + p.ink.shape[0], u:u + p.ink.shape[1]] |= p.ink
+        out += _pieces_of(s, within)
+    return out
+
+
+def _swallowed(s: Mark, w) -> bool:
+    """Whether the letters of a word are part of this stroke, and not only crossed by it."""
+    a, b, c, d = (round(v) for v in _word_box(w))
+    x0, y0 = s.box[:2]
+    part = s.ink[max(0, b - y0):max(0, d - y0), max(0, a - x0):max(0, c - x0)]
+    return bool(part.size) and float(part.any(0).sum()) > 0.6 * (c - a) and \
+        float(part.sum()) > 0.15 * (c - a) * (d - b)
+
+
+def _pieces_of(s: Mark, part: np.ndarray, over: int = 0) -> list[Mark]:
+    """The pieces of this ink. ``over``: so many pixels on both sides of a gap, where a printed line
+    ran through the stroke, still make one piece."""
+    big = part.astype(np.uint8)
+    if over:
+        big = cv2.dilate(big, np.ones((2 * over + 1, 2 * over + 1), np.uint8))
+    n, label, _, _ = cv2.connectedComponentsWithStats(big, connectivity=8)
+    label = np.where(part, label, 0)
+    out = []
+    for i in range(1, n):
+        ys, xs = np.nonzero(label == i)
+        much = len(xs)
+        if much >= 12:
+            u, v = int(xs.min()), int(ys.min())
+            wide, high = int(xs.max()) - u + 1, int(ys.max()) - v + 1
+            x, y = s.box[0] + u, s.box[1] + v
+            out.append(ink.shape_of((x, y, x + wide, y + high),
+                                    label[v:v + high, u:u + wide] == i))
     return out
 
 
@@ -259,7 +301,8 @@ def _forgotten(gray: np.ndarray, letters: list[Mark], good: list) -> None:
         high, own = a[3] - a[1], []
         for w in good:
             b = _word_box(w)
-            if not w.upright and abs(a[1] + a[3] - b[1] - b[3]) < 0.8 * max(high, w.high) and \
+            if not w.upright and high < 1.4 * w.high and \
+                    abs(a[1] + a[3] - b[1] - b[3]) < 0.8 * max(high, w.high) and \
                     max(a[0] - b[2], b[0] - a[2]) < 0.3 * max(high, w.high):
                 own.append(w)
         tries.append((_around([a, *(_word_box(w) for w in own)]), own))
@@ -356,9 +399,10 @@ def _notes(found: list) -> list[Note]:
     return out
 
 
-def _together(notes: list[Note], shapes: list[Mark], unit: float, strike
+def _together(notes: list[Note], shapes: list[Mark], unit: float, strike, level=lambda s: False
               ) -> list[tuple[list[Mark], Note | None]]:
-    """Which strokes and words make one correction."""
+    """Which strokes and words make one correction. ``level``: whether a line runs along the walls
+    of the plan, as a new wall does and a pointer seldom."""
     free_notes, out = list(notes), []
     left = []
     for s in shapes:
@@ -375,21 +419,32 @@ def _together(notes: list[Note], shapes: list[Mark], unit: float, strike
     taken: set[int] = set()
 
     def note_at(p, reach):
-        near = [(d, n) for n in free_notes if (d := _far(n.box, p)) < reach * max(n.high, unit)]
+        near = [(d, n) for n in free_notes if (d := _far(n.box, p) + (
+            0.7 * unit if _REMARK_.match(n.text) else 0)) < reach * max(n.high, unit)]
         return min(near, key=lambda q: q[0])[1] if near else None
 
-    for s in sorted(pointers, key=lambda s: s.kind != "arrow"):
+    def nearest(s):
+        """How far a pointer begins from words, in heights of the writing."""
+        return min((_far(n.box, p) / max(n.high, unit) + (0.7 if _REMARK_.match(n.text) else 0)
+                    for n in notes for p in s.ends), default=9.0) + (
+                        0.0 if s.kind == "arrow" else 0.4)
+
+    for s in sorted(pointers, key=nearest):  # who stands nearest has the first claim
         a, b = s.ends
         long = float(np.hypot(a[0] - b[0], a[1] - b[1]))
-        at_a, at_b = note_at(a, 1.8), note_at(b, 1.8)
+        # A new wall may be drawn near a note about something else.
+        reach = 1.8 if s.kind == "arrow" else 0.5 if level(s) else 1.4
+        at_a, at_b = note_at(a, reach), note_at(b, reach)
         note = at_a or at_b
         if at_a is not None and at_b is not None:
             note = at_a if _far(at_a.box, a) <= _far(at_b.box, b) else at_b
         if note is not None:
             if note is at_b and (at_a is None or note is not at_a):
                 s.ends = [b, a]  # from the words to what they are about
+            # A cross at the tip of an arrow goes with it only where something is to go.
             thing = min((t for t in things if id(t) not in taken and _far(t.box, s.ends[1])
-                         < 1.5 * unit), key=lambda t: _far(t.box, s.ends[1]), default=None)
+                         < 0.7 * unit and (t.kind != "cross" or _OUT.search(note.text))),
+                        key=lambda t: _far(t.box, s.ends[1]), default=None)
             groups.append([[s] + ([thing] if thing else []), note])
             taken.update({id(s)} | ({id(thing)} if thing else set()))
             free_notes.remove(note)
@@ -403,7 +458,7 @@ def _together(notes: list[Note], shapes: list[Mark], unit: float, strike
             groups.append([[s], note])
             taken.add(id(s))
             free_notes.remove(note)
-        elif long < 1.2 * unit:
+        elif long < (0.45 if s.kind == "line" and level(s) else 1.2) * unit:
             taken.add(id(s))  # a slip of the pen
     pairs = sorted(((_between(s.box, n.box) / max(n.high, unit), i, j)
                     for i, s in enumerate(things) if id(s) not in taken
@@ -667,7 +722,13 @@ def read(bgr: np.ndarray, items: list[Item], to_plan, placed: place.Placed | Non
         return at([(b[0], b[1]), (b[2], b[1]), (b[2], b[3]), (b[0], b[3])])
 
     groups = []
-    for parts, note in _together(written, drawn, unit, strike):
+
+    def level(s):
+        a, b = np.array(at(s.ends))
+        way = abs(b - a) / max(np.hypot(*(b - a)), 1e-9)
+        return way.min() < 0.05
+
+    for parts, note in _together(written, drawn, unit, strike, level):
         g = Group()
         for s in parts:
             one = {"kind": s.kind, "sure": round(s.sure, 2), "box": box_at(s.box)}

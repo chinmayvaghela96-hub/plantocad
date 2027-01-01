@@ -73,6 +73,11 @@ def _parts(wish: Wish, lanes: int, cycle: bool, parking: bool, trees: bool,
 def solve(wish: Wish) -> tuple[list[Part], list[str]]:
     """The fullest street that fits. What does not fit is left out in a fixed order."""
     w = wish.wide
+    if not isinstance(w, (int, float)) or not 3 <= w <= 150:  # site.api.street_tool
+        raise DrawingError("Give a street width from 3 to 150 m.")
+    if (wish.use not in FOOT or not isinstance(wish.lanes, int) or wish.lanes < 0
+            or {wish.cycle, wish.parking} - {"auto", "yes", "no"}):
+        raise DrawingError("Choose the street use, lanes, cycle tracks and parking from the lists.")
     usual = 3 if w >= 45 else 2 if w >= 24 else 1
     lanes = wish.lanes or usual
     left = []
@@ -98,8 +103,6 @@ def solve(wish: Wish) -> tuple[list[Part], list[str]]:
     if wish.lanes or wish.cycle == "yes" or wish.parking == "yes":
         raise DrawingError("This does not fit in the width. Take fewer lanes, or leave out the "
                            "cycle track or the parking.")
-    if w < 3:
-        raise DrawingError("A street needs at least 3 m.")
     return [Part("Shared street", w, w, w, w)], [
         "Too narrow for footpaths beside a road. People and slow vehicles share the street"]
 
@@ -296,7 +299,7 @@ def _plan(out: Drawing, parts, y0, length) -> None:
             for n in range(1, count):
                 x = a + n * p.width / count
                 for y in np.arange(y0 + 1, y1 - 2, 6.0):  # IRC 35: 3 m line, 3 m gap
-                    out.line([(x, y), (x, y + 3)], "MARKING", "#ffffff", 0.4)
+                    out.line([(x, y), (x, min(y + 3, y1))], "MARKING", "#ffffff", 0.4)
             for n in range(count):
                 x = a + (n + 0.5) * p.width / count
                 s = -p.way or (-1 if n else 1)

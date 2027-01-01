@@ -15,13 +15,18 @@ import numpy as np
 import shapely
 from shapely.geometry import LineString, Polygon
 
-_NUMBER = r"\d{1,4}(?:\.\d{1,3})?"
-_SIGN = r"[\u00b1+\-]?"
-_LEVEL = re.compile(rf"({_SIGN})\s*(\d{{1,4}}\.\d{{1,3}}|\d{{2,4}}\s*(?=mm))\s*(mm|mts?|m)?\.?\s*"
+from ..model import DrawingError
+from ..scale import parse_length
+
+_NUMBER = r"\d{1,9}(?:[.,]\d{1,8})?"
+_SIGN = r"[\u00b1+\-−]?"
+_UNIT = r"""(?:mm|cm|mts?|mtr|m|(?:ft\b|feet\b|['’′])(?:[\s–-]*[\d./ ½¼¾]+["”″])?|["”″])"""
+_MEASURE = rf"({_SIGN})\s*({_NUMBER})\s*({_UNIT})?"
+_LEVEL = re.compile(rf"(?<![\d.,]){_MEASURE}\.?\s*"
                     r"(?:lvl|level|lev|r\.?l)\b\.?", re.I)
-_LEVEL_AFTER = re.compile(rf"\b(?:lvl|r\.?l)\b\.?\s*[:=]?\s*({_SIGN})\s*(\d{{1,4}}\.\d{{1,3}})()",
+_LEVEL_AFTER = re.compile(rf"\b(?:lvl|r\.?l)\b\.?\s*[:=]?\s*{_MEASURE}(?![\d.,])",
                           re.I)
-_SLOPE = re.compile(r"(\d(?:\.\d+)?)\s*%")
+_SLOPE = re.compile(rf"(?<![\d.,])({_NUMBER})\s*%")
 _NOTE = re.compile(r"\b1\s*:\s*(\d{1,5})\b")
 _SCALE = re.compile(r"\bscale\b", re.I)
 _TITLE = re.compile(r"\bsection\b", re.I)
@@ -114,6 +119,8 @@ class Section:
     def wet(self, water) -> Polygon:
         """The water between its surface and the ground."""
         a, b, top = water
+        if not np.isfinite([a, b, top]).all() or a >= b:
+            raise DrawingError("Give the water limits from left to right and a finite level.")
         line = shapely.clip_by_rect(LineString(self.ground), a, -1e4, b, top + 1e-6)
         parts = [np.array(g.coords) for g in getattr(line, "geoms", [line]) if len(g.coords) > 1]
         shapes = [Polygon([*p, (p[-1][0], top), (p[0][0], top)]).buffer(0) for p in parts]
@@ -155,8 +162,20 @@ def value_of(text: str) -> float | None:
     if not found:
         return None
     sign, number, unit = found.groups()
-    value = float(number) * (0.001 if (unit or "").lower() == "mm" else 1)
-    return -value if sign == "-" else value
+    if not unit and number.isdecimal():
+        return None  # +450 without a unit: metres or millimetres
+    value = _metres(number, unit)
+    return -value if value is not None and sign in ("-", "−") else value
+
+
+def _metres(number: str, unit: str | None) -> float | None:
+    unit = (unit or "").lower()
+    grouped = unit == "mm" and re.fullmatch(r"\d{1,3},\d{3}", number)
+    number = number.replace(",", "" if grouped else ".")
+    if unit in ("", "m", "mt", "mts", "mtr", "cm", "mm"):
+        return float(number) / {"mm": 1000, "cm": 100}.get(unit, 1)
+    mm = parse_length(number + unit)
+    return mm / 1000 if mm is not None else None
 
 
 # --------------------------------------------------------------------------- #
@@ -369,8 +388,8 @@ def _exact(made: Section) -> None:
         drawn = [made.strips[0].a, *(s.b for s in made.strips)]
         right = drawn[0] + np.cumsum([0.0, *(s.written for s in made.strips)])
         made.fit = (drawn, right.tolist())
-        made.ground[:, 0] = np.interp(made.ground[:, 0], drawn, right,
-                                      left=made.ground[:, 0].min(), right=right[-1])
+        x = made.ground[:, 0]
+        made.ground[:, 0] = x + np.interp(x, drawn, right - drawn)
         for strip, a, b in zip(made.strips, right, right[1:]):
             strip.a, strip.b = float(a), float(b)
     for level in made.levels:
@@ -460,14 +479,13 @@ def _widths(edges: dict, texts: list) -> dict | None:
 
 def _width(text: str) -> float | None:
     """Metres. A bare whole number of three digits or more is in millimetres."""
-    found = re.fullmatch(rf"({_NUMBER})\s*(mm|cm|m|mts?|mtr)?\.?", text.strip().replace(",", ""),
-                         re.I)
+    found = re.fullmatch(rf"({_NUMBER})\s*({_UNIT})?\.?", text.strip(), re.I)
     if not found:
         return None
-    value, unit = float(found[1]), (found[2] or "").lower()
-    if unit == "mm" or (not unit and "." not in found[1] and value >= 100):
-        return value / 1000
-    return value / 100 if unit == "cm" else value or None
+    unit = found[2]
+    if not unit and found[1].isdecimal() and float(found[1]) >= 100:
+        unit = "mm"
+    return _metres(found[1], unit) or None
 
 
 def _marks(line: np.ndarray, items: list, texts: list) -> list[dict]:
@@ -552,7 +570,7 @@ def _levels(made: Section, marks: list[dict], fit: dict | None, line: np.ndarray
         return float(np.abs(steps - y).min()) < 0.02
 
     if fit and abs(fit["unit"] / made.unit - 1) < 0.02:
-        made.datum = fit["zero"] + low * made.unit
+        made.datum = fit["zero"] + low * fit["unit"]
     else:
         # Too few levels for a proof: the zero that puts most of them on the ground.
         votes = []
@@ -635,7 +653,8 @@ def _slopes(made: Section, texts: list) -> None:
         for p, q in zip(run, run[1:]):
             if p[0] <= x <= q[0] and q[0] - p[0] > 0.5:
                 drawn = abs(q[1] - p[1]) / (q[0] - p[0]) * 100
-                made.slopes.append(Slope(float(x), float(found[1]), round(float(drawn), 1)))
+                written = float(found[1].replace(",", "."))
+                made.slopes.append(Slope(float(x), written, round(float(drawn), 1)))
                 break
 
 
@@ -694,6 +713,8 @@ def scale_remark(sections: list[Section], items: list) -> list[str]:
                    for o in titles):
                 said.add(int(ratio))
     real = sorted({round(s.unit / POINT) for s in sections})
+    if 0 in said:
+        return ["Check the printed scale and replace the zero denominator."]
     if len(said) != 1 or not real or any(abs(r / n - 1) < 0.03 for r in real for n in said):
         return []
     drawn = " and ".join(f"1:{r}" for r in real)

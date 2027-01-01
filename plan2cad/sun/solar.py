@@ -6,7 +6,7 @@ in a 365-day year. Hourly amounts are kWh per square metre in the hour starting 
 
 import heapq
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, fields
 from math import acos, atan2, cos, degrees, pi, radians, sin, tan
 
@@ -207,6 +207,9 @@ def tilted(hour: Hour, tilt: float, azimuth: float, albedo: float,
     _number(sky_view, "visible sky fraction", 0, 1)
     if not isinstance(hour, Hour) or not isinstance(hour.sun, Sun):
         raise DrawingError("Supply an hour of radiation from hourly().")
+    if type(hour.hour) is not int or not 0 <= hour.hour < 24:
+        raise DrawingError("Give the starting hour as a whole number from 0 to 23.")
+    _number(hour.duration, "daylight in this hour", 0, 1)
     _number(hour.global_h, "hourly global radiation", 0, 24)
     _number(hour.diffuse_h, "hourly diffuse radiation", 0, hour.global_h)
     _number(hour.extra_h, "hourly extraterrestrial radiation", 0, 24)
@@ -214,7 +217,7 @@ def tilted(hour: Hour, tilt: float, azimuth: float, albedo: float,
     _number(hour.sun.azimuth, "solar bearing", 0, 360)
     if not hour.global_h:
         return Light(0, 0, 0)
-    if hour.sun.elevation < 1e-10 or not hour.extra_h:
+    if hour.sun.elevation < 1e-10 or not hour.extra_h or not hour.duration:
         raise DrawingError("Use a sunlit hour for positive radiation.")
     beta, e = radians(tilt), radians(hour.sun.elevation)
     rb = max(0, cos(beta) + sin(beta)*cos(radians(hour.sun.azimuth-azimuth))/tan(e))
@@ -516,6 +519,48 @@ class Shade:
     shares: tuple[float, ...]
 
 
+def _sky_view(horizon: Horizon, slope: float, bearing: float,
+              blocked: Callable[[float, float], float] | None) -> float:
+    """Integrate the skyline separately from the more expensive local obstruction rays."""
+    # Split at every entered bearing, even across north. Within each piece use midpoints
+    # at most 1 degree apart in bearing and 5 degrees apart in horizon height.
+    edges = np.unique([*range(361), *(az % 360 for az, _ in horizon)])
+    levels = _horizon(horizon, edges)
+    angles, widths = [], []
+    for left, right, change in zip(edges, edges[1:], np.diff(levels)):
+        count = max(1, math.ceil(abs(change)/5))
+        step = (right-left)/count
+        angles.extend(left+(i+0.5)*step for i in range(count))
+        widths.extend([step]*count)
+    az = np.array(angles)
+    k = slope*np.cos(np.radians(az)-bearing)
+    start = np.maximum(0, np.arctan(-k))  # lowest elevation facing the front
+
+    def integral(e: np.ndarray | float) -> np.ndarray:
+        # Projected solid angle integrated in elevation, divided by cos(tilt).
+        return (np.sin(e)**2 + k*(e + np.sin(e)*np.cos(e)))/2
+
+    total = np.sum(widths*(integral(pi/2)-integral(start)))
+    low = np.maximum(start, np.radians(_horizon(horizon, az)))
+    if blocked is None:
+        visible = np.sum(widths*(integral(pi/2)-integral(low)))
+    else:
+        # One local ray per 10° patch, aimed at the visible part of the patch.
+        sector = np.minimum(35, (az/10).astype(int))
+        visible = 0.0
+        for h in range(10, 91, 10):
+            high = np.maximum(low, radians(h))
+            weights = widths*np.maximum(0, integral(high)-integral(low))
+            mass = np.bincount(sector, weights)
+            bearings = np.bincount(sector, weights*az)
+            heights = np.bincount(sector, weights*np.degrees((low+high)/2))
+            for weight, a, e in zip(mass, bearings, heights):
+                if weight > 0:
+                    visible += weight*(1-blocked(a/weight, e/weight))
+            low = high
+    return float(max(0, min(1, visible/total)))
+
+
 def shading(field: Layout, directions: Sequence[Sun], horizon: Horizon = (),
             samples: int = 4) -> Shade:
     """Trace a samples by samples grid per module to the sun and to patches of sky."""
@@ -542,7 +587,9 @@ def shading(field: Layout, directions: Sequence[Sun], horizon: Horizon = (),
     east = field.roof.bounds[0] - cos(a)*x - sin(a)*y
     north = field.roof.bounds[1] + sin(a)*x - cos(a)*y
     rows = [(r, np.asarray(r.starts)) for r in field.rows[:-1]]
-    max_rise = max(r.depth for r in field.rows)*slope
+    levels = np.array([r.y for r, _ in rows])
+    depths = np.array([r.depth for r, _ in rows])
+    following = np.searchsorted(base, levels, side="right")
 
     def blocked(bearing: float, height: float) -> float:
         # Work in horizontal metres per metre of rise. Ray / vertical box slab intersection.
@@ -563,13 +610,17 @@ def shading(field: Layout, directions: Sequence[Sun], horizon: Horizon = (),
                     far = np.minimum(far, (last-coord)/delta)
             seen |= near <= far
         # A ray hits another inclined row only where it crosses that row's plane inside a panel.
-        if front > 0 and 1 + front*slope > field.pitch_ratio + 1e-10:
+        factor = 1 + front*slope
+        if front > 0 and factor > field.pitch_ratio + 1e-10:
             across = -sin(az-a)*reach
-            for r, starts in rows:
-                if r.depth*(1+front*slope) <= r.depth*field.pitch_ratio + _EPS:
+            # Row samples are sorted by low edge. A row can only shade the following
+            # rows whose low edges lie within the shadow of its high edge on the roof.
+            ends = np.searchsorted(base, levels+depths*factor, side="right")
+            for (r, starts), first, end in zip(rows, following, ends):
+                if end <= first:
                     continue
-                possible = (base > r.y) & (base <= r.y+r.depth+front*max_rise)
-                rise = (base[possible]-r.y)*slope/(1+front*slope)
+                possible = slice(first, end)
+                rise = (base[possible]-r.y)*slope/factor
                 at = x[possible] + across*rise
                 index = np.searchsorted(starts, at, side="right") - 1
                 seen[possible] |= ((y[possible]-front*rise <= r.y+r.depth)
@@ -579,28 +630,10 @@ def shading(field: Layout, directions: Sequence[Sun], horizon: Horizon = (),
     cut = _horizon(horizon, np.array([s.azimuth for s in directions]))
     shares = tuple(1.0 if s.elevation <= max(1e-10, limit) else blocked(s.azimuth, s.elevation)
                    for s, limit in zip(directions, cut))
-    if not horizon and not field.boxes and (not slope or not rows):
+    local = bool(field.boxes or (slope and rows))
+    if not horizon and not local:
         return Shade(1, shares)
-    # Integrate projected solid angle in each elevation band, clipping exactly at the
-    # horizon and the back of the panel. Sample local obstructions at the visible centre.
-    azimuths = np.arange(5, 360, 10)
-    total = visible = 0.0
-    for az, limit in zip(azimuths, _horizon(horizon, azimuths)):
-        k = slope*cos(radians(az)-a)
-        start = max(0, math.atan(-k))
-
-        def integral(e: float, k: float = k) -> float:
-            return (sin(e)**2 + k*(e + sin(e)*cos(e)))/2
-
-        total += integral(pi/2) - integral(start)
-        low = max(start, radians(limit))
-        for h in range(10, 91, 10):
-            high = radians(h)
-            if high > low:
-                weight = integral(high) - integral(low)
-                visible += weight*(1-blocked(az, degrees((low+high)/2)))
-                low = high
-    return Shade(max(0, min(1, visible/total)), shares)
+    return Shade(_sky_view(horizon, slope, a, blocked if local else None), shares)
 
 
 @dataclass(frozen=True)
@@ -923,8 +956,9 @@ def _path(f: Found) -> Drawing:
         "different shadows across the roof and are included separately in generation.",
         "Apparent solar hours, without refraction. The Spencer declination fit is accurate "
         "to about 0.04° for its reference year. Actual dates vary, especially near equinox.",
-        f"Shade sampled at {w.samples} by {w.samples} points per panel and sky in 10° steps. "
-        "Small obstacles may be missed. Ground reflection assumes open ground."]
+        f"Shade sampled at {w.samples} by {w.samples} points per panel. Skyline integrated "
+        "between entered bearings. Local shade uses 10° sky patches and may miss small "
+        "obstacles. Ground reflection assumes open ground."]
     return d
 
 

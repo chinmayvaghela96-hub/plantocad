@@ -147,7 +147,8 @@ def _limits(lines: list[LineString], loose: list) -> tuple[list[LineString], set
     """Lines along the edge of the drawing where kerbs were cut off, and the ends on them."""
     every = MultiLineString(lines)
     best = (0, None, None)
-    for shape in (every.envelope, every.minimum_rotated_rectangle):
+    # On a tie, close a skew road along its own end faces.
+    for shape in (every.minimum_rotated_rectangle, every.envelope):
         if shape.geom_type != "Polygon" or not loose:
             continue
         ring = shape.exterior
@@ -1064,6 +1065,8 @@ def mark(kerbs: list[LineString], centres=(), others=(), arrows: float = ARROWS,
     ``surface``: the road and the lines that cut it off, when the drawing itself shows them.
     ``crossings``: lines from a layer for pedestrian crossings; then no others are looked for.
     """
+    if not isinstance(arrows, (float, int)) or not math.isfinite(arrows) or arrows <= 0:
+        raise DrawingError("Give a positive distance in metres between arrows.")
     kerbs = [k for k in kerbs if k.length > 0]
     if not kerbs:
         raise DrawingError("There are no kerb lines to work from.")
@@ -1086,8 +1089,7 @@ def mark(kerbs: list[LineString], centres=(), others=(), arrows: float = ARROWS,
     _service(strips)
     _link_ways(strips)
     out = Marking(strips=strips, road=road)
-    zebras = _crossings(list(crossings), road, strips) if crossings else []
-    zebras = zebras or _crossings(list(others), road, strips)
+    zebras = _crossings(list(crossings or others), road, strips)
     boxes = _boxes(out, crossed, road, zebras, strips)
     clear = unary_union([z.zone.buffer(0.3) for z in zebras] + [b.buffer(0.4) for b in boxes])
     _edges(out, chains, turns, strips, closers, clear, [z.zone for z in zebras if z.link])
@@ -1250,6 +1252,8 @@ def _strip(out: Marking, s: Strip, strips, zebras, boxes, clear_zone, arrows: fl
         if all(abs(spot - f) > 0.5 * arrows for f in fixed):
             fixed[spot] = ""
     for at, sort in sorted(fixed.items()):
+        if sort == "both":  # no single compulsory turn can be inferred
+            continue
         if at < 0 or at + 5 > size or any(a - 1 < at + 5 and at < b for a, b, _ in s.stops):
             continue
         for n in range(s.lanes):
@@ -1304,13 +1308,14 @@ def _dead_end(s: Strip, strips, road) -> str:
     first = min(getattr(on, "geoms", [on]), key=lambda g: g.distance(Point(middle)))
     if first.is_empty or first.length > 42 or first.distance(Point(middle)) > 0.5:
         return ""
+    turns = set()
     for o in strips:
         if o is s or o.link or not first.intersects(o.area):
             continue
         cross = float(u[0] * o.way(middle)[1] - u[1] * o.way(middle)[0])
         if abs(cross) > 0.8:
-            return "left-only" if cross > 0 else "right-only"
-    return ""
+            turns.add("left-only" if cross > 0 else "right-only")
+    return "both" if len(turns) > 1 else next(iter(turns), "")
 
 
 def _zebra(out: Marking, z: Crossing, boxes) -> None:

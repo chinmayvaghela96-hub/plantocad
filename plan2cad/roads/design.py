@@ -58,13 +58,19 @@ class Axis:
     """Centre line of an arm, extended straight into the junction and away from it."""
 
     def __init__(self, path: list[Pt], beyond: float = 400.0) -> None:
+        if len(path) < 2 or any(len(p) != 2 or any(
+                not isinstance(v, (int, float)) or not math.isfinite(v) for v in p) for p in path):
+            raise DrawingError("Give at least two points with numeric coordinates for each arm.")
         points = _smooth(path)
         # Where the first stretch comes closest to the middle of the junction.
         (x0, y0), (x1, y1) = points[0], points[min(3, len(points) - 1)]
         size = math.dist((x0, y0), (x1, y1))
+        if not size or not math.isfinite(size):
+            raise DrawingError("Give distinct points along the arm, starting near the junction.")
         ux, uy = (x1 - x0) / size, (y1 - y0) / size
         back = x0 * ux + y0 * uy
-        points.insert(0, (x0 - ux * back, y0 - uy * back))
+        if back:
+            points.insert(0, (x0 - ux * back, y0 - uy * back))
         (xa, ya), (xb, yb) = points[-2], points[-1]
         size = math.dist((xa, ya), (xb, yb))
         self.drawn = sum(math.dist(a, b) for a, b in zip(points, points[1:]))
@@ -88,7 +94,7 @@ class Axis:
 
     def direction(self, d: float) -> Pt:
         """Smoothly turning direction, so parallel kerbs have no steps at the bends."""
-        a, b = self.point(max(d - 4, 0)), self.point(d + 4)
+        a, b = self.point(min(d, max(d - 4, 0))), self.point(d + 4)
         size = math.dist(a, b)
         return (b[0] - a[0]) / size, (b[1] - a[1]) / size
 
@@ -150,6 +156,8 @@ def _strip(arm: ArmPlan, start: float, end: float, pad: float = 0.0) -> Polygon:
 def layout(arms: list[dict], option: dict) -> Layout:
     """Lay out one option. ``option["arms"]`` holds the changes per arm, in the same order."""
     changes = option.get("arms") or [{}] * len(arms)
+    if len(arms) < 2 or len(changes) != len(arms):
+        raise DrawingError("Give at least two arms and one set of changes per arm.")
     plans = []
     for arm, change in zip(arms, changes):
         merged = {**arm, **{k: v for k, v in change.items() if v is not None}}
@@ -289,9 +297,9 @@ def conflicts(plan: Layout, buildings: list[list[Pt]]) -> list[dict]:
     needed = shapely.union_all([plan.road, plan.footpaths])
     out = []
     for shape in buildings:
-        if len(shape) < 4:
+        if len(shape) < 3:
             continue
-        house = Polygon(shape).buffer(0)
+        house = shapely.make_valid(Polygon(shape))
         area = house.intersection(needed).area
         if area > 1.0:
             out.append({"area": round(area, 1), "outline": shape})
@@ -324,7 +332,7 @@ def markings(plan: Layout) -> dict[str, list]:
         for n in range(arm.extra):  # added lanes begin where they are fully open
             side = half + (arm.lanes_in + n) * w
             lanes.append([line.point(d, -side) for d in line.stations(
-                arm.stop, arm.stop + EXTRA_LENGTH)])
+                arm.stop, min(far, arm.stop + EXTRA_LENGTH))])
         for n in range(1, arm.lanes_out):
             lanes.append([line.point(d, half + n * w) for d in line.stations(arm.stop, far)])
         if arm.median < 0.3 and arm.lanes_in and arm.lanes_out:
@@ -396,7 +404,7 @@ def lane_turns(plan: Layout, index: int) -> list[set[str]]:
             lanes[-1].add("right")
     else:
         for n in rest:
-            if has["right"] and (n >= total / 2 or n == total - 1):
+            if has["right"] and (not has["left"] or n >= total / 2 or n == total - 1):
                 lanes[n].add("right")
             elif has["left"]:
                 lanes[n].add("left")

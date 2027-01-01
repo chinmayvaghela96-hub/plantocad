@@ -343,6 +343,27 @@ def _span(wall: Element, o: Element) -> tuple[float, float]:
     return t[0], t[1]
 
 
+def _free(m: Model, wall: Element, o: Element) -> tuple[float, float]:
+    """From where to where the wall runs free around one of its openings: to its ends, the walls
+    that cross it and the openings beside."""
+    d, t = wall.way, _span(wall, o)
+    lo, hi = float(d @ wall.a), float(d @ wall.b)
+    for e in m.elements.values():
+        if e.id in (wall.id, o.id) or e.kind == "way" or not e.shape.intersects(wall.shape):
+            continue
+        if e.kind == "wall" and abs(float(e.way @ d)) > 0.98:
+            continue
+        part = e.shape.intersection(wall.shape)
+        if part.area < 1e-4:
+            continue
+        s = shapely.get_coordinates(part) @ d
+        if s.max() <= t[0] + 0.005:
+            lo = max(lo, float(s.max()))
+        elif s.min() >= t[1] - 0.005:
+            hi = min(hi, float(s.min()))
+    return lo, hi
+
+
 def _fill(m: Model, wall: Element, o: Element) -> None:
     """Wall where an opening was."""
     piece = bar(o.a, o.b, wall.thick)
@@ -423,7 +444,12 @@ def _do(m: Model, change: dict) -> None:
         o, wall = _hosted(m, change)
         width = _number(change, "width", 0.1, 30)
         t = _span(wall, o)
-        t0 = {"low": t[0], "high": t[1] - width}.get(change.get("keep"), (sum(t) - width) / 2)
+        t0 = {"low": t[0], "high": t[1] - width}.get(change.get("keep"))
+        if t0 is None:  # both ways alike, or away from the corner that is near
+            t0 = (sum(t) - width) / 2
+            low, high = _free(m, wall, o)
+            if high - low >= width - FINE and t[0] > low - FINE and t[1] < high + FINE:
+                t0 = min(max(t0, low), high - width)
         _set_opening(m, wall, o, o.kind, t0, t0 + width)
     elif op == "kind":
         o = _get(m, change, "door", "window")

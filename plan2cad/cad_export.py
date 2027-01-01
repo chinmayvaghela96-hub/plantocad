@@ -1227,6 +1227,13 @@ def _once(openings: list[Opening]) -> list[Opening]:
             along, aside = abs(gap @ way), abs(gap[0] * way[1] - gap[1] * way[0])
             alike = other.width > 0.92 * one.width and abs(_long_side(other.footprint) @ way) > 0.99
             inside = other.footprint.intersection(one.footprint).area > 0.9 * other.footprint.area
+            # A leaf that is drawn on the face of a wider door in the same wall.
+            leaf = one.width > other.width and one.footprint.distance(
+                other.footprint) < 0.03 and aside < 0.25 and along + other.width / 2 < \
+                one.width / 2 + 0.05 and abs(_long_side(other.footprint) @ way) > 0.99
+            if leaf:
+                gone.add(int(j))
+                continue
             if inside or alike and along < 0.1 * one.width and aside < 0.25:
                 gone.add(int(j))
                 if not inside:

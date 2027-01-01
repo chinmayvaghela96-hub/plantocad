@@ -4,7 +4,7 @@ import io
 import math
 import re
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import ezdxf
 import numpy as np
@@ -93,12 +93,17 @@ def read(content: bytes, name: str, page: int = 1) -> Source:
             raise DrawingError("This file could not be read as a drawing.") from exc
     lines: dict[str, list] = {}
     marks: dict[str, list] = {}
-    hidden = {layer.dxf.name for layer in doc.layers if layer.is_off() or layer.is_frozen()}
+    hidden = {layer.dxf.name.casefold() for layer in doc.layers
+              if layer.is_off() or layer.is_frozen()}
+    frozen = {layer.dxf.name.casefold() for layer in doc.layers if layer.is_frozen()}
 
     def collect(entities, parent, depth):
         for e in entities:
             layer = parent if parent and e.dxf.layer == "0" else e.dxf.layer
             kind = e.dxftype()
+            # A frozen layer hides all of a block. One that is only off hides what lies on it.
+            if layer.casefold() in (frozen if kind == "INSERT" else hidden):
+                continue
             if kind == "INSERT":
                 if depth == 0 and (_MARKS.search(layer) or _MARKS.search(e.dxf.name)):
                     marks.setdefault(layer, []).append((e.dxf.insert.x, e.dxf.insert.y))
@@ -108,8 +113,7 @@ def read(content: bytes, name: str, page: int = 1) -> Source:
                     except Exception:  # noqa: S112 - a damaged block must not stop the job
                         continue
                 continue
-            if layer in hidden or kind not in ("LINE", "LWPOLYLINE", "POLYLINE", "ARC", "CIRCLE",
-                                               "ELLIPSE", "SPLINE"):
+            if kind not in ("LINE", "LWPOLYLINE", "POLYLINE", "ARC", "CIRCLE", "ELLIPSE", "SPLINE"):
                 continue
             pts = _points(e)
             if pts is not None:
@@ -153,7 +157,7 @@ def _points(e) -> np.ndarray | None:
                 pts.append((x1, y1))
         elif kind in ("ARC", "CIRCLE") and abs(e.dxf.extrusion.z - 1) < 1e-6:
             a, b = (0, 360) if kind == "CIRCLE" else (e.dxf.start_angle, e.dxf.end_angle)
-            sweep = 360 if kind == "CIRCLE" else (b - a) % 360
+            sweep = (b - a) % 360 or (360 if b != a else 0)
             c = e.dxf.center
             pts = _arc(c.x, c.y, e.dxf.radius, math.radians(a), math.radians(a + sweep))
         else:
@@ -191,12 +195,14 @@ def _read_pdf(content: bytes, page: int) -> Source:
             key = item.src if len(named) > 1 else f"colour {item.pen or '#000000'}"
             lines.setdefault(key, []).append(pts)
             colors.setdefault(key, item.pen.split("|")[1] if item.pen.count("|") == 2 else "")
-    scales = [float(m) for t in texts for m in re.findall(r"1\s*:\s*(\d{2,5})\b", t)]
+    scales = [float(m) for t in texts for m in re.findall(r"(?<![\d.])1\s*:\s*(\d{2,5})\b", t)
+              if float(m) > 0]
     if not lines:
         raise DrawingError("No lines were found on this page. Try another page.")
     out = Source(lines, "pdf", pages=found["pages"], page=found["page"], scales=scales,
                  colors=colors)
-    shapes = sheet.surface(found["items"], _unit(out, [])[0], _MARKS) if scales else []
+    unit, _ = _unit(out, [])
+    shapes = sheet.surface(found["items"], unit, _MARKS) if unit else []
     if shapes:
         views = sheet.places(found["items"], sheet.frames(found["clips"], found["size"]))
         if views:
@@ -270,7 +276,10 @@ def _unit(source: Source, lines: list[np.ndarray]) -> tuple[float, bool]:
     if source.kind == "pdf":
         if not source.scales:
             return 0.0, False
-        ratio = max(set(source.scales), key=source.scales.count)
+        counts = {s: source.scales.count(s) for s in set(source.scales)}
+        if list(counts.values()).count(max(counts.values())) != 1:
+            return 0.0, False
+        ratio = max(counts, key=counts.get)
         return ratio * 0.0254 / 72, True
     said = {1: "in", 2: "ft", 4: "mm", 5: "cm", 6: "m"}.get(source.doc.header.get("$INSUNITS", 0))
     order = sorted(UNITS, key=lambda u: (u != said, list(UNITS).index(u)))
@@ -325,6 +334,8 @@ def run(source: Source, kerb: list[str] | None = None, centre: list[str] | None 
         unit: float = 0.0, arrows: float = lanes.ARROWS, flip: bool = False,
         ways=()) -> Job:
     """Mark the biggest road in the drawing."""
+    # The source can be shared by cached jobs with different kerb selections.
+    source = replace(source, old=[])
     if source.road is not None and not kerb:  # no side to choose: the surface itself is known
         size = unit or _unit(source, [])[0]
         road, closers = sheet.clean(source.road, size, source.whole)
@@ -369,7 +380,6 @@ def run(source: Source, kerb: list[str] | None = None, centre: list[str] | None 
                         out.append(line)
         return out
 
-    source.old = []
     for name, spots in source.marks.items():
         spots = np.array(spots)
         if name not in kerb and ((spots > box[0]) & (spots < box[1])).all(axis=1).sum() > 20:
@@ -439,7 +449,7 @@ def summary(job: Job) -> dict:
         "road_area_m2": round(m.road.area),
         "edge_m": round(sum(g.length for g in m.solid)),
         "opening_m": round(sum(g.length for g in m.dashed)),
-        "lane_m": round(sum(s.length * (s.lanes - 1) for s in roads)),
+        "lane_m": round(sum(g.length for g in m.lanes)),
         "zebra_bars": len(m.bars), "stop_lines": len(m.stops), "studs": count, "arrows": kinds,
         "yellow_box": bool(m.box),
         "roads": [{"length_m": round(s.length), "width_m": round(s.width, 2), "lanes": s.lanes,
