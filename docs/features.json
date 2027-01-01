@@ -376,7 +376,7 @@
   "group": "Urban design and town planning",
   "name": "Green space optimisation",
   "before": "partial",
-  "status": "partial",
+  "status": "limited",
   "owner": "claude",
   "stage": 4,
   "scale": "near",
@@ -384,13 +384,17 @@
    13,
    16
   ],
-  "today": "Common plot by rule. Missing: per person, reach, best new places",
+  "today": "Every house coloured by its walk to a park, park area for each person against URDPFI and NBC, and the best set of up to 5 new places among the open land or the places that are clicked",
   "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "code": [
+   "plan2cad/site/green.py"
+  ],
+  "tests": [
+   "tests/test_green.py"
+  ],
+  "proof": "A street worked by hand; the chosen sets equal trying all combinations in 48 random cases",
+  "limits": "People are estimated from floor area if not typed. Open land is only what the map knows; who owns it is not known. Quality of a park, trees and shade are not judged",
+  "review": "Town planner, landscape architect"
  },
  {
   "n": 19,
@@ -465,20 +469,24 @@
   "group": "Urban design and town planning",
   "name": "Development potential",
   "before": "partial",
-  "status": "partial",
+  "status": "limited",
   "owner": "claude",
   "stage": 3,
   "scale": "plot",
   "needs": [
    44
   ],
-  "today": "Plot tool: FSI, margins, height. Missing: comparing uses by worth",
+  "today": "Uses compared on one plot with free and paid FSI by the rule book: built area, sales, costs, profit and what is left for the land in today's money, worse prices, and if one floor more pays",
   "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "code": [
+   "plan2cad/site/worth.py"
+  ],
+  "tests": [
+   "tests/test_worth.py"
+  ],
+  "proof": "Three cases worked by hand with and without interest; the break-even price gives zero; paid FSI as in the plot tool",
+  "limits": "Prices and costs must be typed. No mixed use in one building, no taxes, no rise of prices",
+  "review": "Registered valuer, architect"
  },
  {
   "n": 23,

@@ -12,6 +12,8 @@ The drawing work of an architect's or road designer's office, from first sketch 
 * **Junction** (`/roads`): pick a junction on the map, test it with traffic, let the tool search for
   a better design, and take the drawing, the 3D model, a client report and quantities.
 * **What may be built** (`/plot`): margins, floors, area, parking and cost of extra FSI for a plot.
+* **Worth of a plot** (`/worth`): which use pays best, what is left for the land, and what happens when
+  prices fall. With your own prices.
 * **Plot layout** (`/layout`): land cut into numbered plots with streets and a common plot.
 * **Parking layout** (`/parking`): the most cars on open ground, stilts or a basement, with the ramp.
 * **Land use map** (`/landuse`): every piece of land coloured by its use, from an address or plots.
@@ -30,6 +32,8 @@ The drawing work of an architect's or road designer's office, from first sketch 
     official rates (`/streets`).
   * Walking and buses (`/walk`): the real way along the streets to schools, shops, parks and stops, what
     lies within 300, 500 and 800 m on foot, and the level of public transport (London's method).
+  * Green within a walk (`/green`): which houses have a park near along the streets, the park area for each
+    person, and the places where new parks would reach most people.
   * Traffic: signal timings and green waves (`/signals`), swept paths (`/swept`), shared parking
     (`/spaces`), storm water (`/storm`).
   * Building: water and tanks (`/water`), heat through walls and windows by Eco-Niwas Samhita 2018

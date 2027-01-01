@@ -178,7 +178,8 @@ def video():
 
 
 def main():
-    pages = ("", "plan", "roads", "compare", "plot", "parking", "landuse", "walk", "layout",
+    pages = ("", "plan", "roads", "compare", "plot", "parking", "landuse", "walk", "green", "worth",
+             "layout",
              "survey", "street", "highway", "scheme", "details", "audit", "update", "approval",
              "rules", "site", "marking", "water", "gis", "people", "swept", "storm", "daylight",
              "noise", "vastu", "solar", "schedule", "needs", "spaces", "air", "complete",
@@ -236,12 +237,16 @@ def main():
     step("map files", lambda: tool("/api/gis", [(file, "plots.geojson")],
                                    ("pdf", "dxf", "xlsx", "geojson", "shp", "gpkg")))
     step("plot", lambda: tool("/api/plot", [], ("pdf", "dxf")))
+    step("worth of a plot", lambda: tool("/api/worth", [], ("pdf", "dxf", "xlsx"),
+                                         uses="Flats, 65000, 28000, 65"))
     step("parking", lambda: tool("/api/parking", [], ("pdf", "dxf", "xlsx"), every=8.2))
     step("land use", lambda: tool("/api/landuse", [], ("pdf", "dxf", "xlsx"), lat=23.0262,
                                   lon=72.5535))
     step("walking and public transport", lambda: tool(
         "/api/walk", [], ("pdf", "dxf", "xlsx"), lat=23.0262, lon=72.5535,
         services="Bus, 101, 6, 320 m"))
+    step("green within a walk", lambda: tool("/api/green", [], ("pdf", "dxf", "xlsx"), lat=23.0262,
+                                             lon=72.5535))
     step("layout", lambda: tool("/api/layout", [], ("pdf", "dxf", "xlsx")))
     step("survey", lambda: tool("/api/survey", [(file, "survey.csv")], ("pdf", "dxf")))
     step("scheme", lambda: tool("/api/scheme", [(file, "village.dxf"), ("owners", "owners.csv")],

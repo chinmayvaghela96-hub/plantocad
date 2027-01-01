@@ -5,8 +5,8 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 | Status | Features |
 | --- | --- |
 | Missing | 20 |
-| Partial | 13 |
-| Works, with limits | 33 |
+| Partial | 11 |
+| Works, with limits | 35 |
 | Works, tested | 1 |
 | Waits for somebody outside | 0 |
 
@@ -38,11 +38,11 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 | 15 | Public amenity demand | Works, with limits | Missing | Claude | 2 | 13 | Units and land of ten services for 150,000 people worked out by hand from the printed tables Limits: Norms of 2014 that rest on NBC 2005 and the Delhi plan of 2021; later or state norms have to be typed. Numbers only, no places: how far people walk is feature 16. For review by: Town planner. |
 | 16 | Walkability | Works, with limits | Partial | Claude | 3 | 62 | Hand-worked streets; every walk on the built-in map equal to a second program; 35 routes in Surat, Vadodara and Pune against a public walking router: median difference 0.3%, 27 of 35 within 3%. The larger ones go along highways, which that router never uses Limits: Footpath width, lighting and safety are not on the map. Small shops and schools are often missing there. Needs internet for a new place For review by: Transport planner. |
 | 17 | Public transport access | Works, with limits | Partial | Claude | 3 | 62 | Index by hand for several mixes, all edges of the levels Limits: How often buses come must be typed. The levels were made for London. No reach by bus yet For review by: Transport planner. |
-| 18 | Green space optimisation | Partial | Partial | Claude | 4 | 13, 16 | Common plot by rule. Missing: per person, reach, best new places. |
+| 18 | Green space optimisation | Works, with limits | Partial | Claude | 4 | 13, 16 | A street worked by hand; the chosen sets equal trying all combinations in 48 random cases Limits: People are estimated from floor area if not typed. Open land is only what the map knows; who owns it is not known. Quality of a park, trees and shade are not judged For review by: Town planner, landscape architect. |
 | 19 | Infrastructure demand | Works, with limits | Missing | Claude | 2 | 13, 43 | A town of a million people worked out by hand; an arithmetic slip in the printed bed example found and not repeated Limits: Amounts for the whole town. No pipes or lines are laid out, industry and bulk users are extra, power is the national aim of 2005. For review by: Town planner, public health and electrical engineers. |
 | 20 | Parametric 3D city model | Partial | Partial | Claude | 4 | 54 | Neighbours in 3D from the map. Missing: built from rules, changed by numbers. |
 | 21 | Urban growth simulation | Missing | Missing | Astra | 4 | 13, 62 | Nothing. |
-| 22 | Development potential | Partial | Partial | Claude | 3 | 44 | Plot tool: FSI, margins, height. Missing: comparing uses by worth. |
+| 22 | Development potential | Works, with limits | Partial | Claude | 3 | 44 | Three cases worked by hand with and without interest; the break-even price gives zero; paid FSI as in the plot tool Limits: Prices and costs must be typed. No mixed use in one building, no taxes, no rise of prices For review by: Registered valuer, architect. |
 
 ## Transportation and traffic engineering
 

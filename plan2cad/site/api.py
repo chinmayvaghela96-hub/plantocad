@@ -22,6 +22,7 @@ from . import (
     audit,
     comply,
     details,
+    green,
     highway,
     land,
     landuse,
@@ -41,6 +42,7 @@ from . import (
     vastu,
     walk,
     water,
+    worth,
 )
 from .curves import KINDS as ROADS
 from .curves import LAND
@@ -163,6 +165,50 @@ def plot_tool(
             made.checks.insert(0, check)
         made.more |= {"shapes": count, "roads": list(wish.roads)}
         return made
+
+    return answer(make, kind, title, date)
+
+
+@router.get("/worth/choices")
+def worth_choices() -> dict:
+    return {k: v for k, v in plot_choices().items() if k != "use"}
+
+
+@router.post("/worth")
+@router.post("/worth/export")
+def worth_tool(
+    file: UploadFile | None = File(None), page: int = Form(1, ge=1, le=2000),
+    which: int = Form(1, ge=1, le=60), uses: str = Form(..., max_length=2000),
+    width: float = Form(30, ge=2, le=2000), depth: float = Form(40, ge=2, le=2000),
+    place: str = Form("auda"), zone: str = Form("R1", max_length=40),
+    road: float = Form(18, ge=1, le=200), roads: str = Form("", max_length=40),
+    price: float = Form(0, ge=0, le=1e7), land_price: float = Form(0, ge=0, le=1e12, alias="land"),
+    most: int = Form(0, ge=0, le=60), floor: float = Form(3.0, ge=2.4, le=8),
+    fsi: float = Form(1.8, gt=0, le=20), height: float = Form(15, ge=3, le=300),
+    margin: float = Form(3, ge=0, le=60), months: int = Form(24, ge=1, le=120),
+    start: int = Form(6, ge=0, le=60), sold: float = Form(50, ge=0, le=100),
+    fees: float = Form(8, ge=0, le=100), selling: float = Form(3, ge=0, le=90),
+    profit: float = Form(15, ge=0, le=90), rate: float = Form(12, ge=0, le=100),
+    sheet: int = Form(1, ge=1, le=2), kind: str = Form(""), title: str = Form("", max_length=80),
+    date: str = Form("", max_length=20),
+):
+    if place not in rules.PLACES:
+        raise HTTPException(422, "Choose a place from the list.")
+
+    def make() -> Drawing:
+        ground, count, picked, notes, check = _shape(file, page, which, width, depth, 0, 0, roads)
+        known = rules.PLACES[place].uses
+        wish = plot.Wish(place, zone, known[0], road, 0, picked, True, floor, most, price, margin,
+                         margin, margin, fsi, height)
+        terms = worth.Terms(months, start, sold / 100, fees / 100, selling / 100, profit / 100,
+                            rate / 100, land_price)
+        made = worth.draw(worth.solve(ground, wish, worth.uses(uses, known), terms))
+        made[0].notes += notes
+        if check:
+            made[0].checks.append(check)
+        for d in made:
+            d.more |= {"shapes": count, "facts": made[0].more["facts"]}
+        return _pick(made, sheet, kind)
 
     return answer(make, kind, title, date)
 
@@ -558,6 +604,27 @@ def walk_tool(
     return answer(lambda: _pick(_kept(("walk", lat, lon, repr(wish)),
                                       lambda: walk.make(place, wish)), sheet, kind),
                   kind, title, date)
+
+
+@router.post("/green")
+@router.post("/green/export")
+def green_tool(
+    lat: float = Form(..., ge=-90, le=90), lon: float = Form(..., ge=-180, le=180),
+    reach: float = Form(600, ge=200, le=1000), within: float = Form(500, ge=100, le=1000),
+    new: int = Form(3, ge=0, le=green.PICKS), people: float = Form(0, ge=0, le=1e6),
+    room: float = Form(green.ROOM, ge=5, le=200), spots: str = Form("", max_length=2000),
+    kind: str = Form(""), title: str = Form("", max_length=80),
+    date: str = Form("", max_length=20),
+):
+    try:  # outside the lock: the free servers can take a while
+        place = around.fetch(lat, lon)
+    except DrawingError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    own = tuple((float(x), float(y)) for x, y in re.findall(
+        r"(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)(?:;|$)", spots))[:20]
+    wish = green.Wish(reach, within, new, people, room, own)
+    return answer(lambda: _kept(("green", lat, lon, repr(wish)),
+                                lambda: green.draw(green.solve(place, wish))), kind, title, date)
 
 
 @router.post("/landuse")

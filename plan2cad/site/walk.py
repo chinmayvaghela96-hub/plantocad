@@ -185,10 +185,12 @@ class Net:
             spots = [edge.project(Point(shapely.shortest_line(edge, shape).coords[0]))]
             if shape.geom_type != "Point":  # a long side can have its gate anywhere
                 beside = edge.distance(shape) + FRONT
-                sides = [edge.project(Point(c)) for c in shapely.get_coordinates(shape)]
+                sides = shapely.line_locate_point(edge, shapely.points(
+                    shapely.get_coordinates(shape)))
+                low, high = float(sides.min()), float(sides.max())
                 for part in shapely.get_parts(edge.intersection(shape.buffer(beside))):
                     if not part.is_empty:
-                        ends = [min(max(edge.project(Point(c)), min(sides)), max(sides))
+                        ends = [min(max(edge.project(Point(c)), low), high)
                                 for c in (part.coords[0], part.coords[-1])]
                         spots += np.linspace(*ends, 2 + int(abs(ends[1] - ends[0]) / 3)).tolist()
             for s in dict.fromkeys(spots):
@@ -362,8 +364,8 @@ def homes(place: Place, made: Walks, plot, reach: float = FAR) -> tuple[int, int
     for shape in near:
         n = tree.query_nearest(shape, all_matches=False)
         edge = made.net.lines[int(n[0])]
-        p = Point(shapely.shortest_line(edge, shape).coords[0])
-        far = made.along(int(n[0]), edge.project(p))[0] + p.distance(shape)
+        s = edge.project(shape.centroid)  # the door is in the middle of the front
+        far = made.along(int(n[0]), s)[0] + edge.interpolate(s).distance(shape)
         inside += far <= reach
         straight = shape.distance(plot)
         if straight >= 100 and far < math.inf:

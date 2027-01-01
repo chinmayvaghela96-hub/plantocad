@@ -86,8 +86,11 @@ FACTS = [
     Fact("walk.health", "Walk to the nearest hospital or clinic", "m", scale="near"),
     Fact("walk.market", "Walk to the nearest market or grocery", "m", scale="near"),
     Fact("walk.park", "Walk to the nearest park", "m", scale="near"),
+    Fact("green.each", "Park for each person", "sq m", digits=2, scale="near"),
+    Fact("green.reach", "People with a park near", "%", high=100, scale="near"),
     Fact("transit.index", "Public transport, index of London's method", digits=2, scale="near"),
     Fact("transit.level", "Level of public transport, 0 to 6b", kind="text", scale="near"),
+    Fact("worth.land", "Left for the land by the best use", "₹", low=-1e13, scale="plot"),
     Fact("schedule.days", "Days to build, by the calendar", "days", low=1, high=100_000),
 ]
 

@@ -76,6 +76,27 @@ const TOOLS = {
       { id: "shape", value: "", hidden: true },
     ],
   },
+  worth: {
+    name: "Worth of a plot", heading: "Which use of this plot pays best?",
+    lead: "How much may be built with each use, what it sells for and costs, and what is left for the land.",
+    files: [{ id: "file", label: "Open the plot (CAD or PDF)", accept: CAD, optional: true }], typed: "Type the size",
+    path: ["Open the plot or type its size", "Type what each use sells for and costs", "Compare, then try worse prices"],
+    doing: "Trying every use and every height.", set: "The plot and the money", check: "What it is worth", kinds: ["pdf", "dxf", "xlsx"], choices: true,
+    tip: "Price: Rs for a sq m of carpet. Cost: Rs for a sq m built. These are only an example, so type your own.",
+    fields: [
+      { id: "uses", label: "Use, price, building cost, carpet %", type: "area", wide: true, slow: true, value: "Flats, 65000, 28000, 65\nShops, 110000, 32000, 55" },
+      { id: "width", label: "Width at the road, m", value: 30, min: 2, when: noFile }, { id: "depth", label: "Depth, m", value: 40, min: 2, when: noFile },
+      { id: "which", label: "Plot number in the file", value: 1, min: 1, step: 1, when: () => made?.shapes > 1 },
+      { id: "place", label: "City", value: "auda", options: [] }, { id: "zone", label: "Zone", value: "R1", options: [], by: "place", when: (v) => v.place !== "own" && v.place !== "delhi" && !v.place.startsWith("maharashtra") },
+      { id: "road", label: "Road width, m", value: 18, min: 1 }, { id: "price", label: "Government land rate, Rs a sq m", value: 0, min: 0, hint: "for paid FSI" },
+      { id: "fsi", label: "FSI allowed", value: 1.8, min: 0.05, when: own }, { id: "height", label: "Height allowed, m", value: 15, min: 3, when: own }, { id: "margin", label: "Margins, m", value: 3, min: 0, when: own },
+      { id: "land", label: "Price asked for the plot, Rs", value: 0, min: 0, hint: "0 if not known" },
+      { id: "months", label: "Months of building", value: 24, min: 1, max: 120, step: 1, more: true }, { id: "start", label: "Months before building", value: 6, min: 0, max: 60, step: 1, more: true },
+      { id: "sold", label: "Sales money while building, %", value: 50, min: 0, max: 100, more: true }, { id: "rate", label: "Interest a year, %", value: 12, min: 0, max: 100, more: true },
+      { id: "fees", label: "Fees and unforeseen, % of cost", value: 8, min: 0, max: 100, more: true }, { id: "selling", label: "Cost of selling, % of sales", value: 3, min: 0, max: 90, more: true },
+      { id: "profit", label: "Profit, % of sales", value: 15, min: 0, max: 90, more: true }, { id: "most", label: "Floors at most", value: 0, min: 0, max: 60, step: 1, hint: "0: no limit", more: true },
+    ],
+  },
   layout: {
     name: "Plot layout", heading: "Cut land into plots",
     lead: "Streets, numbered plots, a common plot and the area table, laid out for you.",
@@ -148,6 +169,20 @@ const TOOLS = {
       { id: "services", label: "Buses and trains in the busiest hour, one a line", type: "area", wide: true, slow: true, value: "", hint: "Bus, 101, 6\nMetro, Blue line, 8, 700 m" },
       { id: "width", label: "Width at the road, m", value: 20, min: 3, max: 400 }, { id: "depth", label: "Depth, m", value: 25, min: 3, max: 400 },
       { id: "speed", label: "Metres walked in a minute", value: 80, min: 20, max: 120, wide: true, more: true },
+    ],
+  },
+  green: {
+    name: "Green within a walk", heading: "Who has a park near, and where is one missing?",
+    lead: "Every house gets the colour of its walk to a park. The best places for new ones are found among the open land.",
+    place: { lat: 23.0262, lon: 72.5535, name: "Panjrapole, Ahmedabad" },
+    path: ["Search the place", "See which houses are far from a park", "Click open land that you have in mind"],
+    doing: "Walking from every park to every house. This can take up to half a minute.", set: "The area", check: "The green", kinds: ["pdf", "dwg", "dxf", "xlsx"], groups: { PARKS: "Parks", NEW: "New places", "ROAD NAMES": "Street names" },
+    tip: "Click open land to try it as a park. Click it again to take it away.",
+    fields: [
+      { id: "lat", hidden: true }, { id: "lon", hidden: true }, { id: "spots", hidden: true, value: "" },
+      { id: "new", label: "New places", value: "3", options: [["0", "None"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"]] }, { id: "within", label: "A park is near within", value: "500", options: [["300", "300 m"], ["500", "500 m"], ["800", "800 m"]] },
+      { id: "people", label: "People who live here, 0 if not known", value: 0, min: 0, max: 1000000, wide: true },
+      { id: "reach", label: "Shown from the middle", value: "600", options: [["400", "400 m"], ["600", "600 m"], ["900", "900 m"]], more: true }, { id: "room", label: "Floor for one person, sq m", value: 30, min: 5, max: 200, more: true },
     ],
   },
   gis: {
@@ -647,7 +682,7 @@ function finder(row) {
   $("start").prepend(ask, list);
 }
 function go(p) {
-  Object.assign(values, { lat: p.lat, lon: p.lon, x: 0, y: 0, paint: "" });
+  Object.assign(values, { lat: p.lat, lon: p.lon, x: 0, y: 0, paint: "", spots: "" });
   const name = p.name.split(",").slice(0, 2).join(",");
   called(name); $("title").value = `${tool.name}, ${name}`.slice(0, 80); fields(); run();
 }
@@ -776,7 +811,7 @@ function table(t) {
   const cells = (row, tag) => el("tr", {}, ...row.map((c) => el(tag, { className: tag === "td" && /^[^\d]{4}/.test(c) ? "word" : "", textContent: typeof c === "number" ? t.digits ? Number.isInteger(c) && t.rows.every((r) => Number.isInteger(r[row.indexOf(c)])) ? c : c.toFixed(t.digits) : c.toLocaleString("en-IN", { maximumFractionDigits: 2 }) : c })));
   const long = t.rows.length > 14, body = el("table", { className: "grid" }, ...(t.head ? [cells(t.head, "th")] : []), ...t.rows.map((r) => cells(r, "td")));
   const roll = el("div", { className: "roll" }, body);
-  return long || t.wide ? el("details", {}, el("summary", { textContent: `${t.title} (${t.rows.length})` }), roll) : el("div", {}, el("h3", { textContent: t.title }), body);
+  return long || t.wide ? el("details", {}, el("summary", { textContent: `${t.title} (${t.rows.length})` }), roll) : el("div", {}, el("h3", { textContent: t.title }), (t.head || t.rows[0] || []).length > 5 ? roll : body);
 }
 async function save(kind, button) {
   button.disabled = true; say(""); working("Writing the file...");
@@ -854,6 +889,11 @@ if (tool === TOOLS.landuse) sheet.onpick = (x, y) => {
   const rest = old.filter((p) => p !== same);
   if (same !== `${at},${values.brush}`) rest.push(`${at},${values.brush}`);
   values.paint = rest.join(";"); run();
+};
+else if (tool === TOOLS.green) sheet.onpick = (x, y) => {
+  const old = values.spots.split(";").filter(Boolean), near = old.findIndex((p) => Math.hypot(p.split(",")[0] - x, p.split(",")[1] - y) < 25);
+  if (near >= 0) old.splice(near, 1); else if (old.length < 20) old.push(`${Math.round(x * 10) / 10},${Math.round(y * 10) / 10}`);
+  values.spots = old.join(";"); run();
 };
 else if (tool.place) sheet.onpick = (x, y) => {
   if (!made?.plot || made.sheets[made.sheet - 1].startsWith("Sun") || made.sheets[made.sheet - 1].startsWith("Wind")) return;

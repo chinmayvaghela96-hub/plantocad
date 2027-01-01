@@ -148,7 +148,9 @@ def _yards(houses: list, frame) -> list:
     mine = defaultdict(list)
     for cell, point in zip(c, p, strict=True):
         mine[owner[point]].append(cells[cell])
-    return [_join(mine[n]).intersection(h.shape.buffer(YARD, quad_segs=3)) if mine[n]
+    # The cells of one house share whole sides, so they join exactly and fast.
+    return [_flat(shapely.coverage_union_all(mine[n])).intersection(
+                h.shape.buffer(YARD, quad_segs=3)) if mine[n]
             else h.shape for n, h in enumerate(houses)]
 
 

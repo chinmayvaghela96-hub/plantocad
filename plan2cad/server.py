@@ -354,6 +354,7 @@ def roads_page() -> FileResponse:
 
 @app.get("/compare")
 @app.get("/plot")
+@app.get("/worth")
 @app.get("/layout")
 @app.get("/parking")
 @app.get("/landuse")
@@ -364,6 +365,7 @@ def roads_page() -> FileResponse:
 @app.get("/people")
 @app.get("/needs")
 @app.get("/walk")
+@app.get("/green")
 @app.get("/spaces")
 @app.get("/complete")
 @app.get("/air")
