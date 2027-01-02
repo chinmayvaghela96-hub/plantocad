@@ -83,8 +83,8 @@ def trace(parts: np.ndarray) -> tuple[list[Band], list[Slant]]:
     """``parts`` holds the four probabilities, first row at the top of the sheet."""
     parts = parts[:, ::-1]  # y up from here on
     body = parts[[WALL, DOOR, WINDOW]].max(0)
-    solid = (body > 0.5).astype(np.uint8)
-    solid = _without_specks(solid)
+    every = (body > 0.5).astype(np.uint8)
+    solid = _without_specks(every)
     usual = wall_width(solid)
     if usual < 1.5:
         return [], []
@@ -122,7 +122,37 @@ def trace(parts: np.ndarray) -> tuple[list[Band], list[Slant]]:
                     band.hi += sign * EDGE / 2
                 else:
                     band.lo += sign * EDGE / 2
-    return bands, slants
+    return bands, slants + _posts(every, parts[WALL], bands, slants, usual)
+
+
+def _posts(solid, wall, bands, slants, usual: float) -> list[Slant]:
+    """Columns that stand free, as under a building on stilts: solid blocks away from walls."""
+    count, label, stats, _ = cv2.connectedComponentsWithStats(solid, connectivity=8)
+    walls = [*(b.rect() for b in bands), *(s.rect() for s in slants)]
+    if not walls:
+        return []
+    tree, out = shapely.STRtree(walls), []
+    for n in range(1, count):
+        x, y, w, h, area = stats[n]
+        if min(w, h) < 0.75 * usual or max(w, h) > 9 * usual or area < 1.1 * usual**2:
+            continue
+        here = label[y:y + h, x:x + w] == n
+        if wall[y:y + h, x:x + w][here].mean() < 0.85 or len(
+                tree.query(box(x, y, x + w, y + h), predicate="intersects")):
+            continue
+        ys, xs = np.nonzero(here)
+        (cx, cy), (long, wide), turn = cv2.minAreaRect(np.stack([xs, ys], 1).astype(np.float32))
+        if long < wide:
+            long, wide, turn = wide, long, turn + 90
+        if area < 0.85 * (long + 1) * (wide + 1):
+            continue  # a letter, a tap or a piece of furniture
+        if _off(turn, 0) < FLAT or _off(turn, 90) < FLAT:
+            turn = round(turn / 90) * 90
+        half = (long + 1 - EDGE) / 2
+        dx, dy = math.cos(math.radians(turn)) * half, math.sin(math.radians(turn)) * half
+        cx, cy = cx + x + 0.5, cy + y + 0.5
+        out.append(Slant((cx - dx, cy - dy), (cx + dx, cy + dy), wide + 1 - EDGE))
+    return out
 
 
 def _without_specks(solid: np.ndarray) -> np.ndarray:
@@ -516,9 +546,19 @@ def _chosen(bands: list[Band], slants: list[Slant]) -> tuple[list[Band], list[Sl
                 if any(frames[g].distance(frames[k]) < 0.03 * size for k in kept)}
         kept |= near
         grown = bool(near)
+    # Columns of an open ground floor stand alone and further off, but never only one or two.
+    posts = {g for g in inside if len(groups[g]) == 1 and _stubby(pieces[groups[g][0]], usual)
+             and any(frames[g].distance(frames[k]) < 0.35 * size for k in kept)}
+    if len(posts) >= 3:
+        kept |= posts
     keep = {n for g in kept for n in groups[g]}
     return ([b for n, b in enumerate(bands) if n in keep],
             [s for n, s in enumerate(slants, len(bands)) if n in keep])
+
+
+def _stubby(piece: Band | Slant, usual: float) -> bool:
+    long = piece.hi - piece.lo if isinstance(piece, Band) else piece.long
+    return not piece.holes and piece.thick >= 0.8 * usual and long <= 5 * piece.thick
 
 
 def outline(bands: list[Band], slants: list[Slant]) -> Polygon:

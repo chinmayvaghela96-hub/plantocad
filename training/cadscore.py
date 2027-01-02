@@ -172,7 +172,10 @@ def compare(mine: dict, true: dict) -> dict:
     swung = sum(a["how"] == "door" and a["hinge"] is not None
                 and math.dist(a["hinge"], b["hinge"]) < 0.5 * b["width"] for a, b in hung)
     out["swing"] = [swung, len(hung)]
-    out["rooms"] = _same_rooms(_rooms(mine["filled"]), true["rooms"])
+    seen = _rooms(mine["filled"])
+    out["rooms"] = _same_rooms(seen, true["rooms"])
+    # Passages and verandahs are rooms too, but no wall closes them: these are the closed ones.
+    out["closed"] = _same_rooms(seen, _rooms(true["filled"]))
     out["fixes"] = {
         "walls missing": _runs(want, missed > 0.1), "walls extra": _runs(got, extra > 0.1),
         "openings missing": len(true["openings"]) - len(pairs),
@@ -233,6 +236,8 @@ def report(results: dict) -> dict:
     out["swing right"] = round(_ratio(*np.array([r["swing"] for r in every]).sum(0)), 3)
     hit, got, want = np.array([r["rooms"] for r in every]).sum(0)
     out["rooms"] = [round(v, 3) for v in _f(hit, want, got)]
+    shut, drawn, there = np.array([r["closed"] for r in every]).sum(0)
+    out["rooms closed by walls"] = [round(v, 3) for v in _f(shut, there, drawn)]
     fixes = {k: sum(r["fixes"][k] for r in every) for k in every[0]["fixes"]}
     each = [sum(r["fixes"].values()) for r in every]
     out["fixes by hand"] = {**fixes, "a floor, middle": float(np.median(each)),

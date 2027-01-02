@@ -22,7 +22,7 @@ class Step(nn.Module):
 class Net(nn.Module):
     """Works on blocks of 4 x 4 pixels, which keeps every pixel but is quick to compute."""
 
-    def __init__(self, widths=(40, 64, 112, 160)) -> None:
+    def __init__(self, widths=(40, 64, 112, 160), extra: int = 0) -> None:
         super().__init__()
         first = widths[0]
         self.stem = nn.Sequential(
@@ -36,7 +36,7 @@ class Net(nn.Module):
             nn.Conv2d(b, a, 1) for a, b in zip(widths, widths[1:]))
         self.join = nn.ModuleList(
             nn.Sequential(Step(a, a), Step(a, a)) for a in widths[:-1])
-        self.last = nn.Sequential(nn.Conv2d(first, 16 * len(CLASSES), 3, padding=1),
+        self.last = nn.Sequential(nn.Conv2d(first, 16 * (len(CLASSES) + extra), 3, padding=1),
                                   nn.PixelShuffle(4))
 
     def forward(self, x):

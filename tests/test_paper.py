@@ -137,6 +137,42 @@ def test_the_corner_of_the_paper_is_not_a_second_plan():
     assert only_plans(plan + _house_bands(900, 300), [])[0] == plan + _house_bands(900, 300)
 
 
+def _stilts(posts) -> np.ndarray:
+    """Perfect answers for a house of 400 x 300 pixels with columns beside it."""
+    wall = np.zeros((700, 1000), np.float32)
+    cv2.rectangle(wall, (100, 100), (500, 400), 1, 12)
+    cv2.line(wall, (300, 100), (300, 400), 1, 12)
+    cv2.line(wall, (100, 250), (500, 250), 1, 12)
+    for x, y, w, h in posts:
+        wall[y:y + h, x:x + w] = 1
+    return np.stack([wall, *np.zeros((3, 700, 1000), np.float32)])
+
+
+def test_free_columns_of_an_open_ground_floor_are_kept():
+    posts = [(560, 120, 30, 30), (560, 240, 30, 60), (560, 380, 30, 30), (200, 480, 60, 30)]
+    shape = outline(*only_plans(*trace(_stilts(posts))))
+    for x, y, w, h in posts:
+        true = shapely.box(x, 700 - y - h, x + w, 700 - y)
+        part = [g for g in shape.geoms if g.intersects(true)]
+        assert len(part) == 1
+        assert part[0].intersection(true).area / part[0].union(true).area > 0.85
+
+
+def test_one_block_beside_the_plan_is_no_column():
+    alone = outline(*only_plans(*trace(_stilts([]))))
+    for other in ([(620, 120, 60, 30)], [(560, 120, 300, 20), (560, 200, 300, 20),
+                                         (560, 280, 300, 20)]):  # a mark, then lines of a table
+        assert outline(*only_plans(*trace(_stilts(other)))).area == pytest.approx(alone.area)
+
+
+@needs_model
+def test_a_plan_reads_the_same_whichever_way_it_lies():
+    gray, *_ = sheet(house(5), dpi=75)
+    gray = gray[:gray.shape[0] // 32 * 32, :gray.shape[1] // 32 * 32]
+    level, turned = parts_of(gray), parts_of(np.ascontiguousarray(np.rot90(gray)))
+    assert np.abs(np.rot90(turned, -1, (1, 2)) - level).mean() < 0.01
+
+
 def _pdf_with_picture(gray: np.ndarray, lines: int) -> bytes:
     """A page with a picture on it, and ``lines`` real lines as frame and title block."""
     high, wide = gray.shape

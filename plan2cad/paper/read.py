@@ -34,9 +34,23 @@ def _model():
 _busy = threading.Lock()
 
 
+# Each look turns the picture by quarter turns and may flip it. The mean of four is steadier than
+# one look: on real plans never trained on, windows right went from 53 to 63 of 100.
+LOOKS = ((0, False), (1, False), (2, True), (3, True))
+
+
 def parts_of(gray: np.ndarray) -> np.ndarray:
     """Probability of wall, door, window and door swing for every pixel."""
     ink = flatten(gray)
+    total = 0.0
+    for turn, flip in LOOKS:
+        seen = np.rot90(ink, turn)
+        out = _look(np.ascontiguousarray(seen[:, ::-1] if flip else seen))
+        total = total + np.rot90(out[:, :, ::-1] if flip else out, -turn, (1, 2))
+    return np.ascontiguousarray(total / len(LOOKS))
+
+
+def _look(ink: np.ndarray) -> np.ndarray:
     h, w = ink.shape
     room = 32
     padded = cv2.copyMakeBorder(ink, room, room + -h % 32, room, room + -w % 32,

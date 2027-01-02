@@ -490,6 +490,11 @@ invented houses out. `--threads 2` keeps the computer usable meanwhile.
 `--fresh` starts again from the last weights with a new learning rate. Practice sheets are drawn from
 our own plans and from [Modified Swiss Dwellings](https://zenodo.org/records/17294451) (van Engelenburg
 et al., CC BY 4.0); a part are scans of the Historic American Buildings Survey (public domain).
+Sheets from 400,000 on are homes of [ResPlan](https://github.com/m-agour/ResPlan) (The ResPlan Authors,
+data CC BY 4.0), drawn the way Indian approval plans are drawn (`training/official.py`). `--plans` adds
+crops of real approval plans that the Chennai Metropolitan Development Authority publishes. They come
+without a licence text. The model keeps weights only, no plan, and the plans are not in this repository.
+A quarter of the projects is held aside and never trained on.
 The other half of those scans is never trained on. Lane marking uses rules only, checked against
 road data of the Singapore Land Transport Authority (Open Data Licence).
 
