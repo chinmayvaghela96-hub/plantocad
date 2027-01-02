@@ -56,6 +56,8 @@ const Work = (() => {
     walk: { label: "Walking", name: "Walking and buses", page: "/walk", icon: "walk", pic: "walk", text: "How far it really is on foot to schools, shops, parks and stops, and how good the buses are.", words: "walkability pedestrian isochrone transit ptal metro distance reach" },
     green: { label: "Green", name: "Green within a walk", page: "/green", icon: "tree", pic: "green", text: "Which houses have a park near, how much green there is for each person, and where a new park helps most.", words: "park garden open space playground reach" },
     worth: { label: "Worth", name: "Worth of a plot", page: "/worth", icon: "coins", pic: "worth", text: "Which use pays best on a plot, and what is left for the land.", words: "development potential feasibility residual land value profit flats shops price" },
+    demand: { label: "Town traffic", name: "Traffic of a town", page: "/demand", icon: "demand", pic: "demand", text: "The busiest hour on the main roads, worked out from where people live and work, and what a wider or closed road changes.", words: "travel demand forecast assignment trips model four step traffic city congestion" },
+    growth: { label: "Growth", name: "Growth of a town", page: "/growth", icon: "growth", pic: "growth", text: "Where a town is likely to grow, learnt from twenty years of satellite maps and tested on the past.", words: "urban growth sprawl expansion forecast simulation satellite development" },
     landuse: { label: "Land use", name: "Land use map", page: "/landuse", icon: "landuse", pic: "landuse", text: "From an address or your plots, with the areas in hectares.", words: "zoning map colour" },
     layout: { label: "Cut plots", name: "Cut land into plots", page: "/layout", icon: "plots", pic: "layout", text: "Streets, numbered plots, common plot and area table.", words: "subdivision layout" },
     scheme: { label: "TP scheme", name: "Town planning scheme", page: "/scheme", icon: "scheme", pic: "scheme", text: "Original plots to final plots, with Form F filled in.", words: "tp scheme readjustment pooling" },
@@ -75,7 +77,7 @@ const Work = (() => {
   // From the city to the room: seven scales, and at each one the tools that belong to it. The first ones
   // stand in the bar; all of them are in the list of the scale. ratio: where the scale begins on the rule.
   const SCALES = [
-    { id: "city", name: "City", line: "Who owns what, and which street goes where", ratio: 60000, tools: ["scheme", "landuse", "people", "needs", "highway", "streets", "accidents", "gis"] },
+    { id: "city", name: "City", line: "Who owns what, and which street goes where", ratio: 60000, tools: ["scheme", "growth", "demand", "landuse", "people", "needs", "highway", "streets", "accidents", "gis"] },
     { id: "near", name: "Neighbourhood", line: "Sun, wind, ground and what stands round the plot", ratio: 4000, tools: ["site", "walk", "green", "landuse", "layout", "survey", "noise", "people", "needs", "scheme", "gis"] },
     { id: "site", name: "Site", line: "Junctions, streets and the lines on them", ratio: 600, tools: ["junction", "count", "report", "street", "streets", "swept", "highway", "signals", "marking", "storm", "noise", "accidents", "survey"] },
     { id: "plot", name: "Plot", line: "What the rules allow, and where the building stands", ratio: 220, tools: ["plot", "worth", "parking", "spaces", "storm", "swept", "layout", "approval", "complete", "survey"] },
@@ -103,6 +105,8 @@ const Work = (() => {
     walk: "M13 5.500a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3ZM12 8l-1.500 6 3.500 3 1 5M10.500 14 8 22M12 8l-4 2-1 3M12 8l3 3h3",
     tree: "M12 22v-8M12 14a5.500 5.500 0 0 1-4.500-8.500 5 5 0 0 1 9 0A5.500 5.500 0 0 1 12 14ZM7 22h10",
     coins: "M4 7c0-2 3-3 6-3s6 1 6 3-3 3-6 3-6-1-6-3ZM4 7v5c0 2 3 3 6 3M4 12v5c0 2 3 3 6 3M21 15a4.500 4.500 0 1 1-9 0 4.500 4.500 0 0 1 9 0Z",
+    demand: "M5 19a2 2 0 1 0 0 .01M19 5a2 2 0 1 0 0 .01M19 19a2 2 0 1 0 0 .01M6.500 17.500 17.500 6.500M7 19h10M19 7v10",
+    growth: "M4 20V12h5v8M9 20V7h6v13M15 20v-9h5v9M2 20h20M12 4V1M9.500 3 12 .800 14.500 3",
     play: "M6 4l14 8-14 8Z", pause: "M8 4v16M16 4v16", site: "M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3zm7-3v15m6-12v15", road: "M8 2 3 22M16 2l5 20M12 3v4m0 4v3m0 4v4",
     street: "M3 9h18M3 13h18M3 18h18M7 9l2-6h6l2 6M12 3v2M12 7v2", cut: "M2 12h20M5 9V4h14v5M5 15v5h14v-5", pen: "M4 16 17 3l4 4L8 20l-5 1zm10-10 4 4", letter: "M2 5h20v14H2zM2 6l10 8 10-8", areas: "M3 3h18v18H3zM3 9h18M9 9v12M14 16l3-3m-2 6 4-4",
     rules: "M6 3h12v18H6zM9 7h6m-6 4h6m-6 4h3", parking: "M8 20V4h5a5 5 0 0 1 0 10H8", spare: "M3 5h18M3 12h18M3 19h18M8 3v4m8 3v4M10 17v4", ruler: "M2 8h20v8H2zM6 8v3m4-3v5m4-5v3m4-3v5",

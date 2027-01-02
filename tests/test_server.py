@@ -82,7 +82,8 @@ PAGES = ("", "plan", "roads", "marking", "compare", "plot", "layout", "parking",
          "rules", "site", "water", "gis", "people", "swept", "storm", "daylight", "vastu", "noise",
          "solar", "schedule", "needs", "spaces", "air", "complete", "accidents", "signals",
          "streets", "energy", "cooling", "walk",
-         "green", "worth")
+         "green", "worth", "growth",
+         "demand")
 
 
 @pytest.mark.parametrize("page", PAGES)

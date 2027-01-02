@@ -263,11 +263,12 @@ def layout_tool(
 
 def _kept(key: tuple, make: Callable):
     """The last answers, so a download does not work them out again."""
-    if key not in _READ:
-        _READ[key] = make()
+    found = _READ.get(key)
+    if found is None:
+        found = _READ[key] = make()
         while len(_READ) > KEEP:
             _READ.popitem(last=False)
-    return _READ[key]
+    return found
 
 
 @router.post("/parking")

@@ -2,7 +2,7 @@
 
 Made by `docs/features.py` from `docs/issues.json`.
 
-416 fixed, 4 open.
+430 fixed, 4 open.
 
 | | Status | Kind | Where | What | Found by | Owner | Test |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -426,3 +426,17 @@ Made by `docs/features.py` from `docs/issues.json`.
 | marks-34 | fixed | wrong result | plan2cad/marks/mean.py | A wall was taken out when an arrow only pointed at it; now this is asked | practice on real plans | claude | tests/test_marks.py::test_a_wall_that_is_only_pointed_at_does_not_go_by_itself |
 | marks-35 | fixed | needless refusal | plan2cad/marks/find.py | “Take” alone beside a crossed thing was not understood as take out | practice on real plans | claude | tests/test_marks.py::test_take_alone_is_take_out |
 | marks-36 | fixed | wrong result | plan2cad/marks/mean.py | A word read in place of a figure was written down without a question | practice on real plans | claude | tests/test_marks.py::test_a_word_in_place_of_a_figure_is_looked_at |
+| marks-37 | fixed | wrong result | plan2cad/marks/find.py | Several corrections on one line were read as one sentence, so some of them were lost | practice on real plans | claude | tests/test_marks.py::test_whole_orders_on_one_line_are_notes_of_their_own |
+| marks-38 | fixed | wrong result | plan2cad/marks/find.py | A cross beside the name of a room was taken for a letter of that name | practice on real plans | claude | tests/test_marks.py::test_a_cross_keeps_to_itself_beside_the_name_of_a_room |
+| marks-39 | fixed | wrong result | plan2cad/marks/find.py | Two arrows that point at each other were given to one note | practice on real plans | claude | tests/test_marks.py::test_two_arrows_tip_to_tip_belong_to_two_notes |
+| marks-40 | fixed | wrong result | plan2cad/marks/find.py | A pointer that the print cuts in two was read as ending too early | practice on real plans | claude | tests/test_marks.py::test_a_pointer_cut_by_a_printed_line_is_one |
+| marks-41 | fixed | missed without a word | plan2cad/marks/find.py | A word that touches its arrow was swallowed by the arrow | practice on real plans | claude | tests/test_marks.py::test_a_word_that_touches_its_arrow_is_cut_free |
+| marks-42 | fixed | missed without a word | plan2cad/marks/find.py | A clear short stroke beside another mark was dropped | practice on real plans | claude | tests/test_marks.py::test_a_clear_short_stroke_beside_another_mark_is_not_dropped |
+| marks-43 | fixed | silent wrong change | plan2cad/marks/mean.py | A size read as 10 mm moved a wall by 10 mm. It was 150 | practice on real plans | claude | tests/test_marks.py::test_a_move_of_ten_millimetres_is_not_believed |
+| marks-44 | fixed | silent wrong change | plan2cad/marks/ink.py | An arrow along a printed wall lost its head, and its shaft was taken to point at the first window it met | practice on real plans | claude | tests/test_marks.py::test_a_head_cut_off_its_shaft_by_a_printed_wall_belongs_to_it |
+| marks-45 | fixed | silent wrong change | plan2cad/marks/mean.py | A move written between two doors was given to the nearer one, also where the other one was meant and could not go there | practice on real plans | claude | tests/test_marks.py::test_a_move_beside_two_openings_is_not_done_at_once |
+| marks-46 | fixed | wrong result | plan2cad/marks/ink.py | A letter with two crossing strokes could count as a cross, which deletes | practice on real plans | claude | tests/test_marks.py::test_a_cross_of_a_thick_pen_is_told_from_an_arrow_and_letters |
+| growth-1 | fixed | wrong result | plan2cad/urban/growth.py | The growth model placed new building worse than plain growth along the edge in five real towns | test of the finished tool | claude | tests/test_spread.py::test_what_stands_in_a_cell_helps_to_say_where_building_goes_on |
+| demand-1 | fixed | wrong result | plan2cad/roads/demand.py | Cars drove through the middle of an area and so over a river without a bridge. Closing a bridge saved time | test of the finished tool | claude | tests/test_road_demand.py::test_nobody_drives_through_the_middle_of_an_area |
+| demand-2 | fixed | wrong result | plan2cad/roads/town.py | The trips of the survey put four times more traffic on the roads than they can hold. The level now follows a measured speed or counts | test of the finished tool | claude | tests/test_town.py::test_the_hour_has_the_speed_that_was_asked |
+| demand-3 | fixed | slow | plan2cad/studies.py | All other tools waited while the traffic of a town was worked out | test of the finished tool | claude | tests/test_town.py::test_other_tools_go_on_while_a_town_is_worked_out |

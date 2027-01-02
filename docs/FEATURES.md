@@ -4,9 +4,9 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 
 | Status | Features |
 | --- | --- |
-| Missing | 19 |
+| Missing | 17 |
 | Partial | 11 |
-| Works, with limits | 36 |
+| Works, with limits | 38 |
 | Works, tested | 1 |
 | Waits for somebody outside | 0 |
 
@@ -41,7 +41,7 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 | 18 | Green space optimisation | Works, with limits | Partial | Claude | 4 | 13, 16 | A street worked by hand; the chosen sets equal trying all combinations in 48 random cases Limits: People are estimated from floor area if not typed. Open land is only what the map knows; who owns it is not known. Quality of a park, trees and shade are not judged For review by: Town planner, landscape architect. |
 | 19 | Infrastructure demand | Works, with limits | Missing | Claude | 2 | 13, 43 | A town of a million people worked out by hand; an arithmetic slip in the printed bed example found and not repeated Limits: Amounts for the whole town. No pipes or lines are laid out, industry and bulk users are extra, power is the national aim of 2005. For review by: Town planner, public health and electrical engineers. |
 | 20 | Parametric 3D city model | Partial | Partial | Claude | 4 | 54 | Neighbours in 3D from the map. Missing: built from rules, changed by numbers. |
-| 21 | Urban growth simulation | Missing | Missing | Astra | 4 | 13, 62 | Nothing. |
+| 21 | Urban growth simulation | Works, with limits | Missing | Astra | 4 | 13, 62 | Ten Indian towns, five of them never used while it was made: on 2010 to 2020 the new building was placed better than by growth along the edge in all ten (overlap 0.31 to 0.40 against 0.16 to 0.29) Limits: Six or seven of ten new squares still lie elsewhere than in reality. Town planning schemes, ownership, prices and new roads are not known. The speed of 2000 to 2010 was too high for most towns For review by: Town planner. Needs from outside: Internet for a new town (free satellite maps, OpenStreetMap, heights). Ahmedabad is built in. |
 | 22 | Development potential | Works, with limits | Partial | Claude | 3 | 44 | Three cases worked by hand with and without interest; the break-even price gives zero; paid FSI as in the plot tool Limits: Prices and costs must be typed. No mixed use in one building, no taxes, no rise of prices For review by: Registered valuer, architect. |
 
 ## Transportation and traffic engineering
@@ -50,7 +50,7 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 23 | Junction redesign from footage | Works, tested | Works, tested | Claude | 0 |  | Video count, simulation, many designs, report. Being improved: small and far vehicles. |
 | 24 | Signal optimisation | Works, with limits | Partial | Claude | 3 |  | Greens against a search of every split; offsets against every pair of offsets with cars that drive; delay against simulated vehicles (7 to 25 % on the careful side) Limits: Fixed times from counts. Right turns through gaps and mixed traffic without lanes are not modelled. Not yet compared with a signal on the street. For review by: Traffic engineer. |
-| 25 | City traffic demand forecast | Missing | Missing | Astra | 3 | 13, 62 | Nothing. |
+| 25 | City traffic demand forecast | Works, with limits | Missing | Astra | 3 | 13, 62 | Assignment against published and hand worked networks (42 tests); capacities and car units against IRC:106; trip figures against the tables of the survey Limits: Never compared with counts of a real town. Without counts the level rests on the mean speed of such towns, so single roads can be far off. No through traffic, no signals, lanes of most roads are assumed For review by: Traffic engineer. Needs from outside: Internet for a new town (free satellite maps, OpenStreetMap). Ahmedabad is built in. |
 | 26 | Pedestrian movement simulation | Partial | Partial | Claude | 4 |  | How long people wait to cross. Missing: people moving, crowding, level of service. |
 | 27 | Public transport network simulation | Missing | Missing | Astra | 4 | 25 | Nothing. |
 | 28 | Road safety and hotspots | Works, with limits | Missing | Astra | 2 | 62 | Density, Gi* and the negative binomial fit against independent sums in the tests; every sliding stretch against all whole-metre starts Limits: Shown on invented data only: no real Indian accident list was free to use. It shows where, not why. For review by: Traffic engineer. |

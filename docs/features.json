@@ -456,7 +456,7 @@
   "group": "Urban design and town planning",
   "name": "Urban growth simulation",
   "before": "missing",
-  "status": "missing",
+  "status": "limited",
   "owner": "astra",
   "stage": 4,
   "scale": "city",
@@ -464,13 +464,21 @@
    13,
    62
   ],
-  "today": "Nothing",
-  "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "today": "A growth model that is fitted on the built land of 2000 to 2010, tests itself on 2010 to 2020 and shows where building is likely until 2050, by land, by people or as before",
+  "outside": "Internet for a new town (free satellite maps, OpenStreetMap, heights). Ahmedabad is built in",
+  "code": [
+   "plan2cad/urban/growth.py",
+   "plan2cad/urban/spread.py",
+   "plan2cad/urban/region.py",
+   "plan2cad/urban/grids.py"
+  ],
+  "tests": [
+   "tests/test_growth.py",
+   "tests/test_spread.py"
+  ],
+  "proof": "Ten Indian towns, five of them never used while it was made: on 2010 to 2020 the new building was placed better than by growth along the edge in all ten (overlap 0.31 to 0.40 against 0.16 to 0.29)",
+  "limits": "Six or seven of ten new squares still lie elsewhere than in reality. Town planning schemes, ownership, prices and new roads are not known. The speed of 2000 to 2010 was too high for most towns",
+  "review": "Town planner"
  },
  {
   "n": 22,
@@ -544,7 +552,7 @@
   "group": "Transportation and traffic engineering",
   "name": "City traffic demand forecast",
   "before": "missing",
-  "status": "missing",
+  "status": "limited",
   "owner": "astra",
   "stage": 3,
   "scale": "city",
@@ -552,13 +560,20 @@
    13,
    62
   ],
-  "today": "Nothing",
-  "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "today": "The busiest hour on the main roads of a town from people, trade and the road map: trips, lengths and modes of the ministry survey of 30 towns, equilibrium on the roads, a later year, a road wider or closed, and a fit to counts with every third count held back",
+  "outside": "Internet for a new town (free satellite maps, OpenStreetMap). Ahmedabad is built in",
+  "code": [
+   "plan2cad/roads/demand.py",
+   "plan2cad/roads/town.py",
+   "plan2cad/urban/region.py"
+  ],
+  "tests": [
+   "tests/test_road_demand.py",
+   "tests/test_town.py"
+  ],
+  "proof": "Assignment against published and hand worked networks (42 tests); capacities and car units against IRC:106; trip figures against the tables of the survey",
+  "limits": "Never compared with counts of a real town. Without counts the level rests on the mean speed of such towns, so single roads can be far off. No through traffic, no signals, lanes of most roads are assumed",
+  "review": "Traffic engineer"
  },
  {
   "n": 26,

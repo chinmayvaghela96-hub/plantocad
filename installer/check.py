@@ -179,7 +179,7 @@ def video():
 
 def main():
     pages = ("", "plan", "roads", "compare", "plot", "parking", "landuse", "walk", "green", "worth",
-             "layout",
+             "growth", "demand", "layout",
              "survey", "street", "highway", "scheme", "details", "audit", "update", "approval",
              "rules", "site", "marking", "water", "gis", "people", "swept", "storm", "daylight",
              "noise", "vastu", "solar", "schedule", "needs", "spaces", "air", "complete",
@@ -248,6 +248,10 @@ def main():
         services="Bus, 101, 6, 320 m"))
     step("green within a walk", lambda: tool("/api/green", [], ("pdf", "dxf", "xlsx"), lat=23.0262,
                                              lon=72.5535))
+    step("traffic of a town", lambda: tool("/api/demand", [], ("pdf", "dxf", "xlsx"), lat=23.03,
+                                           lon=72.58, reach=2))
+    step("growth of a town", lambda: tool("/api/growth", [], ("pdf", "dxf", "xlsx"), lat=23.03,
+                                          lon=72.58, reach=5))
     step("layout", lambda: tool("/api/layout", [], ("pdf", "dxf", "xlsx")))
     step("survey", lambda: tool("/api/survey", [(file, "survey.csv")], ("pdf", "dxf")))
     step("scheme", lambda: tool("/api/scheme", [(file, "village.dxf"), ("owners", "owners.csv")],

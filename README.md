@@ -34,6 +34,10 @@ The drawing work of an architect's or road designer's office, from first sketch 
     lies within 300, 500 and 800 m on foot, and the level of public transport (London's method).
   * Green within a walk (`/green`): which houses have a park near along the streets, the park area for each
     person, and the places where new parks would reach most people.
+  * Traffic of a town (`/demand`): the busiest hour on the main roads from where people live and work, for today or a
+    later year, with a road made wider or closed. It can be fitted to counts. Without counts it is an estimate.
+  * Growth of a town (`/growth`): learns from free satellite maps how a town grew from 2000 to 2010, tests itself on
+    2010 to 2020 and shows where new building is likely.
   * Traffic: signal timings and green waves (`/signals`), swept paths (`/swept`), shared parking
     (`/spaces`), storm water (`/storm`).
   * Building: water and tanks (`/water`), heat through walls and windows by Eco-Niwas Samhita 2018
@@ -517,7 +521,8 @@ Results were judged by scale, by comparison with the source file and by eye, not
 * Thanks for data and models: [Swiss Dwellings](https://zenodo.org/records/7788422) v3.0.0 (Archilyse, CC BY
   4.0) for the layout tests, D-FINE (Apache-2.0) for people in films, UVH-26 for vehicles, Songdo Vision (CC BY 4.0)
   for vehicles seen from a drone. Maps: OpenStreetMap contributors (ODbL) and Natural Earth. Ground cover: ESA
-  WorldCover (CC BY 4.0). Sun and air: NASA POWER. IFC samples for tests: buildingSMART (CC BY 4.0). Fonts: SIL
+  WorldCover (CC BY 4.0). Built land and people: Global Human Settlement Layer R2023A, European Commission, Joint
+  Research Centre (CC BY 4.0). Sun and air: NASA POWER. IFC samples for tests: buildingSMART (CC BY 4.0). Fonts: SIL
   Open Font License.
 * Heat through walls and windows is the outside of homes only. It is no cooling load and no bill.
 

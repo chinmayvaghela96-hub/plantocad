@@ -46,6 +46,7 @@ plan2cad = ["static/*", "static/*/*"]
 "plan2cad.roads" = ["*.json", "*.onnx"]
 "plan2cad.site" = ["*.json", "*.json.gz", "owner.npz"]
 "plan2cad.sun" = ["*.json"]
+"plan2cad.urban" = ["*.json.gz"]
 
 [tool.ruff]
 line-length = 100

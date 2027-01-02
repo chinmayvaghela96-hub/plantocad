@@ -185,6 +185,36 @@ const TOOLS = {
       { id: "reach", label: "Shown from the middle", value: "600", options: [["400", "400 m"], ["600", "600 m"], ["900", "900 m"]], more: true }, { id: "room", label: "Floor for one person, sq m", value: 30, min: 5, max: 200, more: true },
     ],
   },
+  growth: {
+    name: "Growth of a town", heading: "Where will the town grow?",
+    lead: "It learns from satellite maps how this town grew from 2000 to 2010, tests itself on 2010 to 2020, and shows where new building is likely.",
+    place: { lat: 23.03, lon: 72.58, name: "Ahmedabad" },
+    path: ["Search the town", "Say until when, and how much is built", "See how well it did on the past, then the map"],
+    doing: "Reading twenty years of satellite maps. A new town takes up to a minute.", set: "The growth", check: "How sure is it?", kinds: ["pdf", "dwg", "dxf", "xlsx"], groups: { EXISTING: "Built today", ROADS: "Main roads", PROTECTED: "Kept free" },
+    fields: [
+      { id: "lat", hidden: true }, { id: "lon", hidden: true },
+      { id: "until", label: "Until", value: "2035", options: [["2025", "2025"], ["2030", "2030"], ["2035", "2035"], ["2040", "2040"], ["2045", "2045"], ["2050", "2050"]] }, { id: "reach", label: "From the middle", value: "10", options: [["5", "5 km"], ["10", "10 km"], ["15", "15 km"]] },
+      { id: "way", label: "How much is built", value: "before", wide: true, options: [["before", "As much as in 2010 to 2020"], ["land", "So much land a year"], ["people", "For so many more people"]] },
+      { id: "land", label: "New land a year, hectares", value: 200, min: 0, max: 100000, when: () => values.way === "land" }, { id: "more", label: "More people by then", value: 500000, min: 0, max: 100000000, when: () => values.way === "people" },
+      { id: "density", label: "People on a hectare of new land", value: 150, min: 1, max: 5000, when: () => values.way === "people" }, { id: "share", label: "A square is built from, % covered", value: 20, min: 1, max: 90, more: true },
+    ],
+  },
+  demand: {
+    name: "Traffic of a town", heading: "Where does the traffic of a town go?",
+    lead: "From the people of each area, where the shops and offices are and the main roads, it works out the busiest hour. Then widen or close a road and see what happens.",
+    place: { lat: 23.03, lon: 72.58, name: "Ahmedabad" },
+    path: ["Search the town", "Add your own traffic counts if you have them", "Click a road to widen or close it"],
+    doing: "Sending everybody along the quickest road, again and again. This takes one to two minutes.", set: "The hour", check: "How sure is it?", kinds: ["pdf", "dwg", "dxf", "xlsx"], groups: { FREE: "Roads with room", BUSY: "Busy roads", DENSE: "Nearly full roads", FULL: "Overloaded roads" },
+    tip: "Click a road to change it. Click it again to undo.",
+    files: [{ id: "counts", label: "Add traffic counts (CSV)", accept: ".csv,.txt", optional: true, later: true, hint: "Latitude, longitude, PCU an hour both ways" }],
+    fields: [
+      { id: "lat", hidden: true }, { id: "lon", hidden: true }, { id: "spots", hidden: true, value: "" },
+      { id: "brush", label: "A click makes the road", value: "wider", quiet: true, options: [["wider", "One lane wider each way"], ["closed", "Closed"]] }, { id: "reach", label: "From the middle", value: "3", options: [["2", "2 km"], ["3", "3 km"], ["5", "5 km"], ["7", "7 km"]] },
+      { id: "year", label: "Year", value: "2027", options: [["2027", "2027"], ["2030", "2030"], ["2035", "2035"], ["2040", "2040"], ["2045", "2045"]] }, { id: "growth", label: "More people a year, %", value: 1.5, min: -5, max: 10, slow: true },
+      { id: "speed", label: "Speed on main roads in the rush hour, km/h. 0 if not known", value: 0, min: 0, max: 60, wide: true, slow: true },
+      { id: "people", label: "People in the whole town. 0 for those on the map", value: 0, min: 0, max: 50000000, more: true, slow: true }, { id: "peak", label: "Busiest hour, % of the day", value: 9, min: 5, max: 20, more: true, slow: true },
+    ],
+  },
   gis: {
     name: "Map files", heading: "Open a map file, or put a drawing on the map",
     lead: "Open a Shapefile, GeoJSON or GeoPackage, or a CAD drawing. You see it, set its place on the earth, and save it for CAD or GIS.",
@@ -915,6 +945,13 @@ if (tool === TOOLS.landuse) sheet.onpick = (x, y) => {
 else if (tool === TOOLS.green) sheet.onpick = (x, y) => {
   const old = values.spots.split(";").filter(Boolean), near = old.findIndex((p) => Math.hypot(p.split(",")[0] - x, p.split(",")[1] - y) < 25);
   if (near >= 0) old.splice(near, 1); else if (old.length < 20) old.push(`${Math.round(x * 10) / 10},${Math.round(y * 10) / 10}`);
+  values.spots = old.join(";"); run();
+};
+// Click a road to widen or close it.
+else if (tool === TOOLS.demand) sheet.onpick = (x, y) => {
+  const old = values.spots.split(";").filter(Boolean), near = old.findIndex((p) => Math.hypot(p.split(",")[0] - x, p.split(",")[1] - y) < 40 * values.reach);
+  const same = near >= 0 && old.splice(near, 1)[0];
+  if (!same || !same.endsWith(values.brush)) { if (old.length < 20) old.push(`${Math.round(x)},${Math.round(y)},${values.brush}`); }
   values.spots = old.join(";"); run();
 };
 else if (tool.place) sheet.onpick = (x, y) => {

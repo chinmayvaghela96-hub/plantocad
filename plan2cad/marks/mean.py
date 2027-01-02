@@ -766,6 +766,14 @@ def _shape(group: dict, *kinds) -> dict | None:
 def _odd(group: dict, text: str, look: _Look) -> Fix | None:
     """A size that nobody writes, such as 1010: what it may have been is asked. Digits are misread
     more often than an odd width is wanted."""
+    tiny = re.search(r"(?<![\d.,'\"x×*/-])(\d{1,2})"
+                     r"(?! ?(?:[\d.,'\"x×*/-]|cm|m\b|ft|feet|foot|in))", text)
+    if group.get("read") != 1 and tiny and int(tiny[1]) not in order.USUAL and re.search(
+            r"\b(?:left|right|up|down|wide|thk|thick|mm)\b", text, re.I):
+        fix = _mean(group, text, look)
+        if fix.state == "ready":  # a figure of a longer size was lost
+            return Fix("stuck", why=f"Only {tiny[1]} mm was read, which is hardly meant. Type the "
+                                    "size.", at=fix.at)
     found = re.findall(r"(?<![\d.,'\"x×*/-])\d{3,4}(?![\d.,'\"x×*/-])", text)
     if group.get("read") == 1 or len(found) != 1 or re.search(r"\d\s*(?:cm|m|ft)\b", text):
         return None  # typed by hand, or none, or more than one
@@ -1258,6 +1266,9 @@ def _steady(group: dict, fix: Fix, look: _Look) -> Fix:
 _FAR = 0.35  # a pen that stops further away than this, of the height of the writing, hit nothing
 
 
+_WALL = 0.65  # how near to the tip, of the height of the writing, another wall may be meant
+
+
 def _reached(group: dict, fix: Fix, look: _Look) -> Fix:
     """Whether the arrow comes close to what would be changed. Where it ends in the open, or as near
     to something else, its tip was misread or the hand was quick, and then it is asked."""
@@ -1271,6 +1282,21 @@ def _reached(group: dict, fix: Fix, look: _Look) -> Fix:
         return fix
     tip = pointer["ends"][1]
     far, t = look.away(tip, mine), text.lower()
+    options = [fix]
+    if _MOVE.search(t) and (mine.kind == "wall" or re.search(r"\b(?:push|pull)", t) and not
+                            re.search(r"\b(?:door|window)\b", t)):
+        # To move a whole wall changes much, and one pushes walls more than doors. So the tip has
+        # to be clear of every other wall that could go that way.
+        for d, _, e in sorted((look.away(tip, e), e.id, e) for e in look.m.of("wall")):
+            if d > _WALL * look.reach or len(options) > 3:
+                break
+            other = look.about(e, text, look._on(e, tip), "") if e.id != mine.id else fix
+            if other.state == "ready" and other.ops not in [o.ops for o in options]:
+                options.append(other)
+        if len(options) > 1:
+            return Fix("ask", why="More than one wall could go that way. Which one is meant?",
+                       at=fix.at, sure=fix.sure, choices=[
+                           {"text": o.title, "ops": o.ops, "at": o.at or fix.at} for o in options])
     if far <= 0.08 * look.reach:
         return fix
     lost = far > _FAR * look.reach
@@ -1278,8 +1304,10 @@ def _reached(group: dict, fix: Fix, look: _Look) -> Fix:
     kinds = (named[1],) if named and not _ADDS.search(t) else ("wall",) if _ADDS.search(t) or \
         _THICK.search(t) else ("door", "window", "wall") if _MOVE.search(t) or lost else (
             "door", "window")
-    reach = far + (1.0 if lost else 0.06) * look.reach
-    options = [fix]
+    # Measured, hands miss by up to 0.6 of the height of the writing. Where the word does not say
+    # what is to move and the pen does not touch it, the next one may be meant as well.
+    loose = not named and _MOVE.search(t)
+    reach, unfit = far + (1.0 if lost else 0.3 if loose else 0.06) * look.reach, False
     for d, _, e in sorted((look.away(tip, e), e.id, e) for e in look.m.of(*kinds)):
         if d > reach or len(options) > 3:
             break
@@ -1287,6 +1315,7 @@ def _reached(group: dict, fix: Fix, look: _Look) -> Fix:
                 e.shape.distance(mine.shape) < 0.05:
             continue  # the wall in which the door stands
         other = look.about(e, text, look._on(e, tip), "")
+        unfit |= bool(loose and other.state == "stuck" and e.kind == mine.kind)
         if other.state == "ready" and other.ops not in [o.ops for o in options]:
             options.append(other)
     if named and named[1] == mine.kind != "wall" and not _ADDS.search(t) and _size_words(text) \
@@ -1302,6 +1331,10 @@ def _reached(group: dict, fix: Fix, look: _Look) -> Fix:
         if lost:  # nothing else is near, so it is taken, but it has to be confirmed
             fix.sure = min(fix.sure, 0.6)
             fix.why = fix.why or "The mark ends a little beside it. Is this the one?"
+        elif unfit:  # the one that cannot go there may be the one that was meant
+            fix.sure = min(fix.sure, 0.6)
+            fix.why = fix.why or f"Another {mine.kind} lies as near, but cannot go there. " \
+                                 "Is this the one?"
         return fix
     why = "The mark ends in the open, not at a thing. Which one is meant?" if lost else \
         "Two things lie close together here. Which one is meant?"

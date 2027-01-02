@@ -161,6 +161,27 @@ def write(m, c, size, rng, letters, fonts):
         at += g.shape[1] * rng.uniform(0.8, 1.0)
 
 
+def word(m, c, size, rng, fonts):
+    """A short word of a thick pen or a small hand, whose letters ran together into one bar."""
+    font = ImageFont.truetype(fonts[rng.integers(len(fonts))], 48)
+    said = "".join(rng.choice(list(SIGNS[:25]), rng.integers(3, 10)))
+    if rng.random() < 0.25:
+        said = said.upper()
+    page = Image.new("L", (700, 130))
+    ImageDraw.Draw(page).text((40, 30), said, font=font, fill=255,
+                              stroke_width=int(rng.integers(1, 8)))
+    g = np.array(page.rotate(rng.uniform(-12, 12), resample=Image.BICUBIC, expand=True))
+    ys, xs = np.nonzero(g > 60)
+    if not len(xs):
+        return
+    g = g[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    k = size / max(g.shape)
+    g = cv2.resize(g, (max(2, int(g.shape[1] * k)), max(2, int(g.shape[0] * k))),
+                   interpolation=cv2.INTER_AREA)
+    y, x = (int(c[1 - a] - g.shape[a] / 2) for a in (0, 1))
+    m[y:y + g.shape[0], x:x + g.shape[1]] = g
+
+
 def hide(on, size, rng):
     """A thick printed wall, a filled column or dark words lie over the mark: the pen is seen on
     both sides of it and not between."""
@@ -185,9 +206,11 @@ def sample(rng, letters, fonts, hidden=0.35):
     m, c = np.zeros((side, side), np.uint8), np.array([side / 2, side / 2])
     thick = max(1.5, min(rng.uniform(2, 9), 0.24 * size))
     kind = rng.choice(["cross", "cross", "arrow", "ring", "line", "scribble", "bent", "letter",
-                       "letter", "letter"])
+                       "letter", "letter", "word"])
     if kind == "letter":
         write(m, c, size, rng, letters, fonts)
+    elif kind == "word":
+        word(m, c, size, rng, fonts)
     else:
         globals()[str(kind)](m, c, size, thick, rng)
     # The camera, and the printed lines that take a piece out of the ink.
@@ -221,8 +244,8 @@ def sample(rng, letters, fonts, hidden=0.35):
     x, y, w, h = xs.min(), ys.min(), np.ptp(xs) + 1, np.ptp(ys) + 1
     if max(w, h) < (0.55 if covered else 0.7) * size and kind != "letter":
         return None  # too little is left to say what it was
-    name = {"ring": "loop", "scribble": "other", "bent": "other", "letter": "other"}.get(
-        str(kind), str(kind))
+    name = {"ring": "loop", "scribble": "other", "bent": "other", "letter": "other",
+            "word": "other"}.get(str(kind), str(kind))
     return ink.small(part[y:y + h, x:x + w]), KINDS.index(name)
 
 
@@ -240,7 +263,7 @@ class Net(nn.Module):
 
 
 def main(out: str, letters: str, *fonts: str) -> None:
-    torch.set_num_threads(4)
+    torch.set_num_threads(3)
     torch.manual_seed(1)
     found = letters_of(Path(letters))
     rng = np.random.default_rng(20)

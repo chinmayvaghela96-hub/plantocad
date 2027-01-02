@@ -4198,5 +4198,145 @@
   "status": "fixed",
   "owner": "claude",
   "test": "tests/test_marks.py::test_a_word_in_place_of_a_figure_is_looked_at"
+ },
+ {
+  "id": "marks-37",
+  "file": "plan2cad/marks/find.py",
+  "found_by": "practice on real plans",
+  "severity": "wrong result",
+  "what": "Several corrections on one line were read as one sentence, so some of them were lost",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_whole_orders_on_one_line_are_notes_of_their_own"
+ },
+ {
+  "id": "marks-38",
+  "file": "plan2cad/marks/find.py",
+  "found_by": "practice on real plans",
+  "severity": "wrong result",
+  "what": "A cross beside the name of a room was taken for a letter of that name",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_a_cross_keeps_to_itself_beside_the_name_of_a_room"
+ },
+ {
+  "id": "marks-39",
+  "file": "plan2cad/marks/find.py",
+  "found_by": "practice on real plans",
+  "severity": "wrong result",
+  "what": "Two arrows that point at each other were given to one note",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_two_arrows_tip_to_tip_belong_to_two_notes"
+ },
+ {
+  "id": "marks-40",
+  "file": "plan2cad/marks/find.py",
+  "found_by": "practice on real plans",
+  "severity": "wrong result",
+  "what": "A pointer that the print cuts in two was read as ending too early",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_a_pointer_cut_by_a_printed_line_is_one"
+ },
+ {
+  "id": "marks-41",
+  "file": "plan2cad/marks/find.py",
+  "found_by": "practice on real plans",
+  "severity": "missed without a word",
+  "what": "A word that touches its arrow was swallowed by the arrow",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_a_word_that_touches_its_arrow_is_cut_free"
+ },
+ {
+  "id": "marks-42",
+  "file": "plan2cad/marks/find.py",
+  "found_by": "practice on real plans",
+  "severity": "missed without a word",
+  "what": "A clear short stroke beside another mark was dropped",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_a_clear_short_stroke_beside_another_mark_is_not_dropped"
+ },
+ {
+  "id": "marks-43",
+  "file": "plan2cad/marks/mean.py",
+  "found_by": "practice on real plans",
+  "severity": "silent wrong change",
+  "what": "A size read as 10 mm moved a wall by 10 mm. It was 150",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_a_move_of_ten_millimetres_is_not_believed"
+ },
+ {
+  "id": "marks-44",
+  "file": "plan2cad/marks/ink.py",
+  "found_by": "practice on real plans",
+  "severity": "silent wrong change",
+  "what": "An arrow along a printed wall lost its head, and its shaft was taken to point at the first window it met",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_a_head_cut_off_its_shaft_by_a_printed_wall_belongs_to_it"
+ },
+ {
+  "id": "marks-45",
+  "file": "plan2cad/marks/mean.py",
+  "found_by": "practice on real plans",
+  "severity": "silent wrong change",
+  "what": "A move written between two doors was given to the nearer one, also where the other one was meant and could not go there",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_a_move_beside_two_openings_is_not_done_at_once"
+ },
+ {
+  "id": "marks-46",
+  "file": "plan2cad/marks/ink.py",
+  "found_by": "practice on real plans",
+  "severity": "wrong result",
+  "what": "A letter with two crossing strokes could count as a cross, which deletes",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_marks.py::test_a_cross_of_a_thick_pen_is_told_from_an_arrow_and_letters"
+ },
+ {
+  "id": "growth-1",
+  "file": "plan2cad/urban/growth.py",
+  "found_by": "test of the finished tool",
+  "severity": "wrong result",
+  "what": "The growth model placed new building worse than plain growth along the edge in five real towns",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_spread.py::test_what_stands_in_a_cell_helps_to_say_where_building_goes_on"
+ },
+ {
+  "id": "demand-1",
+  "file": "plan2cad/roads/demand.py",
+  "found_by": "test of the finished tool",
+  "severity": "wrong result",
+  "what": "Cars drove through the middle of an area and so over a river without a bridge. Closing a bridge saved time",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_road_demand.py::test_nobody_drives_through_the_middle_of_an_area"
+ },
+ {
+  "id": "demand-2",
+  "file": "plan2cad/roads/town.py",
+  "found_by": "test of the finished tool",
+  "severity": "wrong result",
+  "what": "The trips of the survey put four times more traffic on the roads than they can hold. The level now follows a measured speed or counts",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_town.py::test_the_hour_has_the_speed_that_was_asked"
+ },
+ {
+  "id": "demand-3",
+  "file": "plan2cad/studies.py",
+  "found_by": "test of the finished tool",
+  "severity": "slow",
+  "what": "All other tools waited while the traffic of a town was worked out",
+  "status": "fixed",
+  "owner": "claude",
+  "test": "tests/test_town.py::test_other_tools_go_on_while_a_town_is_worked_out"
  }
 ]

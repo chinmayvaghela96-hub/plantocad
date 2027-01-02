@@ -802,22 +802,42 @@ def test_the_tip_of_a_headed_line_is_its_point():
 def test_two_whole_orders_below_each_other_are_two_notes(rows, want):
     lines = [_word(t, (200, 50 + 50 * n), 300) for n, t in enumerate(rows)]
     note = find.Note(lines, find._around([find._word_box(w) for w in lines]), 44.0, 0.9)
-    got = find._separate(note, [])
+    got = find._separate(note)
     assert [n.text for n in got] == want
     if len(got) > 1:  # each one keeps to its own place, so that its arrow finds it
         assert got[0].box[3] < got[1].box[3] and got[0].box[1] < got[1].box[1]
 
 
-def test_two_whole_orders_on_one_line_are_two_notes():
+def test_whole_orders_on_one_line_are_notes_of_their_own():
     left, right = _word("150 up", (100, 50), 150), _word("200 right", (320, 50), 200)
-    assert find._halves([right, left], 44.0) == [[left], [right]]
+    assert find._pieces([right, left], 44.0) == [[left], [right]]
     close = _word("200 right", (280, 50), 200)
-    assert find._halves([left, close], 44.0) == []
-    note = find.Note([_word("150 up 200 right", (222, 50), 395)], (20, 28, 420, 72), 44.0, 0.9)
-    got = find._separate(note, [([left], ("150 up", 0.9, "")), ([right], ("200 right", 0.8, ""))])
-    assert [(n.text, n.sure) for n in got] == [("150 up", 0.9), ("200 right", 0.8)]
-    half = find._separate(note, [([left], ("150", 0.9, "")), ([right], ("200 right", 0.8, ""))])
-    assert half == [note]
+    assert find._pieces([left, close], 44.0) == []
+
+    def split(*said):  # the words between the gaps; joined ones read as they stand
+        n = len(said)
+        runs = {(i, j): (" ".join(said[i:j]), 0.9, "") for i in range(n)
+                for j in range(i + 1, n + 1) if j - i < n}
+        return [" ".join(said[i:j]) for i, j in find._split([[]] * n, runs)]
+
+    assert split("150 up", "200 right") == ["150 up", "200 right"]
+    assert split("150", "200 right") == []
+    assert split("Den", "150 up", "shift wall", "300 right") == [
+        "Den 150 up", "shift wall 300 right"]  # the first word is misread
+    assert split("d e", "150 up", "make 1800") == ["d e", "150 up", "make 1800"]
+    assert split("make", "Study") == [] and split("new", "door 900") == []
+
+
+def test_a_long_line_of_two_orders_is_cut_between_them():
+    page = np.full((90, 900), 255, np.uint8)
+    for x, text in ((20, "150 up"), (230, "shift wall 300 right")):
+        cv2.putText(page, text, (x, 60), 0, 1.3, 0, 4)
+    line = _word("", (450, 45), 880, 60)
+    got = find._cut_line(page, line, "150 up shift wall 300 right")
+    assert len(got) == 2
+    edge = find._word_box(got[0][0])[2], find._word_box(got[1][0])[0]
+    assert 130 < edge[0] < edge[1] < 240
+    assert find._cut_line(page, line, "make it nice please") == []
 
 
 def test_a_gate_has_no_swing_that_claims_half_a_room(world):
@@ -924,3 +944,155 @@ def test_a_word_in_place_of_a_figure_is_looked_at(world):
     size, at = next((i, c) for i, c in look.words if re.fullmatch(r"[\d.,]+", i.text.strip()))
     got = look.rewrite(size, "of", (at.x, at.y))
     assert got.state != "ready" or got.sure < mean.SURE
+
+
+def _note(text, at, wide, high=44):
+    w = _word(text, at, wide, high)
+    return find.Note([w], find._word_box(w), high, 0.95)
+
+
+def _a_cross_at(x, y, half=14):
+    return _stroke_mark(lambda m: (cv2.line(m, (x - half, y - half), (x + half, y + half), 1, 5),
+                                   cv2.line(m, (x + half, y - half), (x - half, y + half), 1, 5)))
+
+
+@pytest.mark.parametrize("text, joined", [
+    ("make Study", False), ("Guest Room", False), ("omit", True), ("900 wide", True)])
+def test_a_cross_keeps_to_itself_beside_the_name_of_a_room(text, joined):
+    mark, note = _a_cross_at(60, 100), _note(text, (200, 100), 200)
+    got = find._together([note], [mark], 44.0, lambda s: False)
+    assert sorted(len(parts) * 2 + (said is not None) for parts, said in got) == (
+        [3] if joined else [1, 2])
+    over_print = find._together([note], [mark], 44.0, lambda s: True)  # a name that is crossed out
+    assert len(over_print) == 1
+
+
+def test_a_remark_is_no_new_name_for_struck_words():
+    strike = _stroke_mark(lambda m: cv2.line(m, (40, 100), (140, 100), 1, 5))
+    strike.kind = "strike"
+    got = find._together([_note("ok", (190, 100), 50)], [strike], 44.0, lambda s: True)
+    assert len(got) == 2
+
+
+def test_two_arrows_tip_to_tip_belong_to_two_notes():
+    """One stroke of ink with a note at both of its ends."""
+    def both(m):
+        _arrow(m, (110, 200), (296, 200))
+        _arrow(m, (490, 206), (304, 206))
+
+    one = _stroke_mark(both, 600)
+    one.kind, one.ends = "arrow", [(110.0, 200.0), (490.0, 206.0)]
+    notes = [_note("omit", (60, 200), 80), _note("shift 150 right", (590, 206), 180)]
+    got = find._together(notes, [one], 44.0, lambda s: False)
+    assert len(got) == 2 and all(note is not None and len(parts) == 1 for parts, note in got)
+    for parts, note in got:
+        tail, tip = parts[0].ends
+        assert abs(tip[0] - 300) < 30 and find._far(note.box, tail) < 30
+    plain = _stroke_mark(lambda m: cv2.line(m, (110, 200), (490, 206), 1, 5), 600)
+    got = find._together(notes, [plain], 44.0, lambda s: False)
+    assert sum(len(parts) for parts, _ in got) == 1  # no heads: one stroke
+
+
+def test_a_pointer_cut_by_a_printed_line_is_one():
+    word = _word("make 1500", (200, 60), 200)
+    a = _stroke_mark(lambda m: cv2.line(m, (200, 90), (225, 115), 1, 5))
+    b = _stroke_mark(lambda m: cv2.line(m, (232, 122), (340, 230), 1, 5))
+    got = find._joined([a, b], [word])
+    assert len(got) == 1 and got[0].size > 190
+    far = _stroke_mark(lambda m: cv2.line(m, (270, 160), (378, 268), 1, 5))
+    assert len(find._joined([a, far], [word])) == 2
+
+
+def test_a_word_that_touches_its_arrow_is_cut_free():
+    def ink_(m):
+        _arrow(m, (230, 92), (330, 330))
+        cv2.putText(m, "1000", (160, 80), 0, 1.3, 1, 5)
+        cv2.line(m, (222, 76), (230, 92), 1, 5)
+    s = _stroke_mark(ink_)
+    s.kind, s.sure = "arrow", 0.97
+    got = find._cut_free([s], [_word("door 1000", (165, 64), 200, 52)])
+    arrows = [p for p in got if p.kind in ("arrow", "line") and p.size > 150]
+    assert len(arrows) == 1 and arrows[0].box[1] > 70
+    assert sum(p.box[3] <= 100 and p.kind != "arrow" for p in got) >= 3  # the figures
+    apart = _stroke_mark(lambda m: _arrow(m, (230, 86), (330, 330)))  # only begins in the word
+    assert find._cut_free([apart], [_word("door 1000", (165, 64), 200, 52)]) == [apart]
+
+
+def test_a_cross_beside_a_stroke_is_not_the_word_x1():
+    cross_ = _a_cross_at(60, 100, 20)
+    line = _stroke_mark(lambda m: cv2.line(m, (100, 70), (104, 128), 1, 5))
+    assert find._a_cross(_word("x1", (72, 100), 75, 60), [cross_, line])
+    assert not find._a_cross(_word("x12", (72, 100), 75, 60), [cross_, line])
+    assert not find._a_cross(_word("x1", (300, 300), 75, 60), [cross_, line])
+
+
+def test_a_clear_short_stroke_beside_another_mark_is_not_dropped():
+    cross_ = _a_cross_at(60, 100, 20)
+    line = _stroke_mark(lambda m: cv2.line(m, (92, 70), (96, 120), 1, 5))
+    assert line.kind == "line" and line.sure > 0.8
+    got = find._together([], [cross_, line], 60.0, lambda s: False)
+    assert sorted(p.kind for parts, _ in got for p in parts) == ["cross", "other"]
+
+
+def test_a_note_below_another_is_its_own_even_if_badly_read():
+    lines = [_word("shift 200 up", (200, 50), 250), _word("more wall 10 mm right", (260, 100), 400)]
+    note = find.Note(lines, find._around([find._word_box(w) for w in lines]), 44.0, 0.9)
+    assert [n.text for n in find._separate(note)] == ["shift 200 up", "more wall 10 mm right"]
+
+
+def test_a_move_of_ten_millimetres_is_not_believed(world):
+    wall = max((e for e in world["m"].of("wall") if e.thick < 0.2), key=lambda e: e.long)
+    at = middle(wall)
+    way = "right" if abs(wall.way[1]) > 0.9 else "up"
+    arrow = {"kind": "arrow", "ends": [[at[0] - 1.5, at[1] - 1.5], at]}
+    got = meant(world, at, f"move wall 10 mm {way}", read=0.9, **arrow)
+    assert got.state != "ready" and not got.ops
+
+
+@pytest.mark.parametrize("print_between", [True, False])
+def test_a_head_cut_off_its_shaft_by_a_printed_wall_belongs_to_it(print_between):
+    m = np.zeros((600, 400), np.uint8)
+    cv2.line(m, (200, 272), (204, 500), 1, 9)
+    for x in (160, 240):
+        cv2.line(m, (x, 240), (200, 196), 1, 9)
+    under = np.zeros_like(m, float)
+    if print_between:
+        under[100:274, 190:212] = 1
+    shapes = [ink.shape_of(*p) for p in ink.pieces(m, 5, np.zeros_like(m), 9)]
+    got = ink.lengthened(shapes, under, 90)
+    if print_between:
+        assert [s.kind for s in got] == ["arrow"]
+        assert np.hypot(*(np.array(got[0].ends[1]) - (200, 196))) < 15  # the tip, not the tail
+    else:
+        assert len(got) == 2  # nothing of the print lies between them
+
+
+def test_a_move_beside_two_openings_is_not_done_at_once(world):
+    """Nothing says which of them is meant, also where one of them could not go that way."""
+    from shapely.ops import nearest_points
+
+    openings = world["m"].of("door", "window")
+    pairs = sorted(((a.shape.distance(b.shape), a.id, a, b) for a in openings for b in openings
+                    if a.id != b.id and a.kind == b.kind and a.shape.distance(b.shape) > 0.3),
+                   key=lambda p: p[:2])
+    seen = 0
+    for d, _, a, b in pairs[:12]:
+        look = mean._Look(world["m"], world["rooms"], world["items"], False, 3 * d)
+        p, q = (np.array(x.coords[0]) for x in nearest_points(a.shape, b.shape))
+        tip = p + 0.3 * (q - p)  # 0.1 of the writing from the one, 0.23 from the other
+        for way in ("up", "down", "left", "right"):
+            fix = look.about(a, f"move 50 {way}", look._on(a, tip), "")
+            if fix.state != "ready":
+                continue
+            fix.sure, before = 0.95, list(fix.ops)
+            g = group(tip + (0, 3), f"move 50 {way}", "arrow", [(tip + (0, 3)).tolist(),
+                                                                tip.tolist()])
+            got = mean._reached(g, fix, look)
+            other = look.about(b, f"move 50 {way}", look._on(b, tip), "")
+            near, next_ = look.away(tip, a), look.away(tip, b)
+            if other.state not in ("ready", "stuck") or near <= 0.08 * look.reach or \
+                    not near < next_ <= near + 0.3 * look.reach:
+                continue
+            seen += 1
+            assert got.state == "ask" or got.ops == before and got.sure < mean.SURE and got.why
+    assert seen

@@ -309,7 +309,10 @@ def crossed(shapes: list[Mark]) -> list[Mark]:
         s = shapes[n]
         thick = s.ink.sum() / max(s.size, 1)
         if s.kind == "cross":
-            if much < 0.02 and p[KINDS.index("other")] > 0.97:  # a K has two strokes that meet
+            # A K has two strokes that meet. A cross deletes, so what looks more like a letter is
+            # no cross by itself: it is shown and asked. On strokes of writers that were kept out
+            # of the training that is 5% of the crosses and 95% of the letters.
+            if p[KINDS.index("other")] > max(much, 0.5):
                 out[n] = Mark("other", s.box, s.ink, 0.3)
         elif much > 0.9:
             out[n] = Mark("cross", s.box, s.ink, much)
@@ -448,6 +451,44 @@ def _halves(shapes: list[Mark]) -> list[Mark]:
     return out
 
 
+def _capped(shapes: list[Mark], under: np.ndarray, most: float) -> list[Mark]:
+    """A shaft that runs along a printed wall loses a piece, and its head then lies alone. Ahead of
+    the shaft, square across its way and beyond a line of the print, it is the head of it."""
+    out = list(shapes)
+    for s in [s for s in shapes if s.kind == "line" and len(s.ends) == 2]:
+        a, b = np.array(s.ends, float)
+        long = float(np.hypot(*(b - a)))
+        if long < 20:
+            continue
+        found = []
+        for start, end in ((a, b), (b, a)):
+            way = (end - start) / long
+            side = np.array([-way[1], way[0]])
+            for t in out:
+                if t is s or t.kind != "other" and (t.kind != "line" or t.sure > 0.5):
+                    continue
+                y, x = np.nonzero(t.ink)
+                p = np.column_stack([x + t.box[0], y + t.box[1]]) - end
+                along, aside = p @ way, p @ side
+                gap, wide = float(along.min()), float(np.ptp(aside))
+                if not 0 < gap <= min(most, 0.7 * long) or not 0.1 * long < wide < 0.7 * long or \
+                        abs(aside.max() + aside.min()) > 0.5 * wide:
+                    continue
+                q = np.round(end + way * gap * np.linspace(0, 1, 15)[:, None]).astype(int)
+                q = q.clip(0, np.array(under.shape[::-1]) - 1)
+                if gap > 6 and under[q[:, 1], q[:, 0]].mean() < 0.3:
+                    continue  # nothing of the print lies between them
+                one = shape_of(*_both(s, t))
+                # The tip has to come out at the head's end.
+                if one.kind == "arrow" and one.sure > 0.5 and \
+                        (np.array(one.ends[1]) - end) @ way > gap:
+                    found.append((gap, t, one))
+        if found:
+            _, t, one = min(found, key=lambda f: f[0])
+            out = [m for m in out if m is not s and m is not t] + [one]
+    return out
+
+
 def lengthened(shapes: list[Mark], under: np.ndarray, most: float) -> list[Mark]:
     """Pieces of one straight stroke that the print cut in two are one stroke again. ``under``:
     the lines of the print. ``most``: the widest gap, in pixels."""
@@ -486,7 +527,7 @@ def lengthened(shapes: list[Mark], under: np.ndarray, most: float) -> list[Mark]
                         if best is None or gap < best[0]:
                             best = gap, s, t
         if best is None:
-            return out
+            return _capped(out, under, most)
         _, s, t = best
         one = shape_of(*_both(s, t))
         if one.kind not in ("line", "arrow"):

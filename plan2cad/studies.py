@@ -7,6 +7,7 @@ import datetime as dt
 import json
 import math
 import re
+import threading
 from dataclasses import replace
 from importlib import resources
 from pathlib import PurePath
@@ -21,12 +22,12 @@ from .energy import cooling, envelope
 from .light import air, day
 from .model import DrawingError
 from .noise import road as noise
-from .roads import accidents, corner, signals, swept
+from .roads import accidents, corner, signals, swept, town
 from .site import complete, demand, land, lists, rooms, street
 from .site.api import _File, _kept, _pick, _read, answer, once
 from .site.drawing import Drawing
 from .sun import solar
-from .urban import needs, people
+from .urban import needs, people, region, spread
 from .water import storm
 from .works import cash, schedule
 
@@ -86,6 +87,72 @@ def people_tool(
 def people_choices() -> dict:
     plain = {k: n for k, n in people._NAMES.items() if k not in ("ratio", "cohort")}
     return {"method": [["auto", "The best on past counts"], *plain.items()]}
+
+
+@router.post("/growth")
+@router.post("/growth/export")
+def growth_tool(
+    lat: float = Form(..., ge=-55, le=66), lon: float = Form(..., ge=-179, le=179),
+    reach: float = Form(10, ge=2, le=15), until: int = Form(2035, ge=2021, le=spread.LAST),
+    way: str = Form("before"), land: float = Form(0, ge=0, le=1e5),
+    more: float = Form(0, ge=0, le=1e8), density: float = Form(150, ge=1, le=5000),
+    share: float = Form(20, ge=1, le=90), kind: str = Form(""), title: str = _WORDS["title"],
+    date: str = _WORDS["date"],
+):
+    def wish() -> spread.Wish:
+        if way not in ("before", "land", "people"):
+            raise DrawingError("Choose how much is built: as before, by land or by people.")
+        if way == "land" and not land:
+            raise DrawingError("Type the new built land of a year in hectares.")
+        if way == "people" and not more:
+            raise DrawingError("Type how many more people will live here.")
+        return spread.Wish(round(reach * 10) * 100.0, until, land if way == "land" else None,
+                           more if way == "people" else None, density, share / 100)
+
+    try:  # outside the lock: the free servers can take a while
+        own = wish()
+        place = spread.town(lat, lon, own.reach, own.share)
+    except DrawingError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return answer(lambda: _kept(("growth", lat, lon, repr(own)), lambda: spread.draw(
+        place, spread.solve(place, own), own)), kind, title, date)
+
+
+_TOWN = threading.Lock()
+
+
+@router.post("/demand")
+@router.post("/demand/export")
+def demand_tool(
+    counts: UploadFile | None = File(None),
+    lat: float = Form(..., ge=-55, le=66), lon: float = Form(..., ge=-179, le=179),
+    reach: float = Form(3, ge=2, le=7), year: int = Form(2027, ge=2020, le=2045),
+    growth: float = Form(1.5, ge=-5, le=10), speed: float = Form(0, ge=0, le=60),
+    people: float = Form(0, ge=0, le=5e7), peak: float = Form(9, ge=5, le=20),
+    spots: str = Form("", max_length=2000), kind: str = Form(""), title: str = _WORDS["title"],
+    date: str = _WORDS["date"],
+):
+    content = counts.file.read(200_001) if counts else b""
+    try:  # outside the lock: the free servers can take a while
+        if len(content) > 200_000:
+            raise DrawingError("The list of counts is too long.")
+        edits = []
+        for part in filter(None, spots.split(";")):
+            x, y, what = part.split(",")
+            edits.append((float(x), float(y), what))
+            if len(edits) > 20 or not max(abs(edits[-1][0]), abs(edits[-1][1])) < 1e5:
+                raise DrawingError("Change up to 20 roads on this map.")
+        wish = town.Wish(round(reach * 10) * 100.0, year, growth, people, speed,
+                         peak=peak / 100, counts=town.counts(content, lat, lon) if content else ())
+        key = ("demand", lat, lon, repr(wish))
+        with _TOWN:  # minutes of work, in which the other tools go on
+            base = _kept(key, lambda: town.solve(region.survey(lat, lon, 2 * wish.reach), wish))
+            made = _kept((*key, spots), lambda: town.altered(base, tuple(edits)))
+    except DrawingError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(422, "The changed roads could not be read.") from exc
+    return answer(lambda: town.draw(made), kind, title, date)
 
 
 def _whole(value: float, name: str) -> int:
