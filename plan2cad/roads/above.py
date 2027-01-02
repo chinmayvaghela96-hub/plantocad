@@ -109,11 +109,3 @@ def detect(picture: np.ndarray, long: float, least: float = 0.12) -> tuple[np.nd
     looks = [_look(picture, min(size / long, MOST / longest), least) for size in (NEAR, FAR)]
     boxes, scores = (np.concatenate(part) for part in zip(*looks))
     return count.once(boxes, scores, 0.5)
-
-
-def people(picture: np.ndarray, long: float, least: float = 0.12) -> tuple[np.ndarray, np.ndarray]:
-    """People on foot in a picture where a car is ``long`` pixels long: boxes by middle and size,
-    and how sure each is. Only the near look: in the far one somebody is two or three pixels."""
-    boxes, scores = _look(picture, min(NEAR / long, MOST / max(picture.shape[:2])), least,
-                          slice(len(KINDS), None))
-    return boxes, scores[:, 0]

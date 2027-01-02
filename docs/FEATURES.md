@@ -4,9 +4,9 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 
 | Status | Features |
 | --- | --- |
-| Missing | 17 |
+| Missing | 16 |
 | Partial | 11 |
-| Works, with limits | 38 |
+| Works, with limits | 39 |
 | Works, tested | 1 |
 | Waits for somebody outside | 0 |
 
@@ -52,7 +52,7 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 | 24 | Signal optimisation | Works, with limits | Partial | Claude | 3 |  | Greens against a search of every split; offsets against every pair of offsets with cars that drive; delay against simulated vehicles (7 to 25 % on the careful side) Limits: Fixed times from counts. Right turns through gaps and mixed traffic without lanes are not modelled. Not yet compared with a signal on the street. For review by: Traffic engineer. |
 | 25 | City traffic demand forecast | Works, with limits | Missing | Astra | 3 | 13, 62 | Assignment against published and hand worked networks (42 tests); capacities and car units against IRC:106; trip figures against the tables of the survey Limits: Never compared with counts of a real town. Without counts the level rests on the mean speed of such towns, so single roads can be far off. No through traffic, no signals, lanes of most roads are assumed For review by: Traffic engineer. Needs from outside: Internet for a new town (free satellite maps, OpenStreetMap). Ahmedabad is built in. |
 | 26 | Pedestrian movement simulation | Partial | Partial | Claude | 4 |  | How long people wait to cross. Missing: people moving, crowding, level of service. |
-| 27 | Public transport network simulation | Missing | Missing | Astra | 4 | 25 | Nothing. |
+| 27 | Public transport network simulation | Works, with limits | Missing | Astra | 4 | 25 | The earliest arrivals of two real timetables (Kochi metro and Turku, 29,663 pairs of place and time) agree to the second with a second method. Times put in for stops without one: median 7 s, 95% within 38 s of the real ones, on 49,713 halts of Turku Limits: The open map lacks most buses of Indian towns. Where it says nothing, speeds and gaps are assumed. Riders come from the survey of the ministry, never compared with ticket counts. No fares, no delays, lines are drawn straight between stops For review by: Transport planner. Needs from outside: Internet for a new town (OpenStreetMap, free satellite maps). Ahmedabad is built in, a timetable file works offline but needs the people of the town. |
 | 28 | Road safety and hotspots | Works, with limits | Missing | Astra | 2 | 62 | Density, Gi* and the negative binomial fit against independent sums in the tests; every sliding stretch against all whole-metre starts Limits: Shown on invented data only: no real Indian accident list was free to use. It shows where, not why. For review by: Traffic engineer. |
 | 29 | Swept path | Works, with limits | Missing | Astra | 1 |  | Swept ring of a steady turn against Pythagoras within 5 cm for three vehicles; mirror and limit cases Limits: Sizes of the vehicles are examples, not IRC design vehicles. Slow speed, flat ground, no slip. Trailers only in the method, not on the page. For review by: Traffic engineer, fire officer. |
 | 30 | Road alignment optimisation | Partial | Partial | Claude | 4 |  | Levels are optimised on a given line. Missing: the line itself. |

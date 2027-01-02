@@ -34,6 +34,8 @@ The drawing work of an architect's or road designer's office, from first sketch 
     lies within 300, 500 and 800 m on foot, and the level of public transport (London's method).
   * Green within a walk (`/green`): which houses have a park near along the streets, the park area for each
     person, and the places where new parks would reach most people.
+  * Buses and trains (`/transit`): how far people get from a place in 15 to 60 minutes, how full the vehicles are and
+    who gains from a new line. Lines come from the open map, which lacks most buses of Indian towns, or a GTFS file.
   * Traffic of a town (`/demand`): the busiest hour on the main roads from where people live and work, for today or a
     later year, with a road made wider or closed. It can be fitted to counts. Without counts it is an estimate.
   * Growth of a town (`/growth`): learns from free satellite maps how a town grew from 2000 to 2010, tests itself on
@@ -413,14 +415,16 @@ up to three layouts in a traffic simulation and draws the chosen one in CAD, in 
     Science; model Apache-2.0, pictures CC BY 4.0). On 150 of its own validation pictures it finds
     90% of the vehicles and 85% of what it marks is right.
   - Films from a drone that looks straight down have a finder of their own, trained here on the Songdo Vision
-    pictures (Korea, CC BY 4.0). The page finds out by itself which kind of film it is, or you say so. On 40
-    Indian drone pictures never used in training (DRASHTI-HaOBB, 2,036 vehicles, used once and only for this
-    test) it found 77.5% of the vehicles with 57% of its marks right, or 67% with 73% right when set stricter.
-    The finder for roadside films got 35% of them at 56% right.
-    Cars 98 to 99%, two-wheelers only 49 to 63%, so count those with care. No whole drone film with a hand
-    count has been tested yet. People are not counted from straight above.
-    Which kind it is was told right for 11 of 12 unused drone pictures and for all of 45 street photos; in
-    doubt it takes the roadside, and the page always lets you say it yourself.
+    pictures (Korea, CC BY 4.0) and UIT-Drone (Vietnam, CC BY 4.0). The page finds out by itself which kind of
+    film it is, or you say so. On 60 Indian drone pictures never used in training or for a choice
+    (DRASHTI-HaOBB, 2,644 vehicles, this count run once, 2 January 2027) it found 71.3% of the vehicles in a
+    single picture with 83.8% of its marks right, as the page is set. The version before found 56.9% at 86.5%.
+    Set looser it finds 86.3% at 57.5%. Cars 96%, buses 71% (only 21), two-wheelers 67%, auto-rickshaws 52%,
+    trucks 40%, so count the last three with care. The kind was right for 88.5% of those found.
+    In a film a vehicle is seen many times, so a count should miss fewer, but no whole drone film with a hand
+    count has been tested yet. People are not counted from straight above: tried, and it does not work yet.
+    Which kind of film it is was told right for 22 of 25 Indian drone pictures and for all of 79 street photos;
+    in doubt it takes the roadside, and the page always lets you say it yourself.
 * Drivers keep left. Following gaps are set so that a 7 m approach passes about 740 PCU per hour of
   green per metre, near the published 720. Nothing is calibrated against a real junction, so results
   only compare options. An option is called better only if it wins in all three random
@@ -520,7 +524,8 @@ Results were judged by scale, by comparison with the source file and by eye, not
 
 * Thanks for data and models: [Swiss Dwellings](https://zenodo.org/records/7788422) v3.0.0 (Archilyse, CC BY
   4.0) for the layout tests, D-FINE (Apache-2.0) for people in films, UVH-26 for vehicles, Songdo Vision (CC BY 4.0)
-  for vehicles seen from a drone. Maps: OpenStreetMap contributors (ODbL) and Natural Earth. Ground cover: ESA
+  and [UIT-Drone](https://zenodo.org/records/14862652) (University of Information Technology, Ho Chi Minh City, CC
+  BY 4.0) for vehicles seen from a drone. Maps: OpenStreetMap contributors (ODbL) and Natural Earth. Ground cover: ESA
   WorldCover (CC BY 4.0). Built land and people: Global Human Settlement Layer R2023A, European Commission, Joint
   Research Centre (CC BY 4.0). Sun and air: NASA POWER. IFC samples for tests: buildingSMART (CC BY 4.0). Fonts: SIL
   Open Font License.

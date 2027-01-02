@@ -215,6 +215,27 @@ const TOOLS = {
       { id: "people", label: "People in the whole town. 0 for those on the map", value: 0, min: 0, max: 50000000, more: true, slow: true }, { id: "peak", label: "Busiest hour, % of the day", value: 9, min: 5, max: 20, more: true, slow: true },
     ],
   },
+  transit: {
+    name: "Buses and trains", heading: "How far do people get by bus and train?",
+    lead: "It takes the lines and stops of the town from the open map, or your timetable file. Then draw a new line with a few clicks and see who gains from it.",
+    place: { lat: 23.03, lon: 72.58, name: "Ahmedabad" },
+    path: ["Search the town, or open its timetable file (GTFS)", "Click where the journeys start", "Click the stops of a new line and compare"],
+    doing: "Trying every line for every start and every few minutes.", set: "The journeys", check: "How sure is it?", kinds: ["pdf", "dwg", "dxf", "xlsx"], groups: { "WITHIN-15-MIN": "Within 15 minutes", "WITHIN-30-MIN": "Within 30 minutes", "WITHIN-45-MIN": "Within 45 minutes", "WITHIN-60-MIN": "Within 60 minutes", BUS: "Bus lines", RAIL: "Trains", STOPS: "Stops", START: "The start", "NEW-LINE": "New line" },
+    tip: "Click to set the start, or to add a stop of a new line. Click a new stop again to take it away.",
+    files: [{ id: "file", label: "Open a timetable (GTFS)", accept: ".zip", optional: true, later: true, hint: "ZIP from the bus or metro company, up to 64 MB" }],
+    fields: [
+      { id: "lat", hidden: true }, { id: "lon", hidden: true }, { id: "spot", hidden: true, value: "0,0" }, { id: "fresh", hidden: true, value: "" },
+      { id: "brush", label: "A click on the map", value: "start", quiet: true, wide: true, options: [["start", "Sets the start of the journeys"], ["stop", "Adds a stop to the new line"], ["next", "Begins another new line"]] },
+      { id: "fresh_kind", label: "The new line is a", value: "bus", options: [["bus", "Bus"], ["metro", "Metro"]] }, { id: "fresh_gap", label: "It runs every, minutes", value: 10, min: 2, max: 120, slow: true },
+      { id: "start", label: "From", type: "text", value: "08:00", slow: true }, { id: "end", label: "To", type: "text", value: "09:00", slow: true },
+      { id: "reach", label: "From the middle", value: "5", options: [["3", "3 km"], ["5", "5 km"], ["7", "7 km"], ["10", "10 km"]] }, { id: "walk", label: "Walk to a bus, m", value: 800, min: 200, max: 2000, slow: true },
+      { id: "day", label: "Day of the timetable, like 2027-01-12", type: "text", value: "", wide: true, slow: true, hint: "Today" },
+      { id: "counted", label: "People who get on in this time, all lines. 0 if not known", value: 0, min: 0, max: 5000000, wide: true, slow: true },
+      { id: "gap", label: "Other buses every, minutes", value: 15, min: 2, max: 120, more: true, slow: true }, { id: "speed", label: "Speed of buses, km/h", value: 15, min: 5, max: 60, more: true, slow: true },
+      { id: "room", label: "People in a bus", value: 60, min: 5, max: 400, more: true, slow: true }, { id: "train", label: "People in a train", value: 800, min: 50, max: 5000, more: true, slow: true },
+      { id: "year", label: "Year", value: "2027", more: true, options: [["2027", "2027"], ["2030", "2030"], ["2035", "2035"], ["2040", "2040"], ["2045", "2045"]] }, { id: "growth", label: "More people a year, %", value: 1.5, min: -5, max: 10, more: true, slow: true },
+    ],
+  },
   gis: {
     name: "Map files", heading: "Open a map file, or put a drawing on the map",
     lead: "Open a Shapefile, GeoJSON or GeoPackage, or a CAD drawing. You see it, set its place on the earth, and save it for CAD or GIS.",
@@ -946,6 +967,22 @@ else if (tool === TOOLS.green) sheet.onpick = (x, y) => {
   const old = values.spots.split(";").filter(Boolean), near = old.findIndex((p) => Math.hypot(p.split(",")[0] - x, p.split(",")[1] - y) < 25);
   if (near >= 0) old.splice(near, 1); else if (old.length < 20) old.push(`${Math.round(x * 10) / 10},${Math.round(y * 10) / 10}`);
   values.spots = old.join(";"); run();
+};
+// Click the start of the journeys, or the stops of a new line.
+else if (tool === TOOLS.transit) sheet.onpick = (x, y) => {
+  x = Math.round(x); y = Math.round(y);
+  if (Math.max(Math.abs(x), Math.abs(y)) > 1000 * values.reach) return;
+  if (values.brush === "start") values.spot = `${x},${y}`;
+  else {
+    const drawn = values.fresh.split("|").filter(Boolean).map((v) => v.split(";"));
+    const near = (p) => Math.hypot(p.split(",")[0] - x, p.split(",")[1] - y) < 20 * values.reach;
+    const old = drawn.findIndex((v) => v.some(near));
+    if (old >= 0) { drawn[old] = drawn[old].filter((p) => !near(p)); }
+    else if (values.brush === "next" || !drawn.length) { drawn.push([`${x},${y}`]); values.brush = "stop"; }
+    else drawn[drawn.length - 1].push(`${x},${y}`);
+    values.fresh = drawn.filter((v) => v.length).map((v) => v.join(";")).join("|");
+  }
+  run();
 };
 // Click a road to widen or close it.
 else if (tool === TOOLS.demand) sheet.onpick = (x, y) => {

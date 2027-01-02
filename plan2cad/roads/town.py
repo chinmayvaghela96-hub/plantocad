@@ -99,6 +99,10 @@ CLASS = {"motorway": "arterial", "trunk": "arterial", "primary": "sub", "seconda
          "tertiary": "collector"}
 SPEEDS = {"motorway": 80, "trunk": 55, "primary": 45, "secondary": 40, "tertiary": 30}  # assumed
 FULL = 0.7  # service level C is this part of the capacity. IRC:106, 8.1
+# Trips to work and business, of all that do not go home. Ahmedabad 54% (City and GEF study, table
+# 2-10), Surat 57% (Comprehensive Mobility Plan, table 3-51). The others go to schools, shops and
+# people, and those are where people live.
+WORK = 0.56
 WALKED = 1.0  # km, an assumption: walks are shorter than the mean of all trips
 MOST = 4000  # roads in the network, so that an answer comes within a minute or two
 MORE = 2.0  # times the trips of the survey, no more is believed
@@ -365,6 +369,12 @@ def surveyed(lat: float, lon: float) -> str:
     return best if far[best] <= NEAR_CITY else ""
 
 
+def pull(people: np.ndarray, trade: np.ndarray) -> np.ndarray:
+    """The part of all trips that goes to each place."""
+    homes = people / people.sum()
+    return WORK * trade / trade.sum() + (1 - WORK) * homes if trade.sum() > 0 else homes
+
+
 def _trips(zones: list[Zone], far: np.ndarray, wish: Wish, year: int, city: str) -> dict:
     """Car units between the zones in the busiest hour of a year, and what they are made of."""
     people = np.array([z.people for z in zones])
@@ -379,12 +389,9 @@ def _trips(zones: list[Zone], far: np.ndarray, wish: Wish, year: int, city: str)
     each = sum(vehicles[m] * units[m] for m in vehicles) / (hour * ride)  # car units for a rider
 
     # Half of the trips of the hour start at home and half end there, so that both directions of
-    # a road are loaded. The other end lies where shops, offices and works are.
-    trade = np.array([z.trade for z in zones])
-    if not trade.any():
-        trade = people
+    # a road are loaded.
     made = people / people.sum() * hour * ride
-    drawn = trade / trade.sum() * made.sum()
+    drawn = pull(people, np.array([z.trade for z in zones])) * made.sum()
     drawn *= made.sum() / drawn.sum()
     free = demand.gravity(made, drawn, far, beta_per_km=0.0).mean_m
     least = demand.gravity(made, drawn, far, beta_per_km=4.0).mean_m

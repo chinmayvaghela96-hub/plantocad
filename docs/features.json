@@ -598,20 +598,26 @@
   "group": "Transportation and traffic engineering",
   "name": "Public transport network simulation",
   "before": "missing",
-  "status": "missing",
+  "status": "limited",
   "owner": "astra",
   "stage": 4,
   "scale": "city",
   "needs": [
    25
   ],
-  "today": "Nothing",
-  "outside": "",
-  "code": [],
-  "tests": [],
-  "proof": "",
-  "limits": "",
-  "review": ""
+  "today": "Buses, trams, metros and trains of a town from OpenStreetMap or a GTFS timetable: how far people get from any place in 15 to 60 minutes, people near a stop, riders on every line, full vehicles, vehicles needed, and new lines drawn by clicks with before and after",
+  "outside": "Internet for a new town (OpenStreetMap, free satellite maps). Ahmedabad is built in, a timetable file works offline but needs the people of the town",
+  "code": [
+   "plan2cad/roads/transit.py",
+   "plan2cad/roads/lines.py"
+  ],
+  "tests": [
+   "tests/test_transit.py",
+   "tests/test_lines.py"
+  ],
+  "proof": "The earliest arrivals of two real timetables (Kochi metro and Turku, 29,663 pairs of place and time) agree to the second with a second method. Times put in for stops without one: median 7 s, 95% within 38 s of the real ones, on 49,713 halts of Turku",
+  "limits": "The open map lacks most buses of Indian towns. Where it says nothing, speeds and gaps are assumed. Riders come from the survey of the ministry, never compared with ticket counts. No fares, no delays, lines are drawn straight between stops",
+  "review": "Transport planner"
  },
  {
   "n": 28,

@@ -4,6 +4,7 @@ Here words and files become the inputs of a method. The methods stand in their o
 """
 
 import datetime as dt
+import hashlib
 import json
 import math
 import re
@@ -22,7 +23,7 @@ from .energy import cooling, envelope
 from .light import air, day
 from .model import DrawingError
 from .noise import road as noise
-from .roads import accidents, corner, signals, swept, town
+from .roads import accidents, corner, lines, signals, swept, town, transit
 from .site import complete, demand, land, lists, rooms, street
 from .site.api import _File, _kept, _pick, _read, answer, once
 from .site.drawing import Drawing
@@ -153,6 +154,57 @@ def demand_tool(
     except ValueError as exc:
         raise HTTPException(422, "The changed roads could not be read.") from exc
     return answer(lambda: town.draw(made), kind, title, date)
+
+
+@router.post("/transit")
+@router.post("/transit/export")
+def transit_tool(
+    file: UploadFile | None = File(None),
+    lat: float = Form(..., ge=-55, le=66), lon: float = Form(..., ge=-179, le=179),
+    reach: float = Form(5, ge=2, le=10), start: str = Form("08:00", max_length=5),
+    end: str = Form("09:00", max_length=5), day: str = Form("", max_length=10),
+    spot: str = Form("0,0", max_length=40), fresh: str = Form("", max_length=4000),
+    fresh_gap: float = Form(10, ge=2, le=120), fresh_kind: str = Form("bus"),
+    gap: float = Form(15, ge=2, le=120), speed: float = Form(15, ge=5, le=60),
+    walk: float = Form(800, ge=200, le=2000), room: int = Form(60, ge=5, le=400),
+    train: int = Form(800, ge=50, le=5000), year: int = Form(2027, ge=2020, le=2045),
+    growth: float = Form(1.5, ge=-5, le=10), people: float = Form(0, ge=0, le=5e7),
+    counted: float = Form(0, ge=0, le=5e6),
+    sheet: int = Form(1, ge=1, le=2), kind: str = Form(""), title: str = _WORDS["title"],
+    date: str = _WORDS["date"],
+):
+    try:
+        at, *new = [[tuple(map(float, p.split(","))) for p in part.split(";") if p]
+                    for part in (spot, *fresh.split("|"))]
+        new = tuple(tuple(v) for v in new if v)
+        places = [*at, *(p for v in new for p in v)]
+        if len(at) != 1 or any(len(p) != 2 or not max(map(abs, p)) <= 1000 * reach
+                               for p in places):
+            raise ValueError
+        when = dt.date.fromisoformat(day) if day else None
+    except ValueError as exc:
+        raise HTTPException(422, "The places on the map or the date could not be read.") from exc
+    if len(new) > 8 or len(places) > 160 or fresh_kind not in ("bus", "metro"):
+        raise HTTPException(422, "Draw up to 8 new bus or metro lines with 160 stops.")
+    new = tuple(v for v in new if len(v) > 1)  # the first click of a line changes nothing yet
+    content = file.file.read(transit.MAX_BYTES + 1) if file else b""
+    try:
+        wish = lines.Wish(1000 * reach, start, end, at[0], walk, gap, speed, room, train, new,
+                          fresh_gap, fresh_kind, year, growth, people, counted)
+        survey = region.survey(lat, lon, wish.reach)
+        key = ("transit", lat, lon, repr(wish), day, hashlib.sha256(content).hexdigest())
+        with _TOWN:
+            made = _kept(key, lambda: lines.solve(
+                survey, wish, None if content else lines.fetch(lat, lon, wish.reach), content,
+                when))
+    except DrawingError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+    def draw():
+        first = lines.draw(made)
+        return _pick(_flat(first), sheet, kind)
+
+    return answer(draw, kind, title, date)
 
 
 def _whole(value: float, name: str) -> int:
