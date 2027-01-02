@@ -99,7 +99,8 @@ def _rooms(plan: cad.Layout) -> tuple[list[Polygon], int]:
         g.run.strip(g.start, g.end) for g in plan.gaps if g.end - g.start <= 2.5
     ]
     taken = shapely.union_all([o.footprint for o in plan.openings])
-    plain = [s for s in open_gaps if s.intersection(taken).area < 0.3 * s.area]
+    plain = [s for s in open_gaps if s.intersection(taken).area < 0.3 * s.area
+             and not _shut(s, plan.filled, taken)]
     closed = safe.union_all([plan.filled, *plain], grid_size=0.001)
     closed = closed.buffer(0.002, join_style="mitre").buffer(-0.002, join_style="mitre")
     rooms = _holes(closed)
@@ -147,6 +148,21 @@ def _rooms(plan: cad.Layout) -> tuple[list[Polygon], int]:
         found[n] = room
     rooms = list(found.values())
     return rooms, len(extra) + split
+
+
+def _shut(gap, filled, taken) -> bool:
+    """A thinner wall, with its doors, already runs from end to end of this gap in a thick one."""
+    x0, y0, x1, y1 = gap.minimum_rotated_rectangle.bounds
+    if gap.area < 0.9 * (x1 - x0) * (y1 - y0) or max(x1 - x0, y1 - y0) < 1.0:
+        return False  # slanted, or too short to hold a wall of its own
+    there = shapely.union_all([filled.intersection(gap), taken.intersection(gap)], grid_size=0.001)
+    along = 0 if x1 - x0 > y1 - y0 else 1
+    length, wide = (x1 - x0, y1 - y0) if along == 0 else (y1 - y0, x1 - x0)
+    for part in shapely.get_parts(there):
+        low, high = part.bounds[along], part.bounds[along + 2]
+        if high - low >= length - 0.02 and 0.3 * wide <= part.area / length <= 0.8 * wide:
+            return True
+    return False
 
 
 def _holes(shape) -> list[Polygon]:

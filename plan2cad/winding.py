@@ -59,6 +59,8 @@ def _fan(near: list, hub, out, ahead, whole: float, width: float) -> list[tuple[
     gaps = np.diff([0.0, *(a for a, _ in out_), whole])
     beside = [place(b[1]) - place(a[1]) >= 0.12 for a, b in zip(out_, out_[1:])]
     fine = [g >= _LEAST or ok for g, ok in zip(gaps, [False, *beside, False])]
+    if len(out_) == 2 and whole == 180:  # two corner lines, and a wide step between them
+        return out_ if max(gaps[0], gaps[2]) <= _MOST and gaps[1] <= 100 and all(fine) else []
     return out_ if out_ and all(fine) and gaps.max() <= _MOST else []
 
 

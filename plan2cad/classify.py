@@ -1351,8 +1351,9 @@ def classify(
             item.layer = OTHER
             both.add(item.id)
             loose.append(item)
-        elif layer:
-            item.layer = layer
+        elif layer and not (layer in (DOOR, WINDOW) and item.id in dimension_ids
+                            and item.kind == "poly" and len(item.pts) == 2):
+            item.layer = layer  # a proven size line stays one, whatever layer it was drawn on
         elif item.id in dimension_ids and item.kind == "poly" and len(item.pts) == 2:
             item.layer = DIMS
         else:

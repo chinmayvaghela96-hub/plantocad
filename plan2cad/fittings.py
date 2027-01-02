@@ -336,8 +336,13 @@ def _flights(lines: list, solid, short: list) -> list[Flight]:
             all_offsets = np.unique(np.r_[offsets, data[wide, 0]].round(4))
             twin = wide & (data[:, 2] - data[:, 1] <= 2.6 * (high - low))
             both = np.unique(np.r_[offsets, data[twin, 0]].round(4))
+            # Just twice as long and level at one side: the flight next to it has them too.
+            at_side = (np.abs(data[:, 1] - low) <= 0.02) | (np.abs(data[:, 2] - high) <= 0.02)
+            double = twin & at_side & (
+                np.abs((data[:, 2] - data[:, 1]) / (high - low) - 2) <= 0.06)
+            pair = np.unique(np.r_[offsets, data[double, 0]].round(4))
             used: set = set()
-            for chain in _chains(offsets, all_offsets, both):
+            for chain in _chains(offsets, all_offsets, both, pair):
                 if used & set(chain):
                     continue
                 used |= set(chain)
@@ -352,6 +357,14 @@ def _flights(lines: list, solid, short: list) -> list[Flight]:
     found.sort(key=lambda f: (-len(f.lines), -f.width))
     out: list[Flight] = []
     for flight in found:
+        area = flight.area
+        if solid.intersection(area).area > 0.1 * area.area:
+            flight = _before_wall(flight, solid)
+        elif not flight.treads and len(flight.lines) > 4:
+            steps = flight.steps()  # the far face of a wall at its end is no step
+            inside = [solid.intersection(s).area > 0.6 * s.area for s in (steps[0], steps[-1])]
+            if any(inside):
+                flight = Flight(flight.lines[inside[0]:len(flight.lines) - inside[1]])
         area = flight.area
         if any(o.area.intersection(area).area > 0.2 * min(area.area, o.area.area) for o in out):
             continue
@@ -372,10 +385,24 @@ def _flights(lines: list, solid, short: list) -> list[Flight]:
     return out
 
 
-def _chains(own: np.ndarray, every: np.ndarray, both: np.ndarray) -> list[list[float]]:
+def _before_wall(flight: Flight, solid) -> Flight:
+    """The longest part of it that no wall crosses: the far face of a wall is not a step."""
+    if flight.treads:
+        return flight
+    best, start = (0, 0), 0
+    for n, step in enumerate([*flight.steps(), None]):
+        if step is None or solid.intersection(step).area > 0.35 * step.area:
+            best, start = max(best, (n - start, start)), n + 1
+    count, start = best
+    return Flight(flight.lines[start:start + count + 1]) if count >= 3 else flight
+
+
+def _chains(own: np.ndarray, every: np.ndarray, both: np.ndarray,
+            pair: np.ndarray) -> list[list[float]]:
     """Longest evenly spaced rows of lines, with one more line at either end if it fits.
 
-    ``both`` are the lines that run on over a second flight beside this one.
+    ``both`` are the lines that run on over a second flight beside this one, ``pair`` those of
+    them that end exactly where that flight does.
     """
     own = np.unique(own.round(4))
     out = []
@@ -398,16 +425,31 @@ def _chains(own: np.ndarray, every: np.ndarray, both: np.ndarray) -> list[list[f
     out.sort(key=lambda c: -len(c[0]))
     done = []
     for chain, mean in out[:40]:
+        for end, sign in ((0, -1), (-1, 1)):  # past a line with other ends, to more of its own
+            while len(chain) < 30:
+                near, ahead = (_nearest(rest, chain[end] + n * sign * mean, 0.012 * n)
+                               for rest, n in ((every, 1), (own, 2)))
+                more = [near, ahead] if near is not None and ahead is not None else None
+                if not more:
+                    break
+                chain = [*more[::-1], *chain] if sign < 0 else [*chain, *more]
+                while (near := _nearest(own, chain[end] + sign * mean, 0.012)) is not None:
+                    chain = [near, *chain] if sign < 0 else [*chain, near]
         # Four lines of its own are surely steps: then a few may run on over both flights.
-        turns = [both] * 3 + [every] if len(chain) >= 5 else [every]
+        turns = [both] * 3 + [every] if len(chain) >= 5 else [pair] * 3 + [every]
         for rest, end, sign in [(r, *e) for r in turns for e in ((0, -1), (-1, 1))]:
-            near = rest[np.abs(rest - chain[end] - sign * mean) <= 0.012]
-            if len(near):
-                at = float(near[np.argmin(np.abs(near - chain[end] - sign * mean))])
+            at = _nearest(rest, chain[end] + sign * mean, 0.012)
+            if at is not None:
                 chain = [at, *chain] if sign < 0 else [*chain, at]
         if 4 <= len(chain) <= 30:
             done.append(chain)
     return done
+
+
+def _nearest(places: np.ndarray, at: float, reach: float) -> float | None:
+    off = np.abs(places - at)
+    n = int(np.argmin(off)) if len(off) else -1
+    return float(places[n]) if n >= 0 and off[n] <= reach else None
 
 
 def _skewed(data: np.ndarray) -> list[list[tuple[float, float, float]]]:
@@ -458,11 +500,16 @@ def _crossings(flight: Flight, near: list) -> list[float]:
 def _halves(flight: Flight, near: list, short: list) -> list[Flight]:
     """Two flights side by side whose steps are drawn as one.
 
-    A handrail runs between them, or each half has an arrow of its own.
+    A handrail runs between them, each half has an arrow of its own, or one line parts them and
+    the only arrow is on one half.
     """
     if flight.width < 1.6:
         return [flight]
     middle = [at for at in _crossings(flight, near) if 0.35 < at < 0.65]
+    if len(middle) == 1 and 0.47 < middle[0] < 0.53:
+        sides = [side for side, _ in _arrows(flight, near, short)]
+        if sides and (max(sides) < 0.4 or min(sides) > 0.6):
+            middle *= 2
     if len(middle) < 2 or (max(middle) - min(middle)) * flight.width > 0.45:
         sides = [side for side, _ in _arrows(flight, near, short)]
         if not any(s < 0.45 for s in sides) or not any(s > 0.55 for s in sides):

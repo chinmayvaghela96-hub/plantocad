@@ -3,6 +3,8 @@
     python -m training.train sheets 4000        make practice drawings from invented houses
     python -m training.train sheets 4000 --first 100000      the same from real Swiss flats
     python -m training.train run --minutes 60   train, or go on from the last save
+    python -m training.train run --plans FOLDER --start saved.mean45.pt --save saved.sixth.pt
+                                                the same with real plans whose answers are known
     python -m training.train export             write plan2cad/paper/plan.onnx
     python -m training.train export --nets saved.third.pt saved.fourth.pt     the mean of two
 """
@@ -11,6 +13,7 @@ import argparse
 import math
 import random
 import time
+import zlib
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -60,9 +63,24 @@ def sheet(seed: int) -> None:
     part.replace(path)
 
 
+def project(file: Path) -> str:
+    """Real plans are called PROJECT_PAGE_FLOOR."""
+    return file.stem.rsplit("_", 2)[0]
+
+
+def held(file: Path) -> bool:
+    """A quarter of the real projects, with all their floors, is never trained on."""
+    return zlib.crc32(project(file).encode()) % 4 == 0
+
+
 class Crops(IterableDataset):
-    def __init__(self, files, seed: int, count: int | None = None) -> None:
+    def __init__(self, files, seed: int, count: int | None = None, plans=()) -> None:
         self.files, self.seed, self.count = files, seed, count
+        # Every project counts the same, however many floors it has.
+        self.plans = {}
+        for file in plans:
+            self.plans.setdefault(project(file), []).append(file)
+        self.names = sorted(self.plans)
         # The awkward cases make up half of the practice, however many drawings there are.
         self.tough = [f for f in files if HARD <= int(f.stem) < SCAN]
         self.scans = [f for f in files if int(f.stem) >= SCAN]
@@ -74,6 +92,14 @@ class Crops(IterableDataset):
         rng = np.random.default_rng([self.seed, part])
         left = math.inf if self.count is None else self.count // parts
         while left > 0:
+            if self.names and rng.random() < (0.55 if self.files else 1):
+                floors = self.plans[self.names[rng.integers(len(self.names))]]
+                both = cv2.imread(str(floors[rng.integers(len(floors))]), 0)
+                half = both.shape[0] // 2
+                for _ in range(4):
+                    left -= 1
+                    yield self.crop(both[:half], both[half:], rng, plan=True)
+                continue
             luck = rng.random()
             pool = self.scans if self.scans and luck < 0.15 else (
                 self.tough if self.tough and luck < 0.6 else self.files)
@@ -87,20 +113,27 @@ class Crops(IterableDataset):
                 yield self.crop(both[:half], both[half:], rng, int(chosen.stem) >= SCAN)
 
     @staticmethod
-    def crop(ink, answer, rng, scan=False):
+    def crop(ink, answer, rng, scan=False, plan=False):
         h, w = ink.shape
-        zoom = rng.uniform(0.75, 1.3)
+        zoom = rng.uniform(0.55, 1.25) if plan else rng.uniform(0.75, 1.3)
         turn = math.radians(rng.normal(0, 1.5) + 90 * rng.integers(4))
         flip = rng.choice([-1, 1])
         # A little more than the crop, so that the light is evened out as on a whole sheet.
         size = CROP + 64
         c, s = math.cos(turn) * zoom, math.sin(turn) * zoom
         x, y = rng.uniform(0.05, 0.95) * w, rng.uniform(0.05, 0.95) * h
+        if plan and rng.random() < 0.7:  # big halls are mostly empty: go where something is
+            bit = (1, 2, 2, 4, 8)[rng.integers(5)]
+            spots = np.flatnonzero(answer[::4, ::4] & bit)
+            if len(spots):
+                row, column = divmod(int(spots[rng.integers(len(spots))]), (w + 3) // 4)
+                x, y = (v * 4 + rng.uniform(-90, 90) / zoom for v in (column, row))
         m = np.array([[c * flip, -s, 0], [s * flip, c, 0]], np.float32)
         m[:, 2] = size / 2 - m[:, :2] @ (x, y)
         a = cv2.warpAffine(ink, m, (size, size), flags=cv2.INTER_AREA if zoom < 1 else
                            cv2.INTER_LINEAR, borderValue=255)
-        b = cv2.warpAffine(answer, m, (size, size), flags=cv2.INTER_NEAREST)
+        b = cv2.warpAffine(answer, m, (size, size), flags=cv2.INTER_NEAREST,
+                           borderValue=128 if plan else 0)
         # A scan has its own age already; now and then it gets a little more.
         a = flatten(a if scan and rng.random() < 0.6 else age(a, rng))[32:-32, 32:-32]
         b = b[32:-32, 32:-32]
@@ -129,7 +162,8 @@ def score(net, loader) -> list[float]:
     both, either = torch.zeros(4), torch.zeros(4)
     with torch.no_grad():
         for x, goal in loader:
-            on, goal = net(x) > 0, goal[:, :4]
+            counts, goal = goal[:, 4:] > 0, goal[:, :4] * goal[:, 4:]
+            on = (net(x) > 0) & counts
             both += (on & (goal > 0)).sum((0, 2, 3))
             either += (on | (goal > 0)).sum((0, 2, 3))
     net.train()
@@ -137,7 +171,8 @@ def score(net, loader) -> list[float]:
 
 
 def run(minutes: float, batch: int, speed: float, steps_total: int, fresh: bool,
-        real_only: bool = False, threads: int = 4) -> None:
+        real_only: bool = False, threads: int = 4, plans: Path | None = None,
+        start: Path | None = None, saved: Path = SAVED) -> None:
     torch.set_num_threads(threads)
     files = sorted(SHEETS.glob("*[0-9].png"), key=lambda p: int(p.stem))
     real = [f for f in files if REAL <= int(f.stem) < HARD]
@@ -152,8 +187,11 @@ def run(minutes: float, batch: int, speed: float, steps_total: int, fresh: bool,
     best = torch.optim.AdamW(net.parameters(), lr=speed, weight_decay=0.01)
     step = 0
     slow = {k: v.clone() for k, v in net.state_dict().items()}
-    if SAVED.exists():
-        old = torch.load(SAVED, weights_only=True)
+    begin_at = saved if saved.exists() else start
+    if begin_at:
+        old = torch.load(begin_at, weights_only=True)
+        fresh = fresh or "best" not in old
+        old.setdefault("net", old["slow"])
         net.load_state_dict(old["net"])
         slow = old["slow"]
         if fresh:  # go on from the averaged weights with a new learning rate
@@ -161,25 +199,31 @@ def run(minutes: float, batch: int, speed: float, steps_total: int, fresh: bool,
         else:
             best.load_state_dict(old["best"])
             step = old["step"]
+    known = sorted(p for p in plans.glob("*.png") if ".part" not in p.name) if plans else []
     print(f"{sum(p.numel() for p in net.parameters()) / 1000:.0f} thousand weights, "
-          f"{len(use)} drawings, from step {step}", flush=True)
+          f"{len(use)} drawings, {len(known)} real floors, from step {step}", flush=True)
     test = list(DataLoader(Crops(hold, 1, 160), batch_size=8))
-    feed = iter(DataLoader(Crops(use, 1000 + step), batch_size=batch, num_workers=2,
-                           prefetch_factor=4))
+    unseen_plans = list(DataLoader(Crops([], 1, 240, [p for p in known if held(p)]), batch_size=8
+                                   )) if known else []
+    feed = iter(DataLoader(Crops(use, 1000 + step, plans=[p for p in known if not held(p)]),
+                           batch_size=batch, num_workers=2, prefetch_factor=4))
     begin, told, total = time.time(), time.time(), 0.0
 
     def save():
-        temporary = SAVED.with_suffix(".tmp")
+        temporary = saved.with_suffix(".tmp")
         torch.save({"net": net.state_dict(), "best": best.state_dict(), "slow": slow,
                     "step": step}, temporary)
-        temporary.replace(SAVED)
+        temporary.replace(saved)
 
     def tell(first):
         eye = Net()
         eye.load_state_dict(slow)
         print(f"step {step}, {(time.time() - begin) / 60:.0f} min, loss {total / 100:.3f}, "
-              f"overlap {dict(zip(CLASSES, score(eye, test)))}", flush=True)
+              f"overlap {dict(zip(CLASSES, score(eye, test)))}"
+              + (f", unseen real plans {score(eye, unseen_plans)}" if unseen_plans else ""),
+              flush=True)
 
+    tell(True)
     while time.time() - begin < minutes * 60 and step < steps_total:
         x, goal = next(feed)
         rate = speed * min(1, (step + 1) / 200) * (
@@ -240,6 +284,9 @@ if __name__ == "__main__":
     parser.add_argument("--real", action="store_true", help="only layouts of real buildings")
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--workers", type=int, default=6)
+    parser.add_argument("--plans", type=Path, help="folder of real plans with their answers")
+    parser.add_argument("--start", help="saved file to begin with")
+    parser.add_argument("--save", default=SAVED.name, help="file to save in")
     parser.add_argument("--nets", nargs="*", default=[], help="saved files to average")
     given = parser.parse_args()
     if given.job == "sheets":
@@ -252,6 +299,7 @@ if __name__ == "__main__":
         print(len(list(SHEETS.glob("*[0-9].png"))), "drawings")
     elif given.job == "run":
         run(given.minutes, given.batch, given.speed, given.steps, given.fresh, given.real,
-            given.threads)
+            given.threads, given.plans, HERE / given.start if given.start else None,
+            HERE / given.save)
     else:
         export([HERE / name for name in given.nets] or [SAVED])

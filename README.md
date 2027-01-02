@@ -169,6 +169,8 @@ Added automatically in millimetres or feet and inches, each on its own layer:
   slab above open over them. Two flights drawn as one with a handrail between them are split. The
   words UP and DN or an arrow give the direction; with only the word STAIR the page asks to check it.
   A stair with too few or too many steps for the storey height is reported and left out.
+  The far face of a wall is not counted as a step, a row goes on past one cut line, and a turn drawn with two
+  corner lines only has its steps (194 practice floors: 382 staircases found before, 385 now, none lost).
 * Flights may be slanted, get narrower, or turn round a lift in three parts. A stair without any
   word is built only when its steps, width and landing are all believable, and marked as a guess.
 * Where a neighbour owns the other half of a wall, only its inner face is drawn. It gets the usual

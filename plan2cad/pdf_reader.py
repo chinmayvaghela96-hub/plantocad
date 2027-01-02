@@ -13,7 +13,7 @@ from pdfminer.pdfpage import PDFPage
 from pdfminer.pdfparser import PDFParser
 from pdfminer.pdftypes import PDFObjRef, resolve1, stream_value
 from pdfminer.psparser import PSLiteral, literal_name
-from shapely.geometry import Polygon, box
+from shapely.geometry import LineString, Polygon, box
 
 from . import pages
 from .model import HOLE, DrawingError, Item, Pt, arc_angles, fit_circle
@@ -163,6 +163,8 @@ class _Device(PDFTextDevice):
         self.clip = None
         self.sheet = None
         self._last = None  # text run being assembled
+        self._dots: list[Pt] = []  # a line plotted as dots, being assembled
+        self._dot_style: dict = {}
 
     # -- layers ---------------------------------------------------------------
     def layer_name(self, ref) -> str | None:
@@ -274,6 +276,10 @@ class _Device(PDFTextDevice):
             "fill": _color(state.ncolor) if fill else "",
         }
         paths = list(_subpaths(path, self.ctm))
+        if stroke and not fill and not paths:
+            self._dot(path, width, style)
+            return
+        self.end_dots()
         if fill and not stroke:
             for n, (parts, closed) in enumerate(paths):
                 if parts and not closed:
@@ -287,6 +293,51 @@ class _Device(PDFTextDevice):
             for shape in _shapes(parts, closed, bool(fill and not stroke)):
                 for piece in _clipped(shape, self.clip, self._inside, fill):
                     self._add(**piece, **style)
+
+
+    def _dot(self, path, width: float, style: dict) -> None:
+        """AutoCAD plots a dotted line as hundreds of strokes without any length."""
+        if not path or path[0][0] != "m":
+            return
+        at = utils.apply_matrix_pt(self.ctm, path[0][1:3])
+        dots, same = self._dots, self._dot_style == {**style, "src": self._layer,
+                                                     "clip": self.clip}
+        if dots and same:
+            step = math.dist(dots[-1], at)
+            if step < 1e-9:
+                return
+            before = math.dist(*dots[-2:]) if len(dots) > 1 else 0
+            if step <= max(3 * width, 1.6 * before, 0.6 if not before else 0):
+                dots.append(at)
+                return
+        self.end_dots()
+        self._dots = [at]
+        self._dot_style = {**style, "src": self._layer, "clip": self.clip}
+
+    def end_dots(self) -> None:
+        """Turn the dots seen so far into the line or arc they stand for."""
+        dots, self._dots = self._dots, []
+        style, self._dot_style = self._dot_style, {}
+        if len(dots) < 5:
+            return
+        layer, clip = style.pop("src"), style.pop("clip")
+        steps = sorted(math.dist(a, b) for a, b in zip(dots, dots[1:]))
+        width = float(style["pen"].split("|")[0])
+        style["dashed"] = steps[len(steps) // 2] > 1.5 * width
+        size = max(math.dist(dots[0], p) for p in dots)
+        if size < 4 * steps[len(steps) // 2]:
+            return  # a blot
+        shape = _arc_shape(dots, 0.03 + size * 0.002)
+        if not shape:
+            line = LineString(dots).simplify(0.03 + size * 0.0005)
+            shape = {"kind": "poly", "pts": _straighten(list(line.coords))}
+        for piece in _clipped(shape, clip, self._inside_of(clip)):
+            self._add(**piece, **style).src = layer
+
+    @staticmethod
+    def _inside_of(clip, slack: float = 0.01):
+        return lambda p: clip[0] - slack <= p[0] <= clip[2] + slack and (
+            clip[1] - slack <= p[1] <= clip[3] + slack)
 
 
 def _holes(paths, evenodd=False) -> set[int]:
@@ -737,6 +788,7 @@ def read_pdf(content: bytes, page_number: int = 1, most: int = _MAX_ITEMS,
         device.sheet = device.clip = (0, 0, width, height)
         device.begin_page(page, matrix)
         interpreter.render_contents(page.resources, page.contents, ctm=matrix)
+        device.end_dots()
         device.end_page(page)
         _shx_text(page, matrix, device)
     except DrawingError:
