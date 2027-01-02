@@ -27,6 +27,9 @@ from .roads import accidents, corner, lines, signals, swept, town, transit
 from .site import complete, demand, land, lists, rooms, street
 from .site.api import _File, _kept, _pick, _read, answer, once
 from .site.drawing import Drawing
+from .structure import design as frames
+from .structure import layout as framing
+from .structure import sheet as frame_sheets
 from .sun import solar
 from .urban import needs, people, region, spread
 from .water import storm
@@ -764,6 +767,62 @@ def cooling_tool(
         return _pick(made, sheet, kind)
 
     return answer(make, kind, title, date)
+
+
+# -- structure -- #
+
+def _bays(text: str, name: str) -> list:
+    try:
+        out = [float(v) for v in re.split(r"[,;\s]+", text.strip()) if v]
+    except ValueError as exc:
+        raise HTTPException(422, f"{name}: type numbers in metres, like 4, 4.5, 3.") from exc
+    if not 1 <= len(out) <= 12 or not all(1.5 <= v <= 9 for v in out):
+        raise HTTPException(422, f"{name}: 1 to 12 spans of 1.5 to 9 m.")
+    return out
+
+
+@router.post("/structure")
+@router.post("/structure/export")
+def structure_tool(
+    file: UploadFile | None = File(None), page: int = Form(0, ge=0, le=2000),
+    across: str = Form("4, 4, 3.5", max_length=100), along: str = Form("4, 4.5", max_length=100),
+    live: float = Form(2, ge=1.5, le=5), part: int = Form(1, ge=1, le=50),
+    floors: int = Form(4, ge=1, le=15), high: float = Form(3, ge=2.6, le=5),
+    deep: float = Form(1.5, ge=1, le=4), zone: str = Form("III"), soil: str = Form("medium"),
+    bearing: float = Form(150, ge=40, le=600), importance: float = Form(1.2),
+    fck: int = Form(25), fy: int = Form(500), infill: bool = Form(True),
+    finish: float = Form(1, ge=0.5, le=4), span: float = Form(5, ge=3, le=7),
+    sheet: int = Form(1, ge=1, le=4), kind: str = Form(""), title: str = _WORDS["title"],
+    date: str = _WORDS["date"],
+):
+    if zone not in frames.LEAST or soil not in frames.MORE_SOIL or fck not in (25, 30, 35, 40) \
+            or fy not in (415, 500, 550) or importance not in (1, 1.2, 1.5):
+        raise HTTPException(422, "Choose from the lists.")
+    bays = None if file else (_bays(across, "Spans across"), _bays(along, "Spans up the sheet"))
+    wish = frames.Wish(floors, high, deep, zone, soil, bearing, importance, infill, finish,
+                       fck=float(fck), fy=float(fy))
+
+    def solve(plan, key):
+        def make():
+            at = framing.of_plan(plan, high, span, part - 1) if plan else frames.grid(
+                *bays, live=live)
+            wrong = framing.ok(at)
+            if wrong:
+                raise DrawingError(wrong)
+            if len(at.columns) > framing.MOST:
+                raise DrawingError(f"{len(at.columns)} columns are too many for one frame, "
+                                   f"{framing.MOST} is the most. Give one building or one wing.")
+            return frames.design(at, wish)
+        with _TOWN:
+            return _kept(("structure", key, repr(wish), span, part, live), make)
+
+    try:
+        source, plan = _read(file, rooms.read, page) if file else (repr(bays), None)
+        made = solve(plan, source)
+    except DrawingError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+    return answer(lambda: _pick(frame_sheets.draw(made, plan), sheet, kind), kind, title, date)
 
 
 # -- accidents -- #

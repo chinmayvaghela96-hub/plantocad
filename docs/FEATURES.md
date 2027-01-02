@@ -4,9 +4,9 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 
 | Status | Features |
 | --- | --- |
-| Missing | 16 |
+| Missing | 15 |
 | Partial | 11 |
-| Works, with limits | 39 |
+| Works, with limits | 40 |
 | Works, tested | 1 |
 | Waits for somebody outside | 0 |
 
@@ -22,7 +22,7 @@ Made by `docs/features.py` from `docs/features.json`, the working list of both d
 | 4 | HVAC design and routing | Works, with limits | Missing | Claude | 3 | 38 | ASHRAE Standard 140: peak cooling of all seven cases tried lies between the published programs, at the same day and hour for the two that were compared; conduction, leakage and moisture by hand; 610 rooms of 52 real plans, half of them between about 125 and 146 W for a sq m; 17 machines on one very large plan found no place and are named Limits: Split machines only: no ducts, chillers or VRF. People, lamps, hours of use and how much a machine loses in the heat are assumed and shown. Neighbouring buildings, curtains and heights are not read. The drain is not drawn and the pipe is not sized: the maker does that For review by: Air conditioning (HVAC) engineer. |
 | 5 | Coordinated MEP drawings | Missing | Missing | Claude | 3 | 2, 3, 4, 7 | Nothing. |
 | 6 | Vastu check and correction | Works, with limits | Missing | Claude | 2 |  | Directions by hand, best exchange equal to trying all of them, size and light kept Limits: No walls are moved. The 32 door places of the old text are not judged. One home at a time where doors cannot be read. Sources disagree; a consultant may want other rules. For review by: Architect; Vastu consultant if the client wants one. |
-| 7 | Structural design integration | Missing | Missing | Claude | 3 |  | Columns are read, not designed. Missing: grid, loads, first sizes by IS 456. Always for a structural engineer. |
+| 7 | Structural design integration | Works, with limits | Missing | Claude | 3 |  | The published six-storey design IITK-GSDMA-EQ26: loads and moments of its beams and columns within 2%, in an earthquake within 3%, steel at 14 beam sections within 2.2%. Columns agree with a second way of reckoning within 0.5% and with SP 16. All 90 real plans with a readable building got a frame, and a separate check of every joint found no column weaker than the code asks Limits: Straight beams at right angles only. No wind, rafts, piles, joined footings, shear walls or lift shafts: footings that touch or do not fit are marked. Every floor has the same plan. In the published example earthquake moments of beams are 9% above the book, whose own joint does not balance. Never checked by a licensed engineer For review by: Structural engineer. |
 | 8 | Interior design | Partial | Partial | Claude | 5 |  | site/fitout.py: toilets and kitchens. Missing: living, bedrooms, dining. |
 | 9 | Furniture and making drawings | Missing | Missing | Astra | 4 | 8 | Nothing. |
 | 10 | Photorealistic rendering | Missing | Missing | Claude | 6 |  | WebGL model with plain light only. |

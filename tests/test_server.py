@@ -81,7 +81,7 @@ PAGES = ("", "plan", "roads", "marking", "compare", "plot", "layout", "parking",
          "survey", "street", "highway", "scheme", "details", "audit", "update", "approval",
          "rules", "site", "water", "gis", "people", "swept", "storm", "daylight", "vastu", "noise",
          "solar", "schedule", "needs", "spaces", "air", "complete", "accidents", "signals",
-         "streets", "energy", "cooling", "walk",
+         "streets", "energy", "cooling", "structure", "walk",
          "green", "worth", "growth",
          "demand", "transit")
 

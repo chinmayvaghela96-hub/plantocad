@@ -44,6 +44,8 @@ The drawing work of an architect's or road designer's office, from first sketch 
     (`/spaces`), storm water (`/storm`).
   * Building: water and tanks (`/water`), heat through walls and windows by Eco-Niwas Samhita 2018
     (`/energy`), the cooling of every room with its air conditioner and pipe (`/cooling`), solar panels (`/solar`), days and money (`/schedule`), is the set complete (`/complete`).
+  * Structure (`/structure`): a first concrete frame for a plan, with columns, beams, slabs, footings and their
+    steel, by IS 456, IS 1893:2016 and IS 13920:2016. A structural engineer must check and sign it.
   * Rooms: daylight (`/daylight`), wind (`/air`), vastu (`/vastu`).
 
 What is finished, what is partial and what is missing stands in `docs/FEATURES.md`, every fault that was
@@ -536,7 +538,7 @@ Results were judged by scale, by comparison with the source file and by eye, not
 * Sheets take about half a minute, very heavy ones up to 3 minutes, scans 10 to 50 seconds. Most buildings are built in 3D in under a minute, a large estate in about 10.
 * Winding stairs were tested on two real houses and on drawn examples, spiral stairs on examples only: no real plan with one was found. A stair in a scan or photo is not read.
 * Pipes drawn like walls can become walls, and bays of a parking floor can too. Stairs split over two floors are not built.
-* Not a survey and not a structural design. Approval drawings are a draft: a registered professional must check and sign them.
+* Not a survey. `/structure` is a first design and never a permit: no wind, rafts, piles or joined footings, every floor alike, no lift shafts or shear walls. Approval drawings are a draft: a registered professional must check and sign them.
 * Files were checked with other CAD readers, not yet opened in AutoCAD, SketchUp or Google Earth.
 * Traffic results compare designs. They can be fitted to a film, but no real junction with a count on site
   has been compared yet.
